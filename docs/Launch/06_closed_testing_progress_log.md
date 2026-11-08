@@ -698,6 +698,18 @@ card and hospital-stay cards in the Guide, What's new redesign, Pay Audit DA-arr
   Play first served vc22 (production); tapping Update on the listing moved it to vc23.
 - **Not done:** push of main and tags; production stays on vc22 / iOS 1.5.0 live.
 
+### versionCode 24 (1.6.1) — on Internal testing (2026-11-08) — shorter iOS tab bar
+
+`versionName` 1.6.0 → 1.6.1, versionCode 23 → 24. Version commit `2c41d468`, iOS build-number commit on `main` after it, tags `v1.6.1`,
+`android-1.6.1-vc24`, `ios-1.6.1-b8`. Only content since 1.6.0: PR #27, iOS tab bar 114pt → 94pt (Android unchanged).
+
+- **Gate:** no separate `./gradlew check`; the identical code (bar the version bump) had passed the pre-push gate and GitHub CI on PR #27.
+- **iOS:** first `build_and_upload_testflight` run failed at `linkReleaseFrameworkIosArm64` with `OutOfMemoryError: Java heap space` in a
+  Gradle daemon reused from earlier runs that day (nothing uploaded). Fix: reset `CURRENT_PROJECT_VERSION` to 7, `./gradlew --stop`, rerun.
+  The rerun hit the known altool `CDUploaderStateInfoResumeFilePath` exit 1 after "No errors uploading"; `testflight_builds`: 8 (1.6.1) VALID.
+- **Android:** `bundleRelease` (443 MB AAB, same Gemma file), `upload_to_track track:internal`; `track_status`: production [22], alpha [15], internal [24].
+- **Not done:** iPhone check of the tab bar on real data; production stays on vc22 / iOS 1.5.0 live.
+
 ## Next steps
 
 1. ~~**BillDesk KYC (owner only):** submit `https://play.google.com/store/apps/details?id=in.aiborne.payslipmax` with PAN,
