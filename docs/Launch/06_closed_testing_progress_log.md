@@ -681,6 +681,23 @@ versionCode 21 → 22; `versionName` stays 1.5.0 (the same release as iOS 1.5.0 
 - **Closed 2026-11-01 (owner):** iOS 1.5.0 is live in production. Android versionCode 22 and iOS 1.5.0 are both live and both monetized (sprint goal met).
 - **Not done at the time:** Apple's decision on 1.5.0 (now approved, see above); a Google "in review" state for this production release was not checked; the 11 Play devices are closed testers, not real users.
 
+### versionCode 23 (1.6.0) — on Internal testing (2026-11-08) — Guide, Pay Audit, backup hardening
+
+`versionName` 1.5.0 → 1.6.0 (`version.properties`), versionCode 22 → 23. Version commit `aa430d41` and iOS build-number commit
+`e3a93f42` on `main`, tags `v1.6.0`, `android-1.6.0-vc23`, `ios-1.6.0-b7` (not pushed at the time of writing). Content since 1.5.0: TD summary
+card and hospital-stay cards in the Guide, What's new redesign, Pay Audit DA-arrears fix, backup hardening (P1-P10), security fixes
+(no token printing), tech-debt register phases 1-4.
+
+- **Gate:** `./gradlew check -x iosX64Test -x iosSimulatorArm64Test` green (5m30s) before building.
+- **Android:** `bundleRelease` with the Gemma file from `iosApp/iosApp/gemma-active.litertlm` (443 MB AAB), `upload_to_track track:internal`;
+  `track_status`: production [22], alpha [15], internal [23].
+- **iOS:** `build_and_upload_testflight` (no `bump_version`) built build 7. The lane exited 1 at the very end (altool "CDUploaderStateInfoResumeFilePath"
+  cleanup error) although altool had logged "No errors uploading"; `testflight_builds` showed 7 (1.6.0) VALID about 3 min later. Do not
+  rerun the lane on that error: it would burn build 8. Check `testflight_builds` first.
+- **Field check:** Pixel 9 holds the Play internal vc23 (the debug copy was uninstalled with the owner's OK; fresh payslips to be imported).
+  Play first served vc22 (production); tapping Update on the listing moved it to vc23.
+- **Not done:** push of main and tags; production stays on vc22 / iOS 1.5.0 live.
+
 ## Next steps
 
 1. ~~**BillDesk KYC (owner only):** submit `https://play.google.com/store/apps/details?id=in.aiborne.payslipmax` with PAN,
