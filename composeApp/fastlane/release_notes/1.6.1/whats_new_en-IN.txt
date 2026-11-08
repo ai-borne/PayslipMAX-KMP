@@ -1,0 +1,1 @@
+New in 1.6.1: Rule Guide gets a Temporary duty (TD) summary card and hospital-stay cards. Redesigned What's new screen. Pay Audit: DA arrears are now counted correctly. Stronger, better-checked backups. Payslip details are no longer written to logs. Everything runs on your device.

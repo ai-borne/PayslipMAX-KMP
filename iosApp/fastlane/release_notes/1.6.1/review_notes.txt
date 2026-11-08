@@ -1,0 +1,20 @@
+Dear App Review Team,
+
+This is a feature update (v1.6.1) on top of the approved v1.5.0. There are no new permissions, no new data collection, no network calls added and no changes to the In-App Purchase.
+
+WHAT CHANGED:
+
+1. Rule Guide (Rules tab, bundled with the app, works offline): a new Temporary duty (TD) summary card and new hospital-stay cards. Same free/Premium split as in 1.5.0.
+2. A redesigned "What's new" screen.
+3. Pay Audit (Premium): a fix to how DA arrears are counted. Local calculation only.
+4. Backups: the existing password-protected backup file is validated more strictly on restore.
+5. Security hardening: payslip details are no longer written to logs.
+6. The tab bar on iPhone is shorter (less empty space under the tab names).
+
+IN-APP PURCHASE (unchanged since v1.2): the yearly auto-renewing subscription "payslipmax_yearly_premium" is offered from Settings > Upgrade to PayslipMax Premium. Restore Purchases is on the same sheet, and Terms of Use (Apple standard EULA) and Privacy Policy links are shown in its footer and in the App Description.
+
+HOW TO TEST: the app requires no login or credentials. The Rules tab works without any payslip. To see Pay Audit, tap the Upload button on the Dashboard and choose a PCDA(O) payslip PDF. The Rule Guide is informational: it does not give financial or legal advice, and the app is not an official app of the PCDA, the Ministry of Defence or the Indian Army (stated in Settings > Help).
+
+All parsing and calculations run locally on the device and no payslip data is transmitted anywhere.
+
+Thank you for your time and review!

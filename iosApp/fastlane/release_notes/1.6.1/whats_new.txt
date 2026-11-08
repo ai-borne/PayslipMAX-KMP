@@ -1,0 +1,10 @@
+What's new in 1.6.1:
+
+• Rule Guide: a new Temporary duty (TD) summary card and new hospital-stay cards.
+• A redesigned What's new screen.
+• Pay Audit: fixed how DA arrears are counted, so audited months match your payslips.
+• Stronger backups: the backup file is now better protected and checked when you restore it.
+• Security hardening: payslip details are no longer written to any log.
+• A shorter tab bar on iPhone, so there is less empty space under the tab names.
+
+Everything still runs 100% on your device. Your payslips are never uploaded.

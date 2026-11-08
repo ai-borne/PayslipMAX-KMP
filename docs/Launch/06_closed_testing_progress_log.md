@@ -708,7 +708,11 @@ card and hospital-stay cards in the Guide, What's new redesign, Pay Audit DA-arr
   Gradle daemon reused from earlier runs that day (nothing uploaded). Fix: reset `CURRENT_PROJECT_VERSION` to 7, `./gradlew --stop`, rerun.
   The rerun hit the known altool `CDUploaderStateInfoResumeFilePath` exit 1 after "No errors uploading"; `testflight_builds`: 8 (1.6.1) VALID.
 - **Android:** `bundleRelease` (443 MB AAB, same Gemma file), `upload_to_track track:internal`; `track_status`: production [22], alpha [15], internal [24].
-- **Not done:** iPhone check of the tab bar on real data; production stays on vc22 / iOS 1.5.0 live.
+- **Production (2026-11-08, owner's go):** Android `promote_release version_code:24 to:production` with `en-IN` notes (`composeApp/fastlane/release_notes/1.6.1/`),
+  100%; `track_status`: production [24], alpha [15], internal [24]. iOS: `create_app_store_version`, `prepare_submission version:1.6.1 build:8`,
+  `submission_readiness` (promotional text empty, optional), `submit_for_review version:1.6.1 confirm:true` -> `WAITING_FOR_REVIEW`, `AFTER_APPROVAL`
+  (publishes on approval). Notes cover everything since 1.5.0, since 1.6.0 never shipped. Notes in `iosApp/fastlane/release_notes/1.6.1/`.
+- **Not done:** iPhone check of the tab bar on real data (shipped before it); Apple's decision; Google review state not checked; push of main and tags.
 
 ## Next steps
 
