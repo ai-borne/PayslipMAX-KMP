@@ -17,6 +17,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import com.payslipmax.pdfparser.Screen
+import com.payslipmax.pdfparser.ui.platform.bottomBarWindowInsets
 import com.payslipmax.pdfparser.ui.theme.AppStrings
 import com.payslipmax.pdfparser.ui.theme.GuideStrings
 
@@ -32,7 +33,7 @@ fun AppBottomBar(
     onGuideReselected: () -> Unit = {},
 ) {
     val itemColors = appNavItemColors()
-    NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
+    NavigationBar(containerColor = MaterialTheme.colorScheme.surface, windowInsets = bottomBarWindowInsets()) {
         NavigationBarItem(
             selected = currentScreen == Screen.Dashboard,
             onClick = { onNavigate(Screen.Dashboard) },
