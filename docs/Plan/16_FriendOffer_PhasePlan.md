@@ -113,8 +113,9 @@ No network call, dependency or permission is added. Validation uses character ch
 | P2 | Pure message builder. | **Built, gate green and committed 2026-11-09 on `feature/friend-offer` (not pushed); awaiting Phase Summary acceptance.** Decisions: Apple = redeem link, no "Code:" line (the link carries it); Play = listing link + `Code:` line + renewal disclosure. API: `FriendOfferMessage.build(template, link, code?, note?)` and `forStore(store, config)`. |
 | P3 | Sheet and Settings row. | **Built, gate green and committed 2026-11-09 on `feature/friend-offer` (not pushed); awaiting Phase Summary acceptance.** `FriendOfferSheet` (stateless; `onShare`/`onCopy` seam; "Copied" label state), `FriendOfferSettingsEntry` (divider + row, absent unless enabled and valid), one `friendOfferEntry` slot in `AccountSubscriptionSection`. composeApp debug 1,635 (+9 vs 1,626), shared 1,944, 0 failures; iOS framework link OK. Back-to-dismiss is `ModalBottomSheet`'s own handling and is not unit-tested: verified in the P4 Pixel walk. |
 | P3b | Renewal reminder: an in-app notice before a free period ends (required on Android, not needed on iPhone; see below). | **Built, gate green and committed 2026-11-09 on `feature/friend-offer` (not pushed); awaiting Phase Summary acceptance.** `SubscriptionState.Active.inFreeOfferPeriod` (TRIAL or INTRO), pure rule `FriendOfferRenewalNotice.forState`, notice card on Settings and the Premium screen, gated on the flag. composeApp debug 1,645, shared 1,946, 0 failures; iOS link OK. **Open (needs the owner):** RevenueCat's period type for a Play promo-code start was assumed TRIAL, not observed (P0's license-tester redemption is still open); if it reports NORMAL the notice never shows. Walk it on the Pixel with fake billing state in P4 and confirm with the real redemption. |
-| P4 | Release gates, flag still false. | Open |
+| P4 | Release gates, flag still false. | **Run 2026-11-09 on `feature/friend-offer` (committed, not pushed); awaiting Phase Summary acceptance.** All seven checks ran, results under "P4 results" below. One flag-only test failure found and fixed (`AccountSubscriptionSectionUiTest.todaysRowsArePresent`). Three facts stay unconfirmed and move to P6. |
 | P5 | Flip the flag, release, review after about a month. | Open |
+| P6 | Close-out of facts P4 could not confirm (final phase). | Open; see "P6" below |
 
 ### P0 — Owner setup and baseline
 Owner (set eligibility to anyone incl. past subscribers, cap 2,000 on both): create the Apple offer code and the Play promo code (length, cap, end date, eligibility); **verify** the redeem-link formats (expected: Apple
@@ -171,6 +172,15 @@ Own kill switch not needed: it rides `FRIEND_OFFER_ENABLED`. If P0 shows the per
 - `/security-review` over the branch diff: no network call, dependency, permission or logged value added.
 - Pixel walk (debug build kept on the device; print only fixed strings; the P3b notice is walked with the fake billing state, since a real free period needs a license-tester redemption): row visible with the flag on, sheet opens (and system back dismisses it), Share shows the chooser, Copy fills the clipboard; row hidden with the flag off.
 
+### P4 results (2026-11-09, flag still false in the committed tree)
+1. **R8:** `:composeApp:minifyReleaseWithR8 -PallowPlaceholderGemmaModel=true` exit 0.
+2. **Package IDs:** Play link `id=in.aiborne.payslipmax` equals `applicationId` (`composeApp/build.gradle.kts:170`); iOS `BUNDLE_ID=in.aiborne.payslipmax` (`iosApp/Configuration/Config.xcconfig`). That Apple app id 6809181013 belongs to that bundle ID rests on the console setup note above; not re-checked from the repo (P6).
+3. **Manifest gate:** `check_merged_manifest.py` passed: 11 permissions, 1 declared, 0 features, 3 exported components, all as in the baseline. Nothing new.
+4. **iOS:** `--stop`, framework link OK; `iosSimulatorArm64Test` shared 1,799 + composeApp 969 = 2,768 tests, 0 failures, 0 skipped. `iosX64Test` is skipped by Gradle on this Apple-silicon host (not run). This is the iOS baseline.
+5. **Flag-ON run** (throwaway copy, deleted afterwards): `shared` passed; `composeApp` 1,645 run, 1 failure, `AccountSubscriptionSectionUiTest.todaysRowsArePresent`, which hard-coded "no Friend Offer row by default". Fixed in the real tree: the expected row count now follows `isFriendOfferEnabled()`, so it holds before and after P5. Re-run flag-ON: pass.
+6. **Security review** of main..feature/friend-offer: no finding. No network call, dependency, permission, manifest component or log statement added. The share message is built only from `AppStringsFriendOffer` copy, the config link and code, and the per-store renewal line (confirmed on the Pixel chooser: template, Play link, code, renewal line, nothing else).
+7. **Pixel walk** (Pixel 9, debug build from a copy; owner confirmed a `.pcda` backup before the Play 1.6.1 build was uninstalled; empty install, no payslip data on screen): flag ON row visible; sheet opens; system back dismisses it; Share opens the system chooser with the exact message; Copy turns the label to Copied and pasting yields the code and listing id; flag OFF row and notice absent. Renewal notice with a fake billing state (cycled in the copy only, Active, free-offer, auto-renewing, expiry in 3 days): shown, with the expiry date and Google Play wording; absent for a paid year (expiry in 300 days). **The real RevenueCat mapping of a Play promo start is still assumed TRIAL, not observed.** The phone keeps a flag-ON debug build with real billing state (built from the P4 tree).
+
 ### P5 — Flip and release
 - Final links and codes are in the config; caps and end dates are live in both consoles.
 - Flip `FRIEND_OFFER_ENABLED = true` in its own commit (dated comment); update this file's status.
@@ -178,6 +188,14 @@ Own kill switch not needed: it rides `FRIEND_OFFER_ENABLED`. If P0 shows the per
 - Release by the existing procedure. The golden-backup rule is unaffected (nothing stored, no schema change).
 - iPhone walk with the other pending iOS features (standing rule); until then iOS tests plus the shared composable keep it equal to Android.
 - After about a month: read redemptions per code and decide whether a referrer-reward plan is warranted.
+
+### P6 — Close-out of unconfirmed facts (final phase, owner-gated)
+Everything P0-P4 could not verify without a store console, a real redemption or an iPhone. Nothing here needs code unless a check fails.
+- Real Play redemption (license tester): RevenueCat reports a promo-code start as TRIAL or INTRO so `inFreeOfferPeriod` is true; if it reports NORMAL, the renewal notice never shows and the mapping must change (test first).
+- Confirm in App Store Connect that app id 6809181013 is bundle `in.aiborne.payslipmax`, and open the redeem link on a device to see the offer applied.
+- Play past-subscriber eligibility for custom codes (P0 open item); the share copy must not over-promise.
+- iPhone walk (standing rule, with the other pending iOS features): row, sheet, Share, Copy, no renewal copy; `iosX64Test` stays unrun on this host.
+Exit: each bullet recorded as confirmed (with how) or turned into a fix with a test; this file's P4/P5/P6 rows updated; no item left "assumed".
 
 ## Phase Summary template (end of every phase)
 1. Debt incurred (or "none"). 2. Exact steps taken to resolve each item immediately (commands, files, commits). 3. Build and tests: gate command, result, counts versus the P0 baseline; any skipped test named as skipped.

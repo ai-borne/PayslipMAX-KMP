@@ -14,6 +14,7 @@ import com.payslipmax.pdfparser.testing.WithTestKoin
 import com.payslipmax.pdfparser.ui.PayslipViewModel
 import com.payslipmax.pdfparser.ui.platform.FriendOfferStore
 import com.payslipmax.pdfparser.ui.screens.friendoffer.FriendOfferSettingsEntry
+import com.payslipmax.pdfparser.ui.screens.friendoffer.isFriendOfferEnabled
 import com.payslipmax.pdfparser.ui.theme.AppStrings
 import com.payslipmax.pdfparser.ui.theme.AppStringsFriendOffer
 import com.payslipmax.pdfparser.ui.theme.AppStringsPremium
@@ -84,8 +85,9 @@ class AccountSubscriptionSectionUiTest {
 
             onNodeWithText(AppStrings.settingsRowProfileLabel).assertIsDisplayed()
             onNodeWithText(AppStringsPremium.premiumCatalogTitleDisplay).assertIsDisplayed()
-            // The flag ships false, so by default the Friend Offer row is not there.
-            assertEquals(0, onAllNodesWithText(AppStringsFriendOffer.rowTitle).fetchSemanticsNodes().size)
+            // Why: the default wiring must follow the kill switch, so the check holds both before (flag false) and after (flag true) P5.
+            val expectedRows = if (isFriendOfferEnabled()) 1 else 0
+            assertEquals(expectedRows, onAllNodesWithText(AppStringsFriendOffer.rowTitle).fetchSemanticsNodes().size)
         }
 
     @Test
