@@ -20,6 +20,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.style.TextAlign
+import com.payslipmax.pdfparser.ui.platform.FriendOfferStore
+import com.payslipmax.pdfparser.ui.screens.friendoffer.FriendOfferConfig
 import com.payslipmax.pdfparser.ui.theme.AppDimensions
 import com.payslipmax.pdfparser.ui.theme.AppStrings
 
@@ -97,7 +99,7 @@ private fun SideloadBlockedAction(onOpenStore: (() -> Unit)?) {
         onClick = {
             onOpenStore?.invoke() ?: run {
                 try {
-                    uriHandler.openUri(AppStrings.playStoreUrl)
+                    uriHandler.openUri(FriendOfferConfig.DEFAULT.listingUrl(FriendOfferStore.PLAY))
                 } catch (_: Exception) {
                 }
             }
