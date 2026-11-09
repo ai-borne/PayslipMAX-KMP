@@ -201,11 +201,12 @@ Own kill switch not needed: it rides `FRIEND_OFFER_ENABLED`. If P0 shows the per
 ### P6 — Close-out of unconfirmed facts (final phase, owner-gated)
 Everything P0-P4 could not verify without a store console, a real redemption or an iPhone. Nothing here needs code unless a check fails.
 - Real Play redemption (license tester): RevenueCat reports a promo-code start as TRIAL or INTRO so `inFreeOfferPeriod` is true; if it reports NORMAL, the renewal notice never shows and the mapping must change (test first).
-- Confirm in App Store Connect that app id 6809181013 is bundle `in.aiborne.payslipmax`, and open the redeem link on a device to see the offer applied.
+- **CONFIRMED 2026-11-09 (observed):** App Store Connect API (`fastlane asc_raw path:/v1/apps/6809181013`, read-only) returns bundleId `in.aiborne.payslipmax`, name "PayslipMax: Payslip Manager". Still open: open the redeem link on a device to see the offer applied (iPhone walk).
 - Play past-subscriber eligibility for custom codes (P0 open item); the share copy must not over-promise.
 - iPhone walk (standing rule, with the other pending iOS features): row, sheet, Share, Copy, no renewal copy; `iosX64Test` stays unrun on this host.
 - **Release 1.6.2 (owner's go needed):** run the commands below, then record tags and build numbers in `docs/Launch/06`. Minified device smoke `scripts/run_guide_minified_smoke.sh` and `minifyReleaseWithR8` on the release build.
 - **Listings:** the iOS App Description (in the Fastfile) and the Play full description (console) do not yet mention Friend Offer or Part II; decide wording with the owner.
+- **Owner decisions 2026-11-09:** Play redemption = owner redeems on a license-tester account (from 10 Nov), agent reads the state with fixed strings/booleans only; Play past-subscriber eligibility = test on a tester who has subscribed before, then make the copy state the truth; release 1.6.2 stays ON HOLD until the owner says go; descriptions untouched until then.
 Exit: each bullet recorded as confirmed (with how) or turned into a fix with a test; this file's P4/P5/P6 rows updated; no item left "assumed".
 
 ## Phase Summary template (end of every phase)
