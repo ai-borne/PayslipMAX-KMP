@@ -63,7 +63,7 @@ private fun PremiumCardContent(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .padding(AppDimensions.PaddingMedium),
+                .padding(horizontal = AppDimensions.PaddingMedium, vertical = AppDimensions.SpacingLarge),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
@@ -71,11 +71,7 @@ private fun PremiumCardContent(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.weight(1f).padding(end = AppDimensions.SpacingSmall),
         ) {
-            Text(
-                text = AppStrings.premiumTeaserCrownIcon,
-                fontSize = AppDimensions.TextSizeHuge,
-                modifier = Modifier.padding(end = AppDimensions.SpacingMedium),
-            )
+            SettingsRowIcon(AppStrings.premiumTeaserCrownIcon)
             PremiumTextDetails(isPremiumEnabled = isPremiumEnabled, price = price)
         }
         if (!isPremiumEnabled) {

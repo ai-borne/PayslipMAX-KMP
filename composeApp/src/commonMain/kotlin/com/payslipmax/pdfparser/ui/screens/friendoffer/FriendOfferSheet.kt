@@ -20,9 +20,22 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
 import com.payslipmax.pdfparser.ui.theme.AppDimensions
 import com.payslipmax.pdfparser.ui.theme.AppStringsFriendOffer
+
+@Composable
+private fun styledMessage(message: String): AnnotatedString {
+    val link = SpanStyle(color = MaterialTheme.colorScheme.primary, textDecoration = TextDecoration.Underline)
+    return buildAnnotatedString {
+        append(message)
+        FriendOfferLinks.urlRanges(message).forEach { addStyle(link, it.first, it.last + 1) }
+    }
+}
 
 /**
  * Stateless apart from the "Copied" confirmation. Previews exactly the [message] that [onShare] and [onCopy] receive, then the
@@ -44,8 +57,11 @@ fun FriendOfferSheet(
             verticalArrangement = Arrangement.spacedBy(AppDimensions.SpacingSmall),
         ) {
             Text(AppStringsFriendOffer.sheetTitle, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            Text(message, style = MaterialTheme.typography.bodyMedium)
-            Text(renewalLine, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(styledMessage(message), style = MaterialTheme.typography.bodyMedium)
+            // Play's message already ends with the renewal line; repeat it only when the message does not carry it (App Store).
+            if (!message.contains(renewalLine)) {
+                Text(renewalLine, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
             Text(AppStringsFriendOffer.privacyLine, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Row(horizontalArrangement = Arrangement.spacedBy(AppDimensions.SpacingSmall), modifier = Modifier.fillMaxWidth()) {
                 Button(onClick = { onShare(message) }, modifier = Modifier.weight(1f)) { Text(AppStringsFriendOffer.shareLabel) }

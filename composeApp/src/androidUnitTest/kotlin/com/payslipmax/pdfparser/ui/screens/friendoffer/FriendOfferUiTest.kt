@@ -94,7 +94,9 @@ class FriendOfferUiTest {
             assertEquals(0, onAllNodesWithText(AppStringsFriendOffer.sheetTitle).fetchSemanticsNodes().size)
             onNodeWithText(AppStringsFriendOffer.rowTitle).performClick()
             onNodeWithText(AppStringsFriendOffer.sheetTitle).assertIsDisplayed()
-            onNodeWithText(AppStringsFriendOffer.renewalLine(store, config)).assertIsDisplayed()
+            val renewal = AppStringsFriendOffer.renewalLine(store, config)
+            // Shown exactly once: inside the message when the message already carries it (Play), else as the separate line (App Store).
+            assertEquals(1, onAllNodesWithText(renewal, substring = true).fetchSemanticsNodes().size)
             onNodeWithText(AppStringsFriendOffer.shareLabel).performSemanticsAction(SemanticsActions.OnClick)
             onNodeWithText(AppStringsFriendOffer.copyLabel).performSemanticsAction(SemanticsActions.OnClick)
 
