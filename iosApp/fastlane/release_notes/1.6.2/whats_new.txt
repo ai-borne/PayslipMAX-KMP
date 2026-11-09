@@ -1,0 +1,6 @@
+What's new in 1.6.2:
+
+• Invite a friend (Settings): share PayslipMax and they get 3 months of Premium free with an App Store offer code. The free period ends on its own; nothing is charged.
+• The message you share describes PayslipMax for payslips and Part II orders.
+
+Everything still runs 100% on your device. Your payslips are never uploaded.

@@ -1,0 +1,14 @@
+Dear App Review Team,
+
+This is a feature update (v1.6.2) on top of v1.6.1. There are no new permissions, no new data collection, no network calls added and no change to the In-App Purchase product.
+
+WHAT CHANGED:
+
+1. Settings > Invite a friend: opens a sheet with a prefilled message and the system share sheet (UIActivityViewController). The message carries only fixed copy, the App Store link and our offer-code redeem link. No payslip data, name or account detail is shared.
+2. The offer is an App Store offer code "PAYSLIPMAX3" on the existing auto-renewing subscription "payslipmax_yearly_premium": 3 months free, new and expired subscribers only, it does not auto-renew at the end. It is redeemed through Apple's standard redeem link.
+
+HOW TO TEST: no login is needed. Open Settings, tap "Invite a friend" in the Account & Subscription card, then Share or Copy.
+
+All parsing and calculations run locally on the device and no payslip data is transmitted anywhere.
+
+Thank you for your time and review!

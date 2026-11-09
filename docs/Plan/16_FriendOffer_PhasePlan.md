@@ -114,7 +114,7 @@ No network call, dependency or permission is added. Validation uses character ch
 | P3 | Sheet and Settings row. | **Built, gate green and committed 2026-11-09 on `feature/friend-offer` (not pushed); awaiting Phase Summary acceptance.** `FriendOfferSheet` (stateless; `onShare`/`onCopy` seam; "Copied" label state), `FriendOfferSettingsEntry` (divider + row, absent unless enabled and valid), one `friendOfferEntry` slot in `AccountSubscriptionSection`. composeApp debug 1,635 (+9 vs 1,626), shared 1,944, 0 failures; iOS framework link OK. Back-to-dismiss is `ModalBottomSheet`'s own handling and is not unit-tested: verified in the P4 Pixel walk. |
 | P3b | Renewal reminder: an in-app notice before a free period ends (required on Android, not needed on iPhone; see below). | **Built, gate green and committed 2026-11-09 on `feature/friend-offer` (not pushed); awaiting Phase Summary acceptance.** `SubscriptionState.Active.inFreeOfferPeriod` (TRIAL or INTRO), pure rule `FriendOfferRenewalNotice.forState`, notice card on Settings and the Premium screen, gated on the flag. composeApp debug 1,645, shared 1,946, 0 failures; iOS link OK. **Open (needs the owner):** RevenueCat's period type for a Play promo-code start was assumed TRIAL, not observed (P0's license-tester redemption is still open); if it reports NORMAL the notice never shows. Walk it on the Pixel with fake billing state in P4 and confirm with the real redemption. |
 | P4 | Release gates, flag still false. | **Run 2026-11-09 on `feature/friend-offer` (committed, not pushed); awaiting Phase Summary acceptance.** All seven checks ran, results under "P4 results" below. One flag-only test failure found and fixed (`AccountSubscriptionSectionUiTest.todaysRowsArePresent`). Three facts stay unconfirmed and move to P6. |
-| P5 | Flip the flag, release, review after about a month. | **In progress 2026-11-09: flag flipped true (own commit).** |
+| P5 | Flip the flag, release, review after about a month. | **Done except the release, 2026-11-09 (committed on `feature/friend-offer`, not pushed).** Flag flipped (ffd5e2b9), notes, checklist and version bump committed. **The release is on hold by the owner's order ("don't release it, till my permission"); nothing was uploaded, tagged or pushed.** Results under "P5 results". |
 | P6 | Close-out of facts P4 could not confirm (final phase). | Open; see "P6" below |
 
 ### P0 — Owner setup and baseline
@@ -189,12 +189,23 @@ Own kill switch not needed: it rides `FRIEND_OFFER_ENABLED`. If P0 shows the per
 - iPhone walk with the other pending iOS features (standing rule); until then iOS tests plus the shared composable keep it equal to Android.
 - After about a month: read redemptions per code and decide whether a referrer-reward plan is warranted.
 
+### P5 results (2026-11-09)
+1. **Config verified:** the owner confirmed the links, code PAYSLIPMAX3 and 3 months ship as is. No value changed.
+2. **Consoles:** the owner confirmed caps (2,000 per code) and end dates are live and match (owner-reported, not re-read from the consoles by the agent). The Play promotion starts 10 Nov 2026 04:44, so it could not be redeemed on 9 Nov anyway.
+3. **License-tester redemption: NOT done and not doable by the agent** (the promotion was still Scheduled on 9 Nov; a redemption needs the owner's tester account in the Play purchase UI). The renewal-notice mapping (promo start = TRIAL) is still **ASSUMED**, not observed. Moved to P6.
+4. **Flag flip:** own commit ffd5e2b9 (`FRIEND_OFFER_ENABLED = true`, dated comment). The flag-ON tree gate: `check -x iosX64Test -x iosSimulatorArm64Test` + `ktlintCheck` green; composeApp debug 1,648, release 1,622, shared debug 1,946, release 1,946 with 1 named skip (`GemmaModelPathsAndroidTest.resolveInstalledGemmaModelPathFindsADebugSideloadedFileInFilesDirWhenPlayCoreIsUnusable`, debug-only scenario); iOS framework link OK; `iosSimulatorArm64Test` shared 1,799 + composeApp 969, 0 failures; `iosX64Test` skipped by Gradle on this host.
+5. **Release notes:** `1.6.2` notes for both stores (Android: renews at ₹999/yr unless cancelled; iPhone: ends on its own, nothing charged), iOS review notes. `FriendOfferReleaseNotesTest` (new) checks the current version's notes against `AppStringsFriendOffer` (length from config, "renews" only on Android, Play 500-char limit); it failed first against the 1.6.1 notes, as it should. The notes are text files, so the length is checked by the test rather than typed from code. The iOS App Description is generated in `iosApp/fastlane/Fastfile` and the Play full description lives only in the console; neither mentions Friend Offer or Part II today. Left alone (P6).
+6. **Checklist:** "Friend Offer" section added to `docs/Launch/10_release_checklist.md` (length, code, caps and end dates, renewal wording, package IDs).
+7. **Release: NOT run (owner's order).** Version prepared locally: `MARKETING_VERSION=1.6.2`, `versionCode=25`. The golden-backup rule needs no new golden: backup format is unchanged (v6, `*-head-v6` goldens exist) and 1.6.0 and 1.6.1 shipped without a new one.
+
 ### P6 — Close-out of unconfirmed facts (final phase, owner-gated)
 Everything P0-P4 could not verify without a store console, a real redemption or an iPhone. Nothing here needs code unless a check fails.
 - Real Play redemption (license tester): RevenueCat reports a promo-code start as TRIAL or INTRO so `inFreeOfferPeriod` is true; if it reports NORMAL, the renewal notice never shows and the mapping must change (test first).
 - Confirm in App Store Connect that app id 6809181013 is bundle `in.aiborne.payslipmax`, and open the redeem link on a device to see the offer applied.
 - Play past-subscriber eligibility for custom codes (P0 open item); the share copy must not over-promise.
 - iPhone walk (standing rule, with the other pending iOS features): row, sheet, Share, Copy, no renewal copy; `iosX64Test` stays unrun on this host.
+- **Release 1.6.2 (owner's go needed):** run the commands below, then record tags and build numbers in `docs/Launch/06`. Minified device smoke `scripts/run_guide_minified_smoke.sh` and `minifyReleaseWithR8` on the release build.
+- **Listings:** the iOS App Description (in the Fastfile) and the Play full description (console) do not yet mention Friend Offer or Part II; decide wording with the owner.
 Exit: each bullet recorded as confirmed (with how) or turned into a fix with a test; this file's P4/P5/P6 rows updated; no item left "assumed".
 
 ## Phase Summary template (end of every phase)
