@@ -115,7 +115,8 @@ No network call, dependency or permission is added. Validation uses character ch
 | P3b | Renewal reminder: an in-app notice before a free period ends (required on Android, not needed on iPhone; see below). | **Built, gate green and committed 2026-11-09 on `feature/friend-offer` (not pushed); awaiting Phase Summary acceptance.** `SubscriptionState.Active.inFreeOfferPeriod` (TRIAL or INTRO), pure rule `FriendOfferRenewalNotice.forState`, notice card on Settings and the Premium screen, gated on the flag. composeApp debug 1,645, shared 1,946, 0 failures; iOS link OK. **Open (needs the owner):** RevenueCat's period type for a Play promo-code start was assumed TRIAL, not observed (P0's license-tester redemption is still open); if it reports NORMAL the notice never shows. Walk it on the Pixel with fake billing state in P4 and confirm with the real redemption. |
 | P4 | Release gates, flag still false. | **Run 2026-11-09 on `feature/friend-offer` (committed, not pushed); awaiting Phase Summary acceptance.** All seven checks ran, results under "P4 results" below. One flag-only test failure found and fixed (`AccountSubscriptionSectionUiTest.todaysRowsArePresent`). Three facts stay unconfirmed and move to P6. |
 | P5 | Flip the flag, release, review after about a month. | **Done except the release, 2026-11-09 (committed on `feature/friend-offer`, not pushed).** Flag flipped (ffd5e2b9), notes, checklist and version bump committed. **The release is on hold by the owner's order ("don't release it, till my permission"); nothing was uploaded, tagged or pushed.** Results under "P5 results". |
-| P6 | Close-out of facts P4 could not confirm (final phase). | Open; see "P6" below |
+| P6 | Close-out of facts P4 could not confirm. | **Run 2026-11-09 as far as possible: nothing newly confirmed, no code change.** Every remaining item needs the Play promotion to be live (10 Nov 04:44), a tester account, an iPhone or the owner's go. Results under "P6 results"; open items moved to P7 |
+| P7 | Live verification and release close-out (final phase, owner-gated). | **Open**; see "P7" below |
 
 ### P0 — Owner setup and baseline
 Owner (set eligibility to anyone incl. past subscribers, cap 2,000 on both): create the Apple offer code and the Play promo code (length, cap, end date, eligibility); **verify** the redeem-link formats (expected: Apple
@@ -208,6 +209,24 @@ Everything P0-P4 could not verify without a store console, a real redemption or 
 - **Listings:** the iOS App Description (in the Fastfile) and the Play full description (console) do not yet mention Friend Offer or Part II; decide wording with the owner.
 - **Owner decisions 2026-11-09:** Play redemption = owner redeems on a license-tester account (from 10 Nov), agent reads the state with fixed strings/booleans only; Play past-subscriber eligibility = test on a tester who has subscribed before, then make the copy state the truth; release 1.6.2 stays ON HOLD until the owner says go; descriptions untouched until then.
 Exit: each bullet recorded as confirmed (with how) or turned into a fix with a test; this file's P4/P5/P6 rows updated; no item left "assumed".
+
+### P6 results (2026-11-09, 16:53 IST; no code or copy changed)
+1. **Play redemption: NOT done, still ASSUMED (TRIAL).** The owner asked the agent to do it, but the promotion starts 10 Nov 2026 04:44 and it was still 9 Nov, so the code cannot be redeemed yet. It also needs a license-tester account signed in on the Pixel and a purchase in the Play UI, which the agent will drive only on the owner's go once the account is chosen (see P7). No state was read; nothing was marked confirmed.
+2. **Past-subscriber eligibility: NOT tested.** Same blocker, plus it needs a second account that has subscribed before. Copy is unchanged; `FriendOfferReleaseNotesTest` untouched.
+3. **iPhone walk: NOT done (owner).** Exact steps are in P7; nothing recorded as passed.
+4. **Release 1.6.2: ON HOLD.** No `bundleRelease`, upload, tag or push ran. Version 1.6.2 / versionCode 25 remains prepared locally.
+5. **Descriptions: untouched.** The owner will say when to generate the wording, before the production step.
+6. **Confirmed earlier, unchanged:** Apple app id 6809181013 = bundle `in.aiborne.payslipmax` (ASC API, observed).
+
+### P7 — Live verification and release close-out (final phase, owner-gated)
+Everything below is open. Nothing is "confirmed" until observed.
+1. **Play redemption (from 10 Nov 04:44).** Owner (or agent on the owner's go) installs the flag-ON debug build on the Pixel, signs in a license-tester account, redeems PAYSLIPMAX3 at the Play purchase screen. Agent reads state with booleans only: `inFreeOfferPeriod`, auto-renew, expiry present. If `inFreeOfferPeriod` is false, stop, write a characterization test, change the mapping test-first, re-run the gates.
+2. **Play past-subscriber eligibility.** Repeat on an account that has subscribed before; record accepted or rejected, then make the Android share message, sheet and 1.6.2 notes state the truth (copy only from `AppStringsFriendOffer`, tests first, `FriendOfferReleaseNotesTest` green).
+3. **iPhone walk (owner; record only what is reported).** Settings > Account & Subscription shows "Invite a friend"; the sheet opens and dismisses; Share shows the system sheet with the App Store redeem link and no "renews" wording; Copy turns to "Copied"; open the redeem link on the device and see the offer applied; no renewal notice. `iosX64Test` stays unrun on this host.
+4. **Descriptions.** On the owner's cue: draft wording for the iOS App Description (`iosApp/fastlane/Fastfile`, tests first) and the Play full description (owner pastes into the console); one question batch before any edit.
+5. **Release 1.6.2 (only on the owner's "go").** `./gradlew --stop`; `:composeApp:minifyReleaseWithR8 -PallowPlaceholderGemmaModel=true`; `bundleRelease -PgemmaModelSourcePath` (path from the Gemma memory); `upload_to_track` internal; iOS `build_and_upload_testflight` after `--stop`; `scripts/run_guide_minified_smoke.sh`; commit tags and build number; log in `docs/Launch/06`. No push without a separate go.
+6. **After about a month:** read redemptions per code in both consoles; decide on a referrer reward plan.
+Exit: items 1-5 each recorded as confirmed (with how) or turned into a fix with a test; P4/P5/P6/P7 rows updated.
 
 ## Phase Summary template (end of every phase)
 1. Debt incurred (or "none"). 2. Exact steps taken to resolve each item immediately (commands, files, commits). 3. Build and tests: gate command, result, counts versus the P0 baseline; any skipped test named as skipped.
