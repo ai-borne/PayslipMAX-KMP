@@ -17,6 +17,7 @@ import com.payslipmax.pdfparser.Screen
 import com.payslipmax.pdfparser.subscription.isFreeLaunchModePlatform
 import com.payslipmax.pdfparser.ui.*
 import com.payslipmax.pdfparser.ui.backup.BackupRestoreViewModel
+import com.payslipmax.pdfparser.ui.screens.friendoffer.FriendOfferSettingsEntry
 import com.payslipmax.pdfparser.ui.screens.guide.part2.orders.VaultSizeSettings
 import com.payslipmax.pdfparser.ui.theme.AppDimensions
 import com.payslipmax.pdfparser.ui.theme.AppStrings
@@ -29,6 +30,7 @@ fun AccountSubscriptionSection(
     uiState: PayslipUiState,
     onUpgradePrompt: () -> Unit,
     onNavigateTo: (Screen) -> Unit,
+    friendOfferEntry: @Composable () -> Unit = { FriendOfferSettingsEntry() },
 ) {
     val premiumPrice by viewModel.premiumPriceState.collectAsState()
 
@@ -54,6 +56,7 @@ fun AccountSubscriptionSection(
             subtitle = AppStringsPremium.premiumCatalogSettingsEntrySubtitleDisplay,
             onClick = { onNavigateTo(Screen.PremiumFeatures) },
         )
+        friendOfferEntry()
     }
 }
 

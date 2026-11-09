@@ -111,7 +111,7 @@ No network call, dependency or permission is added. Validation uses character ch
 | P0 | Owner console setup; verify store facts; baseline green. No feature code. | **Codes created; baseline recorded; owner's Android redemption test and Play eligibility check open** |
 | P1 | Flag, `FriendOfferConfig`, copy, platform seam; D6 sideload-URL commit. | **Built and gate green 2026-11-09 (uncommitted on `feature/friend-offer`); awaiting Phase Summary acceptance and commits** |
 | P2 | Pure message builder. | **Built, gate green and committed 2026-11-09 on `feature/friend-offer` (not pushed); awaiting Phase Summary acceptance.** Decisions: Apple = redeem link, no "Code:" line (the link carries it); Play = listing link + `Code:` line + renewal disclosure. API: `FriendOfferMessage.build(template, link, code?, note?)` and `forStore(store, config)`. |
-| P3 | Sheet and Settings row. | Open |
+| P3 | Sheet and Settings row. | **Built, gate green and committed 2026-11-09 on `feature/friend-offer` (not pushed); awaiting Phase Summary acceptance.** `FriendOfferSheet` (stateless; `onShare`/`onCopy` seam; "Copied" label state), `FriendOfferSettingsEntry` (divider + row, absent unless enabled and valid), one `friendOfferEntry` slot in `AccountSubscriptionSection`. composeApp debug 1,635 (+9 vs 1,626), shared 1,944, 0 failures; iOS framework link OK. Back-to-dismiss is `ModalBottomSheet`'s own handling and is not unit-tested: verified in the P4 Pixel walk. |
 | P3b | Renewal reminder: an in-app notice before a free period ends (required on Android, not needed on iPhone; see below). | Open |
 | P4 | Release gates, flag still false. | Open |
 | P5 | Flip the flag, release, review after about a month. | Open |
@@ -169,7 +169,7 @@ Own kill switch not needed: it rides `FRIEND_OFFER_ENABLED`. If P0 shows the per
 - iOS: `./gradlew :composeApp:linkDebugFrameworkIosSimulatorArm64` and `./gradlew iosX64Test iosSimulatorArm64Test` (run `./gradlew --stop` first, per the stale-daemon note).
 - Flag-ON run on a throwaway copy (the idea of `scripts/run_flag_on_tests.py`, applied by hand): with `FRIEND_OFFER_ENABLED = true`, `shared` and `composeApp` tests still pass.
 - `/security-review` over the branch diff: no network call, dependency, permission or logged value added.
-- Pixel walk (debug build kept on the device; print only fixed strings; the P3b notice is walked with the fake billing state, since a real free period needs a license-tester redemption): row visible with the flag on, sheet opens, Share shows the chooser, Copy fills the clipboard; row hidden with the flag off.
+- Pixel walk (debug build kept on the device; print only fixed strings; the P3b notice is walked with the fake billing state, since a real free period needs a license-tester redemption): row visible with the flag on, sheet opens (and system back dismisses it), Share shows the chooser, Copy fills the clipboard; row hidden with the flag off.
 
 ### P5 — Flip and release
 - Final links and codes are in the config; caps and end dates are live in both consoles.

@@ -4,9 +4,20 @@ import com.payslipmax.pdfparser.ui.platform.FriendOfferStore
 import com.payslipmax.pdfparser.ui.screens.friendoffer.FriendOfferConfig
 
 /** Friend Offer copy (docs/Plan/16_FriendOffer_PhasePlan.md). The offer length always comes from [FriendOfferConfig]; never type "3 months" here.
- * Row, sheet, privacy and code-label strings arrive with the composables in P3: `UiResourceUsageSourceTest` rejects unused constants. */
+ * Every constant must be used: `UiResourceUsageSourceTest` rejects unused ones. */
 object AppStringsFriendOffer {
     fun offerLength(months: Int): String = if (months == 1) "1 month" else "$months months"
+
+    const val rowIcon = "🎁"
+    const val rowTitle = "Invite a friend"
+    const val sheetTitle = "Share PayslipMax with a friend"
+    const val shareChooserTitle = "PayslipMax"
+    const val shareLabel = "Share"
+    const val copyLabel = "Copy"
+    const val copiedLabel = "Copied"
+    const val privacyLine = "Only the message above is shared. None of your payslip data, name or account details leave your phone."
+
+    fun rowSubtitle(months: Int): String = "Give a friend ${offerLength(months)} of Premium free"
 
     fun messageTemplate(months: Int): String =
         "I check my payslip & manage my Part II orders with PayslipMax. Fully offline, nothing uploaded. " +
