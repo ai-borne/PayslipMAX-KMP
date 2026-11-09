@@ -1,0 +1,225 @@
+# Friend Offer (share + free Premium months for a friend) — Phase Plan
+
+Status: drafted 2026-11-09, merged into this single file the same day (the former `16a` execution file is gone). Not started; owner decisions D1–D11 answered 2026-11-09 (table below), D12 (renewal reminder) added and confirmed the same day; all of D1–D12 are now locked; targets the next release, ahead of other open work.
+Phases P0–P5 (with the optional P3b) run in order, one at a time; no phase starts until the previous Phase Summary is accepted. Owner decisions at the bottom gate P1.
+
+## Context
+
+PayslipMax has no real users yet, so installs are the bottleneck, not conversion. Goal: a one-tap way for users to tell a colleague
+about the app, with a concrete reason to install (free Premium months), without accounts, a server, or any outbound identifier.
+The "zero PII leaves the device" rule in `CLAUDE.md` stays intact.
+
+Mechanism: one store-native offer code per platform. The store handles redemption and RevenueCat reports a normal active entitlement,
+so `SubscriptionManager.hasAccess()` and the gating do not change. The app adds a share button and, optionally (P3b), a read-only renewal notice; the only possible billing-model change is one new read-only field on `SubscriptionState.Active`.
+
+Out of scope (deliberately): automatic referrer rewards, attribution, a referral ledger, attestation, a free trial on the yearly plan.
+Those need a server and a privacy-policy change; revisit only if P5's review shows people sharing. Referrer thank-yous are manual.
+
+## Facts established before planning
+
+- One entitlement (`PayslipMax Premium`), one yearly product `payslipmax_yearly_premium` (INR 999), via RevenueCat on both platforms.
+- Both platforms already share text through `expect fun shareText(text, title)` (`shared/.../utils/ShareUtils.kt`; Android `Intent.ACTION_SEND`, iOS `IosSharePresenter`).
+- Settings is `composeApp/.../ui/screens/SettingsScreen.kt` (150 lines); rows are `SettingsRow` in `SettingsCategoryCard`. `AccountSubscriptionSection`
+  (`SettingsSectionComponents.kt`, 234 lines) holds the Premium rows and is the chosen home (D2). Clipboard: `rememberClipboardCopier`.
+- Kill switches live in `LaunchFlags` (`const val`, dated comment) and are read through an `isXEnabled()` helper (`isPart2Enabled(...)` takes arguments so tests can vary them).
+- **Existing bug and duplicate:** `AppStrings.playStoreUrl` is `...details?id=com.payslipmax.pdfparser`, but the Android `applicationId` is
+  `in.aiborne.payslipmax` (`composeApp/build.gradle.kts`). Only `SideloadBlockedScreen` uses it.
+- **Store facts checked 2026-11-09 from public docs (confirm against the live consoles in P0):**
+  - *Apple* (custom offer codes): a custom code can have a redemption limit up to 25,000 per batch, optional expiry; a customer can redeem one code per offer; the
+    subscription renews at the standard price after the offer unless cancelled. Whether a payment method is required is not stated in the docs found.
+  - *Google Play* (subscription promo codes): **custom** codes need a redemption limit between **2,000 and 99,999** (so 500 is not possible), are redeemed **only inside the app**
+    (not via the Play Store or a redeem link), and a valid payment method is required with auto-renew after the trial. **One-time** codes (10,000 per quarter per subscription
+    product) can be redeemed via a `play.google.com/redeem?code=` link but work once per person, so they cannot be embedded in the app. Only one promo code per subscription product.
+    Trial length is 3 to 90 days. One source says custom codes are for users who never subscribed; another says former subscribers are eligible: unresolved, check the console.
+  - Consequence: on **Android** the free period needs a payment method and **renews at ₹999/yr**; on **iPhone** the offer was created without auto-renew (see Apple setup). No copy may say "no card" for Android or "renews" for iPhone.
+
+## Behaviour (end to end)
+
+1. Owner creates the offer once per store: Apple offer code and Google Play promo code on the yearly subscription (free months, redemption cap, end date, eligibility).
+2. App: Settings row "Share PayslipMax" opens a small sheet with a message preview and Share / Copy buttons.
+3. Share opens the system share sheet with: *"I check my payslip & manage my Part II orders with PayslipMax. Fully offline, nothing uploaded.
+   Get <N> months Premium free: <link> Code: XXXX"* (N comes from the config; see SSOT below).
+4. Friend taps the link. iPhone: Apple's redeem link applies the custom code before or after install. Android: install, open the app, start the Premium purchase; the code is entered at
+   the Google Play purchase screen (Redeem link under the payment method), because custom codes cannot be redeemed from the Play Store. P0 confirms this on a license-tester account.
+5. Store reports a subscription; RevenueCat marks the entitlement active; existing gates unlock. No gating code changes.
+6. Owner reads redemption counts per code in App Store Connect and Play Console. Every in-app share carries the **same** code per platform (the app cannot know the
+   channel), so counts separate in-app shares from the owner's own manual seeding posts, which use different codes. Per-channel counts exist only for manual posts.
+
+## Rules applied (and two conflicts with the brief, resolved)
+
+| Brief | Project (`CLAUDE.md`) | Used |
+|---|---|---|
+| 300 lines unless SRP needs more, with a comment | 300-line hard limit, enforced by `check_tech_debt_limits.py` | **300, no exceptions.** Every planned file is far under it. |
+| "String resources" | All copy in `AppStrings*.kt`, tokens in `Theme.kt` (KMP has no Android `res`) | **`AppStringsFriendOffer.kt`** and existing theme tokens. |
+
+Every phase: tests first or alongside; green gate before the next phase; a Phase Summary; its own commit. Green gate =
+`./gradlew check -x iosX64Test -x iosSimulatorArm64Test` + `./gradlew ktlintCheck` + `python3 scripts/check_tech_debt_limits.py --strict <touched .kt files>`
+(pre-commit runs the same per commit).
+
+## Design (decided up front)
+
+No ViewModel: the feature has no business state (no storage, no network, no entitlement logic). MVVM is honoured by a pure model and a dumb view: a pure builder
+produces the message; the composable renders it and calls two injected lambdas. A ViewModel would be an abstraction for a single use.
+
+| Piece | Location | Responsibility |
+|---|---|---|
+| `FriendOfferConfig` | `composeApp/.../ui/screens/friendoffer/` | **SSOT**: per-store listing URL, redeem link, code, and offer length in months (owner-supplied in P0). Pure data; copy and the sideload screen read it. |
+| `FriendOfferStore` + `friendOfferStore()` | `composeApp/.../ui/platform/` (`expect`/`actual`, beside `ClipboardCopier.kt`) | Which store this build runs on. The only new platform-specific piece. |
+| `isFriendOfferEnabled(flag, store, config)` | `.../friendoffer/FriendOfferAvailability.kt` | Flag AND link/code valid. |
+| `FriendOfferMessage.build(...)` | `.../friendoffer/FriendOfferMessage.kt` | Pure: template + link + code to the share text. |
+| `FriendOfferSheet` | `.../friendoffer/FriendOfferSheet.kt` | Stateless composable; `share` and `copy` lambdas are the test seam. |
+| Settings row | `SettingsSectionComponents.kt` (+~15 lines) | One `SettingsRow` in `AccountSubscriptionSection`, after the Premium catalog row, shown only when enabled. |
+| Copy | new `AppStringsFriendOffer.kt` | Row, sheet, message template (takes the length as an argument), privacy and renewal lines. `AppStrings.kt` (293 lines) is untouched. |
+
+SSOT across Android and iOS: all behaviour is `commonMain`, compiled into both apps; per-platform values are two entries of one config and `friendOfferStore()` is the
+only new `actual`. Three duplicates are closed by design: (1) the Play URL (`AppStrings.playStoreUrl` is removed; `SideloadBlockedScreen` reads the config); (2) the offer
+length (one value, "N months" copy built from it); (3) the Android package ID (a P4 check against `applicationId`, since a test cannot read Gradle). The console offer cannot
+be compared by code; changing it means changing the config value in the same release (a release-checklist item, added in P5).
+
+Reused, not rebuilt: `shareText`, `rememberClipboardCopier`, `SettingsRow`, `SettingsCategoryCard`. No Koin binding and no new fake in `shared-test-fixtures` (lambda seams
+suffice; stated as a decision). Security by construction: the message is built only from constants; no function in the feature receives payslip, profile or billing data.
+No network call, dependency or permission is added. Validation uses character checks, not regex (no Kotlin/Native regex risk, so no `iosTest` timing test).
+
+## Apple setup done 2026-11-09 (in App Store Connect, by the agent at the owner's request)
+
+- Offer "Friend Offer 3 Months" on `payslipmax_yearly_premium`: free for the first 3 months, 175 countries, eligibility New + Expired, no auto-renew at the end, "No, only this offer code" for intro offers.
+- Custom code **PAYSLIPMAX3**: redemption limit 2,000, expires **8 May 2027** (Apple's maximum is 6 months; 9 May was not selectable; neither the code text nor the expiry can be edited). Created 9 Nov 2026; Apple says it can take up to an hour to work.
+- Redeem link (from the console): `https://apps.apple.com/redeem?ctx=offercodes&id=6809181013&code=PAYSLIPMAX3`. App Store ID **6809181013**.
+- Extend by creating a new batch under the same code with a later expiry (Apple docs). Count redemptions in the offer page ("Codes Created") and the Subscription Offer Redemption Report.
+- Consequence: with no auto-renew on Apple, the P3b renewal notice is **not needed for iPhone**; P3b stays only if Play renews.
+
+## Google Play setup done 2026-11-09 (in Play Console, by the agent at the owner's request)
+
+- Promo code terms of service accepted by the owner's instruction. Promotion "Friend Offer 3 Months", id **131684902**, status Scheduled: subscription `payslipmax_yearly_premium`, free trial **90 days**, **custom code PAYSLIPMAX3**, **2,000** redemptions (Play's minimum), runs **10 Nov 2026 04:44 to 8 May 2027 00:00** (the first save failed because "Start and end dates must be in the future", so the start moved from 9 to 10 Nov).
+- **Android differs from iPhone:** Play has no "don't renew" option; the trial **auto-renews at ₹999/yr** and needs a valid payment method (owner chose option 1: ship as is). So: (a) the Android share message and sheet must say "renews at ₹999/yr unless you cancel" (iPhone copy must not, because Apple's offer does not renew); (b) the P3b in-app renewal notice is **required for Android**, not optional, and reads the subscription state only on Android; (c) the share copy must be per-platform, a P1/P2 change to the config and message builder.
+- Custom codes redeem only inside the app (not via the Play Store or a link): the friend installs, opens the app, starts the Premium purchase and enters the code at Google's purchase screen. No redeem link exists for custom codes. Confirm on a license-tester account in P0.
+- Eligibility on Play is not configurable in the form (docs conflict on whether past subscribers qualify); observe in P0.
+- Counts: Play Console, Promotions page, this promotion.
+
+## P0 baseline recorded 2026-11-09 (clean `main` @ 33c0d845, plan file untracked)
+
+- Gate `./gradlew check -x iosX64Test -x iosSimulatorArm64Test`: **BUILD SUCCESSFUL** (3m 7s; 331 tasks, 16 executed, 315 up-to-date, so many test tasks reused earlier results for identical inputs). `./gradlew ktlintCheck`: **BUILD SUCCESSFUL**.
+- Test counts from the result XML (debug / release variants): `shared` 1,944 / 1,944; `composeApp` 1,602 / 1,576. Failures 0, errors 0.
+- **One skipped test, named:** `GemmaModelPathsAndroidTest.resolveInstalledGemmaModelPathFindsADebugSideloadedFileInFilesDirWhenPlayCoreIsUnusable`, in the **release** variant only (a debug-only scenario; it ran in debug). Not a regression.
+- iOS tests (`iosX64Test`, `iosSimulatorArm64Test`) were excluded by the gate command; the old iOS results in `build/` are not part of this baseline. The iOS baseline is taken at P4 with `./gradlew --stop` first.
+- **D6 confirmed in code:** `App.kt` calls `SideloadBlockedScreen(reason = ...)` with no `onOpenStore`, so the "Get Official App" button always opens `AppStrings.playStoreUrl` = `...id=com.payslipmax.pdfparser`, while the real `applicationId` is `in.aiborne.payslipmax`. The button therefore sends a sideloaded user to a listing that does not exist. This is live behaviour, not hypothetical.
+
+## Phases
+
+| Phase | Scope | Status |
+|---|---|---|
+| P0 | Owner console setup; verify store facts; baseline green. No feature code. | **Codes created; baseline recorded; owner's Android redemption test and Play eligibility check open** |
+| P1 | Flag, `FriendOfferConfig`, copy, platform seam; D6 sideload-URL commit. | **Built and gate green 2026-11-09 (uncommitted on `feature/friend-offer`); awaiting Phase Summary acceptance and commits** |
+| P2 | Pure message builder. | **Built, gate green and committed 2026-11-09 on `feature/friend-offer` (not pushed); awaiting Phase Summary acceptance.** Decisions: Apple = redeem link, no "Code:" line (the link carries it); Play = listing link + `Code:` line + renewal disclosure. API: `FriendOfferMessage.build(template, link, code?, note?)` and `forStore(store, config)`. |
+| P3 | Sheet and Settings row. | Open |
+| P3b | Renewal reminder: an in-app notice before a free period ends (required on Android, not needed on iPhone; see below). | Open |
+| P4 | Release gates, flag still false. | Open |
+| P5 | Flip the flag, release, review after about a month. | Open |
+
+### P0 — Owner setup and baseline
+Owner (set eligibility to anyone incl. past subscribers, cap 2,000 on both): create the Apple offer code and the Play promo code (length, cap, end date, eligibility); **verify** the redeem-link formats (expected: Apple
+`apps.apple.com/redeem?...&code=`, Play `play.google.com/redeem?code=`), the quotas, whether a payment method is required, and the auto-renew behaviour; confirm D7 and D8.
+Agent: run the full gate on a clean `main` and record test counts; read `SideloadBlockedScreen.kt` and confirm the wrong ID is live (D6).
+Also record: (a) where each store shows the redemption count (Apple: offer-code page and the Subscription Offer Redemption Report; Play: Promotions page; RevenueCat: how it labels promo starts), (b) how each store extends or replaces a code that reaches its cap (Apple: a new batch under the same code name, per its docs; Play: unknown), (c) whether Play lets one account redeem the same code more than once, (d) the Android flow on a license-tester account: install, open the app, start the Premium purchase, enter the code at the Play purchase screen.
+Exit: baseline green recorded; verified facts and codes noted in the Phase Summary. Debt expected: none.
+
+### P1 — Flag, config SSOT, copy, platform seam
+Tests first (`composeApp/src/commonTest`):
+- `FriendOfferConfigTest`: each link is `https` on an allowed host (`apps.apple.com`, `play.google.com`); the code is non-blank ASCII letters/digits; no whitespace or control
+  characters; the length is a positive number and the copy built from it contains that number. Why: a typo or junk would ship a broken or unsafe link, and "N months" must not drift.
+- `FriendOfferAvailabilityTest`: off when the flag is false; off when a link or code is invalid even if the flag is true. Why: never show a button that shares something broken.
+Implementation: `LaunchFlags.FRIEND_OFFER_ENABLED = false` (dated comment, house style); `FriendOfferConfig`; `FriendOfferStore` + `expect`/`actual`; `isFriendOfferEnabled`;
+`AppStringsFriendOffer.kt`.
+Separate commit (D6): `SideloadBlockedScreen` reads the config's Play URL and `AppStrings.playStoreUrl` is deleted. Characterization test first: the button still opens a valid Play URL.
+Debt watch: codes and links live in source, so rotating them needs a release (like every `LaunchFlags` const); accepted (D7), mitigated by long-lived codes. Remote Config stays deferred (network call).
+
+### P2 — Message builder (pure)
+Tests first (`commonTest`): `FriendOfferMessageTest` — the output contains the template, the link and the code exactly once each, in order; contains the Part II wording; differs per
+store only by link and code; blank input returns null instead of rendering. **Privacy test:** call the builder with exactly template, link and code and assert the result equals the
+three-part concatenation, so any added parameter that leaked data would change the output. Why: this keeps "zero PII" true as the code evolves.
+Implementation: `FriendOfferMessage.kt`; no regex, no formatting library. Debt expected: none.
+
+### P3 — Sheet and Settings row
+Tests first (`androidUnitTest`, Robolectric, pattern of `SettingsDeveloperToolsUiTest`): with `enabled = false` every existing Account & Subscription row is present and the new row absent
+(**characterization of today's screen**, written before the edit); with `enabled = true` the row shows, tapping opens the sheet, Share calls `share` with the built message, Copy calls
+`copy` with the same message; the sheet shows the privacy and renewal lines from `AppStringsFriendOffer` (no literals in the composable).
+Implementation: `FriendOfferSheet.kt`; the row in `AccountSubscriptionSection`; wire `shareText` and `rememberClipboardCopier`.
+Navigation and state: local sheet state, dismissed by back on both platforms; no arguments; nothing survives process death by design; nothing changes on tab re-tap; the lock screen already covers Settings.
+Checks: composable-length audit; colours only from `Theme.kt` (grep the diff for `Color(` literals); no strings outside `AppStringsFriendOffer`.
+Debt watch: if `SettingsSectionComponents.kt` passes about 270 lines, split `AccountSubscriptionSection` into its own file in this phase.
+
+### P3b — Renewal reminder (in-app, optional)
+Why: a free offer renews at ₹999/yr; an honest heads-up before the charge builds trust and lowers refund requests. Scope is deliberately an **in-app notice**, not a push
+notification: the app has no notification code, no notification permission and no scheduler on either platform, so a real notification would add a new Android permission
+(`POST_NOTIFICATIONS`), an iOS permission prompt, two platform schedulers and a P4 manifest change. That belongs in its own plan (see Deferred).
+What it does: when the entitlement is a free-offer period, will renew, and ends within 7 days, Settings (and the Premium screen) show a notice: "Your free period ends on <date>.
+It renews at ₹999/yr unless you cancel in <store>." Seen when the user opens the app, which for a monthly-use app is likely but not guaranteed.
+Open fact for P0: `SubscriptionState.Active` already has `expirationTimestampMs` and `autoRenewing`, but it cannot tell a free-offer period from a paid year. RevenueCat's entitlement
+carries a period type (trial / intro / normal); P0 confirms how a promo-code start is reported on each store. If it is reported as trial or intro, add one read-only field to
+`SubscriptionState.Active` (default false), mapped in `RevenueCatBillingManager` and set in `FakeBillingManager`. This is a billing-model change but touches no gating:
+`hasAccess()` is unchanged.
+Tests first: the notice shows only when the free-offer flag is set, `autoRenewing` is true and the expiry is within 7 days; never for a paid year, a cancelled subscription or an
+inactive state; the date shown equals the expiry; copy comes from `AppStringsFriendOffer`. Mapping test for the new field in `RevenueCatBillingManager`.
+Own kill switch not needed: it rides `FRIEND_OFFER_ENABLED`. If P0 shows the period type is not reported, drop P3b and record it as deferred; the sheet's renewal disclosure still stands.
+
+### P4 — Release gates (flag still false)
+- `./gradlew :composeApp:minifyReleaseWithR8 -PallowPlaceholderGemmaModel=true` (no usual R8 trigger is added; run once anyway because debug tests do not prove release).
+- Package-ID check (manual, in the summary): the Play link's `id=` equals `applicationId`; the iOS bundle ID `in.aiborne.payslipmax` matches the listing the redeem link targets.
+- `python3 scripts/check_merged_manifest.py`: no new permission or component.
+- iOS: `./gradlew :composeApp:linkDebugFrameworkIosSimulatorArm64` and `./gradlew iosX64Test iosSimulatorArm64Test` (run `./gradlew --stop` first, per the stale-daemon note).
+- Flag-ON run on a throwaway copy (the idea of `scripts/run_flag_on_tests.py`, applied by hand): with `FRIEND_OFFER_ENABLED = true`, `shared` and `composeApp` tests still pass.
+- `/security-review` over the branch diff: no network call, dependency, permission or logged value added.
+- Pixel walk (debug build kept on the device; print only fixed strings; the P3b notice is walked with the fake billing state, since a real free period needs a license-tester redemption): row visible with the flag on, sheet opens, Share shows the chooser, Copy fills the clipboard; row hidden with the flag off.
+
+### P5 — Flip and release
+- Final links and codes are in the config; caps and end dates are live in both consoles.
+- Flip `FRIEND_OFFER_ENABLED = true` in its own commit (dated comment); update this file's status.
+- Listings and fastlane metadata (`composeApp/fastlane`, `iosApp/fastlane`) describe Part II as the share message does; add "friend-offer length matches consoles" to `docs/Launch/10_release_checklist.md`.
+- Release by the existing procedure. The golden-backup rule is unaffected (nothing stored, no schema change).
+- iPhone walk with the other pending iOS features (standing rule); until then iOS tests plus the shared composable keep it equal to Android.
+- After about a month: read redemptions per code and decide whether a referrer-reward plan is warranted.
+
+## Phase Summary template (end of every phase)
+1. Debt incurred (or "none"). 2. Exact steps taken to resolve each item immediately (commands, files, commits). 3. Build and tests: gate command, result, counts versus the P0 baseline; any skipped test named as skipped.
+
+## Owner decisions (to lock before P1)
+
+| # | Decision | Recommendation |
+|---|---|---|
+| D1 | Offer length | **3 months. Decided.** |
+| D2 | Placement | **Account & Subscription card. Decided** (next to the Premium rows; no second entry point) |
+| D3 | Codes | One in-app code per platform; **English-only message decided**. Play allows only one promo code per subscription product, so separate manual-seeding codes (and per-channel counts) are possible on Apple only |
+| D4 | Redemption caps / end dates | **2,000 redemptions per code on both stores. Decided** (Play's minimum for a custom code; same number on Apple for parity). One shared pool per code, not per sharer; ceiling about ₹5 lakh of free-month value per store, ₹10 lakh across both (4,000 redemptions of 3 months), forgone revenue rather than cash out. Set a short end date; P0 checks whether Play lets one account redeem more than once |
+| D5 | Referrer reward | Manual gift by the owner; no app work (not promised in the app) |
+| D6 | Single store-listing URL | **Yes. Decided** (separate commit in P1, characterization test first): the config owns it and the sideload screen reads it, so `playStoreUrl` and its wrong ID go away |
+| D7 | Code rotation | Accept that changing a code needs an app release; Remote Config deferred (**confirmed by the owner 2026-11-09**) |
+| D8 | Offer length as one value | Yes: one config value, copy built from it (**confirmed by the owner 2026-11-09**) |
+| D9 | Renewal | **Reversed on Apple 2026-11-09 after the console showed the option:** Apple's offer has "Don't auto-renew at the end of this offer" ticked, so the friend is NOT charged ₹999 after 3 months and must subscribe themselves to keep Premium. Google Play must be checked for the same option; if Play cannot, the platforms differ and the copy must say which (open) |
+| D10 | Eligibility | **New + Expired subscribers on Apple (decided); Existing (current payers) excluded.** Play custom codes may allow only never-subscribed users; check the console and report |
+| D11 | Timing | **Next release, ahead of other work. Decided** |
+| D12 | Renewal reminder | In-app notice (P3b), optional, gated on P0 showing RevenueCat reports a free-offer period; push notification deferred (new permission, schedulers). **Confirmed by the owner 2026-11-09** |
+
+## Risks and checks
+- **Privacy:** no network call and no identifier added; verified in P4 by reading the diff. Privacy policy and store data forms unchanged.
+- **Renewal and trust:** a free store offer likely renews at ₹999 afterwards; the sheet must say so (P0 verifies). A surprise charge is the main reputational risk with this audience.
+- **Code leakage:** one public code per platform can be forwarded; caps and end dates are the control (D4), not app logic.
+- **Eligibility:** Apple and Play apply eligibility rules (new vs existing subscribers); the copy must not over-promise.
+- **Store wording:** listings and the share message should describe Part II the same way (the Play wording for Part II was an open item).
+- **No Room/backup change:** nothing is stored; `.pcda` backup is unaffected.
+
+## Monitoring
+
+The app cannot count redemptions (it holds no identifier and sends nothing, by design). The owner reads the consoles in the first weeks and, at about 70% of a code's 2,000 cap, extends it (Apple: new batch, no release) or prepares a release with a new code (Play, per D7). A scripted ASC API check can be added later; not part of this plan.
+
+## Success criteria
+- The row appears only when `FRIEND_OFFER_ENABLED` is true, on both platforms.
+- The shared message holds the right link and code per platform and the right length.
+- A redeemed code makes `hasAccess()` true through the existing billing path, with no gating code changed.
+- If P3b ships: the renewal notice appears only for a free-offer period that will renew within 7 days, never for a paid year.
+- After about a month: redemptions visible per code in the consoles, and a decision on referrer rewards (a separate plan and an explicit privacy decision).
+
+## Deferred (not part of this plan)
+- Push notification for renewal (local notification a few days before the charge): new notification permission on both platforms, platform schedulers, manifest and privacy review.
+- Automatic referrer rewards: anonymous RevenueCat ID, server-verified purchase webhook, App Attest/Play Integrity, a ledger, and privacy policy + Data Safety + App Store label updates.
+- Free trial on the yearly plan (revisit at a few hundred active users).
+- A dedicated "Have a code?" row for Android that opens the Play redeem screen.
