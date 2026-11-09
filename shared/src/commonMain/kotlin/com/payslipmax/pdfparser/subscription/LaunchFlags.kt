@@ -47,4 +47,8 @@ object LaunchFlags {
     // routes, the Koin module, the Premium catalog row) reads it through isPart2Enabled(). It also needs GUIDE_ENABLED: Part II lives in
     // the Guide tab. Flipped true on this branch at the owner's request (2026-11-04), together with Part2FlagExpectation.
     const val PART2_ENABLED: Boolean = true
+
+    // Friend Offer kill switch (docs/Plan/16_FriendOffer_PhasePlan.md), the only switch: the Settings share row and sheet read it through
+    // isFriendOfferEnabled(). Ships OFF (dark launch, 2026-11-09); flipped in P5 in its own commit after the release gates.
+    const val FRIEND_OFFER_ENABLED: Boolean = false
 }
