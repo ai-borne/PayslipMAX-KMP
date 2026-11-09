@@ -17,6 +17,7 @@ import com.payslipmax.pdfparser.Screen
 import com.payslipmax.pdfparser.subscription.isFreeLaunchModePlatform
 import com.payslipmax.pdfparser.ui.*
 import com.payslipmax.pdfparser.ui.backup.BackupRestoreViewModel
+import com.payslipmax.pdfparser.ui.screens.friendoffer.FriendOfferRenewalNotice
 import com.payslipmax.pdfparser.ui.screens.friendoffer.FriendOfferSettingsEntry
 import com.payslipmax.pdfparser.ui.screens.guide.part2.orders.VaultSizeSettings
 import com.payslipmax.pdfparser.ui.theme.AppDimensions
@@ -34,6 +35,7 @@ fun AccountSubscriptionSection(
 ) {
     val premiumPrice by viewModel.premiumPriceState.collectAsState()
 
+    FriendOfferRenewalNotice(viewModel.billingManager.subscriptionState)
     SettingsCategoryCard {
         ProfileOverridesCard(
             viewModel = viewModel,

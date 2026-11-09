@@ -21,11 +21,12 @@ class RevenueCatBillingManagerTest {
         isActive: Boolean,
         willRenew: Boolean,
         expirationDateMillis: Long?,
+        periodType: PeriodType = PeriodType.NORMAL,
     ) = EntitlementInfo(
         identifier,
         isActive,
         willRenew,
-        PeriodType.NORMAL,
+        periodType,
         null,
         null,
         expirationDateMillis,
@@ -143,5 +144,25 @@ class RevenueCatBillingManagerTest {
             )
 
         assertEquals(SubscriptionState.Inactive, mapCustomerInfoToSubscriptionState(info))
+    }
+
+    private fun mappedFreeOfferFlag(periodType: PeriodType): Boolean {
+        val state =
+            mapCustomerInfoToSubscriptionState(
+                customerInfo(mapOf(REVENUECAT_ENTITLEMENT_ID to entitlementInfo(REVENUECAT_ENTITLEMENT_ID, true, true, 1L, periodType))),
+            )
+        return (state as SubscriptionState.Active).inFreeOfferPeriod
+    }
+
+    // Why: the Friend Offer renewal notice must fire for a free promo period and never for a paid year.
+    @Test
+    fun trialAndIntroPeriodsAreFreeOfferPeriods() {
+        assertTrue(mappedFreeOfferFlag(PeriodType.TRIAL))
+        assertTrue(mappedFreeOfferFlag(PeriodType.INTRO))
+    }
+
+    @Test
+    fun aNormalPaidPeriodIsNotAFreeOfferPeriod() {
+        assertEquals(false, mappedFreeOfferFlag(PeriodType.NORMAL))
     }
 }

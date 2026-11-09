@@ -19,6 +19,18 @@ object AppStringsFriendOffer {
 
     fun rowSubtitle(months: Int): String = "Give a friend ${offerLength(months)} of Premium free"
 
+    /** Heads-up before a free Play period renews; [dateText] is the expiry day exactly as the store holds it. */
+    fun renewalNotice(
+        dateText: String,
+        store: FriendOfferStore,
+    ): String = "Your free period ends on $dateText. It renews at ₹${FriendOfferConfig.ANNUAL_PRICE_INR}/yr unless you cancel in ${storeName(store)}."
+
+    private fun storeName(store: FriendOfferStore): String =
+        when (store) {
+            FriendOfferStore.PLAY -> "Google Play"
+            FriendOfferStore.APP_STORE -> "the App Store"
+        }
+
     fun messageTemplate(months: Int): String =
         "I check my payslip & manage my Part II orders with PayslipMax. Fully offline, nothing uploaded. " +
             "Get ${offerLength(months)} Premium free:"
