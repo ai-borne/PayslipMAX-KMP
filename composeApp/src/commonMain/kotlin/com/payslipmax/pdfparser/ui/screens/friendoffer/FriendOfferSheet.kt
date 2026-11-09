@@ -31,9 +31,10 @@ import com.payslipmax.pdfparser.ui.theme.AppStringsFriendOffer
 @Composable
 private fun styledMessage(message: String): AnnotatedString {
     val link = SpanStyle(color = MaterialTheme.colorScheme.primary, textDecoration = TextDecoration.Underline)
+    val preview = FriendOfferLinks.previewText(message)
     return buildAnnotatedString {
-        append(message)
-        FriendOfferLinks.urlRanges(message).forEach { addStyle(link, it.first, it.last + 1) }
+        append(preview)
+        FriendOfferLinks.urlRanges(preview).forEach { addStyle(link, it.first, it.last + 1) }
     }
 }
 

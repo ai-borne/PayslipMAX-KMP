@@ -24,4 +24,13 @@ class FriendOfferLinkTest {
     fun textWithoutALinkHasNoRanges() {
         assertTrue(FriendOfferLinks.urlRanges("no link here").isEmpty())
     }
+
+    @Test
+    fun previewOffersLineBreaksAfterQueryMarksOnlyAndKeepsTheSharedTextIntact() {
+        val message = "Hi? https://apps.apple.com/redeem?ctx=a&id=1&code=A"
+        val preview = FriendOfferLinks.previewText(message)
+        assertTrue(preview.contains("redeem?\u200Bctx=a&\u200Bid=1&\u200Bcode=A"))
+        assertTrue(preview.startsWith("Hi? https"), "text outside the link is untouched")
+        assertEquals(message, preview.replace("\u200B", ""), "stripping the break hints gives back the shared text")
+    }
 }
