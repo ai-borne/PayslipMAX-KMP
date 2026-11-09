@@ -12,6 +12,8 @@ object AppStringsFriendOffer {
         "I check my payslip & manage my Part II orders with PayslipMax. Fully offline, nothing uploaded. " +
             "Get ${offerLength(months)} Premium free:"
 
+    fun codeLine(code: String): String = "Code: $code"
+
     /** Per-store renewal terms: the Play trial auto-renews, the Apple offer does not (and must not be described as renewing). */
     fun renewalLine(
         store: FriendOfferStore,
