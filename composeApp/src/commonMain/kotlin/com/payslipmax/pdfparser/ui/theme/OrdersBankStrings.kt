@@ -192,17 +192,22 @@ object OrdersBankStrings {
     const val noticeAttach = "Attach order"
     const val bankFull = "The Orders Bank is full. Delete an entry first."
 
-    /** A column's label: its caption from the manual, or a pointer to the manual's page for a required column that prints none. */
+    /**
+     * A column's label: its caption from the manual with the leading dots dropped (the manual prints a blank to fill in, "….. reason for
+     * ...", which only looks like a typo on a field), or a pointer to the manual's page for a required column that prints none.
+     */
     fun columnLabel(
         caption: String,
         required: Boolean,
         manualPage: Int,
-    ): String =
-        when {
-            caption.isNotEmpty() -> caption
+    ): String {
+        val words = caption.trimStart { it == '.' || it == '\u2026' || it.isWhitespace() }
+        return when {
+            words.isNotEmpty() -> words
             required -> LearnStrings.requiredNoCaption(manualPage)
             else -> ""
         }
+    }
 
     fun problem(problem: EntryProblem): String =
         when (problem) {
