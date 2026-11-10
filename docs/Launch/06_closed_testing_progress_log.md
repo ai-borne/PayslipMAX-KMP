@@ -714,6 +714,15 @@ card and hospital-stay cards in the Guide, What's new redesign, Pay Audit DA-arr
   (publishes on approval). Notes cover everything since 1.5.0, since 1.6.0 never shipped. Notes in `iosApp/fastlane/release_notes/1.6.1/`.
 - **Not done:** iPhone check of the tab bar on real data (shipped before it); Apple's decision; Google review state not checked; push of main and tags.
 
+### versionCode 25 (1.6.2) — on Internal testing and TestFlight (2026-11-10) — Invite a friend
+
+`versionName` 1.6.1 → 1.6.2, versionCode 24 → 25. Built from `feature/friend-offer` (version commit `1c7fb8d8`, `FRIEND_OFFER_ENABLED = true`), tags `v1.6.2`, `android-1.6.2-vc25`, `ios-1.6.2-b9`. Owner asked for internal testing and TestFlight only (2026-11-10); production is NOT touched (Play production [24], iOS 1.6.1 as submitted).
+
+- **Gate:** `check -x iosX64Test -x iosSimulatorArm64Test` + `ktlintCheck` green on the tree; `iosSimulatorArm64Test` composeApp 969, 0 failures; `:composeApp:minifyReleaseWithR8 -PallowPlaceholderGemmaModel=true` exit 0.
+- **Android:** `bundleRelease` (443 MB AAB, `iosApp/iosApp/gemma-active.litertlm`), `upload_to_track track:internal`; `track_status`: production [24], alpha [15], internal [25].
+- **iOS:** `./gradlew --stop`, `build_and_upload_testflight`; altool logged the known `CDUploaderStateInfoResumeFilePath` error but "UPLOAD SUCCEEDED with no errors"; `testflight_builds`: 9 (1.6.2) VALID.
+- **Not done:** `scripts/run_guide_minified_smoke.sh` (would replace the Pixel debug copy during owner testing); Play redemption and past-subscriber eligibility (blocked on a second tester account); iPhone walk (owner); store descriptions; push of branch and tags; production.
+
 ## Next steps
 
 1. ~~**BillDesk KYC (owner only):** submit `https://play.google.com/store/apps/details?id=in.aiborne.payslipmax` with PAN,
