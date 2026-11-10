@@ -15,6 +15,7 @@ class FriendOfferReleaseNotesTest {
     private val version = File("../version.properties").readLines().first { it.startsWith("MARKETING_VERSION=") }.substringAfter("=").trim()
     private val android = File("fastlane/release_notes/$version/whats_new_en-IN.txt")
     private val ios = File("../iosApp/fastlane/release_notes/$version/whats_new.txt")
+    private val iosDir = File("../iosApp/fastlane/release_notes/$version")
     private val length = AppStringsFriendOffer.offerLength(FriendOfferConfig.DEFAULT.months)
 
     @Test
@@ -38,5 +39,21 @@ class FriendOfferReleaseNotesTest {
         val text = ios.readText()
         assertTrue(length in text, "iOS note must state $length")
         assertFalse("renew" in text.lowercase().replace("auto-renew", ""), "the Apple offer does not renew; the note must not say it does")
+    }
+
+    // The App Store description (Fastfile lane apply_version_listing_text reads description.txt + promotional_text.txt) must carry the
+    // Friend Offer and Part II, keep Apple's 4000/170 character limits and the EULA link (Guideline 3.1.2), and never promise a renewal of the offer.
+    @Test
+    fun appStoreDescriptionCarriesTheOfferAndKeepsAppleRequirements() {
+        if (!isFriendOfferEnabled()) return
+        val description = File(iosDir, "description.txt").also { assertTrue(it.exists(), "$version needs an App Store description") }.readText().trim()
+        assertTrue(description.length <= 4000, "App Store description limit is 4000 (was ${description.length})")
+        assertTrue("Part II" in description, "the description must mention Part II orders")
+        assertTrue(length in description, "the description must state $length")
+        assertTrue("https://www.apple.com/legal/internet-services/itunes/dev/stdeula/" in description, "EULA link is required (Guideline 3.1.2)")
+        val withoutBilling = description.replace("auto-renewing subscription", "")
+        assertFalse("renew" in withoutBilling.lowercase(), "the Apple offer does not renew; only the Premium billing sentence may say so")
+        val promo = File(iosDir, "promotional_text.txt").also { assertTrue(it.exists()) }.readText().trim()
+        assertTrue(promo.length <= 170, "promotional text limit is 170 (was ${promo.length})")
     }
 }
