@@ -121,19 +121,24 @@ private fun PrivacyLine() {
 internal fun Part2HubHowItWorks() {
     Column(verticalArrangement = Arrangement.spacedBy(AppDimensions.SpacingSmall)) {
         Text(OrdersBankStrings.hubHowTitle, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-        (1..HOW_IT_WORKS_STEPS).forEach { Text(boldStepLabel(OrdersBankStrings.hubStep(it)), style = MaterialTheme.typography.bodyMedium) }
-        // One extra small gap above the retirement line, so it reads apart from the two steps.
-        Text(OrdersBankStrings.hubStep(HOW_IT_WORKS_STEPS + 1), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = AppDimensions.SpacingSmall))
+        (1..HOW_IT_WORKS_LINES).forEach { number ->
+            val label = OrdersBankStrings.hubStepLabel(number)
+            // The retirement line (the one without a step label) gets one extra small gap above it, so it reads apart from the steps.
+            val gap = if (label == null) Modifier.padding(top = AppDimensions.SpacingSmall) else Modifier
+            Text(boldLabel(OrdersBankStrings.hubStep(number), label), style = MaterialTheme.typography.bodyMedium, modifier = gap)
+        }
     }
 }
 
-private const val HOW_IT_WORKS_STEPS = 2
+private const val HOW_IT_WORKS_LINES = 3
 
-private val STEP_LABEL = Regex("Step I{1,2}")
-
-/** [line] with its "Step I" / "Step II" label in bold; the text itself is unchanged, so screen readers and tests read the same string. */
-private fun boldStepLabel(line: String): AnnotatedString =
+/** [line] with [label] in bold; the text itself is unchanged, so screen readers and tests read the same string. [label] comes from the same strings object as [line]. */
+private fun boldLabel(
+    line: String,
+    label: String?,
+): AnnotatedString =
     buildAnnotatedString {
         append(line)
-        STEP_LABEL.find(line)?.let { addStyle(SpanStyle(fontWeight = FontWeight.Bold), it.range.first, it.range.last + 1) }
+        val start = if (label == null) -1 else line.indexOf(label)
+        if (start >= 0) addStyle(SpanStyle(fontWeight = FontWeight.Bold), start, start + label!!.length)
     }

@@ -15,7 +15,7 @@ object LearnStrings {
     // Guide Home's one Part II tile, and the hub screen it opens (Learn and the Orders Bank).
     const val hubEmoji = "📜"
     const val hubTitle = "My Part II Orders"
-    const val hubTileSubtitle = "Learn the process ➔ store each Part II order"
+    const val hubTileSubtitle = "Learn the process ${AppStrings.rowArrow} store each Part II order"
 
     // Guide Home entry and the Learn home.
     const val entryEmoji = "📖"

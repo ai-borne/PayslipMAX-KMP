@@ -66,13 +66,24 @@ object OrdersBankStrings {
             HubStatus.Empty, HubStatus.Unknown -> LearnStrings.hubTileSubtitle
         }
 
-    /** The three lines of "How it works": Step I, Step II, then the retirement line. */
-    fun hubStep(number: Int): String =
+    /** The "Step I" / "Step II" label that opens a "How it works" line; null for the retirement line, which has none. */
+    fun hubStepLabel(number: Int): String? =
         when (number) {
-            1 -> "• Step I : When any event occurs (eg. proceed on leave, course, marriage etc), pick its casualty code and add the dates."
-            2 -> "• Step II : Whenever due Part II order is generated, photo scan it besides the actual casualty code."
+            1 -> "Step I"
+            2 -> "Step II"
+            else -> null
+        }
+
+    private fun hubStepBody(number: Int): String =
+        when (number) {
+            1 -> "When any event occurs (eg. proceed on leave, course, marriage etc), pick its casualty code and add the dates."
+            2 -> "Whenever due Part II order is generated, photo scan it besides the actual casualty code."
             else -> "When due to retire, have all your Part II orders chronologically ready, to share or print."
         }
+
+    /** The three lines of "How it works": a bulleted Step I and Step II, then the retirement line. */
+    fun hubStep(number: Int): String =
+        hubStepLabel(number)?.let { "${GuideStrings.bullet} $it : ${hubStepBody(number)}" } ?: hubStepBody(number)
 
     // Premium catalog.
     const val catalogIcon = "🗂️"
