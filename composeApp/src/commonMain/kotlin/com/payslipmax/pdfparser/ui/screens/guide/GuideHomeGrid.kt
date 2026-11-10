@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -37,15 +38,17 @@ internal class GuideGridItem(
 )
 
 /**
- * A group's label on Guide Home: its name as a heading and an optional [subtitle] line under it saying what the group is for. No divider: the label alone separates the groups.
+ * A group's label on Guide Home: its name as a heading and an optional [subtitle] line under it saying what the group is for. A group may open with a grey [divider] line above its label (the records group does).
  */
 internal fun LazyListScope.guideSectionLabel(
     key: String,
     label: String,
     subtitle: String? = null,
+    divider: Boolean = false,
 ) {
     item(key = "$key-label") {
         Column(modifier = Modifier.fillMaxWidth().padding(top = AppDimensions.SpacingSmall)) {
+            if (divider) HorizontalDivider(modifier = Modifier.padding(bottom = AppDimensions.SpacingMedium), color = MaterialTheme.colorScheme.outlineVariant)
             Text(
                 label,
                 style = MaterialTheme.typography.titleSmall,

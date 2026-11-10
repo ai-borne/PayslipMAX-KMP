@@ -10,16 +10,19 @@ import com.payslipmax.pdfparser.part2.domain.Part2ColumnPosition
 object LearnStrings {
     // Guide Home: the label of the user's own group, below the handbook areas (a different manual), and the line under it that says what it holds.
     const val sectionHeading = "My records"
-    const val sectionSubtitle = "Part II orders that impact your payments"
+    const val sectionSubtitle = "Organize your Part II Orders"
 
     // Guide Home's one Part II tile, and the hub screen it opens (Learn and the Orders Bank).
     const val hubEmoji = "📜"
     const val hubTitle = "My Part II Orders"
-    const val hubTileSubtitle = "Learn the process, keep each order"
+    const val hubTileSubtitle = "Learn the process ➔ store each Part II order"
 
     // Guide Home entry and the Learn home.
     const val entryEmoji = "📖"
     const val entryTitle = "Learn about Part II"
+
+    /** The hub ribbon's title: the step number first. [entryTitle] stays the Learn screen's own heading. */
+    const val hubRowTitle = "Step I - Learn about Part II Process"
     const val entrySubtitle = "What the documentation requires for each order, in plain words"
     const val homeSubtitle = "Army officers, as per documentation requirements"
 

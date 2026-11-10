@@ -98,7 +98,7 @@ abstract class Part2UiBase {
     /** Guide Home to Learn: the Part II Orders tile opens the hub, and the hub's Learn row opens Learn. */
     protected fun openLearn() {
         tap(LearnStrings.hubTitle)
-        tap(LearnStrings.entryTitle)
+        tap(LearnStrings.hubRowTitle)
     }
 
     protected fun tap(text: String) {

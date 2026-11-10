@@ -63,7 +63,7 @@ class Part2HubStatusUiTest : Part2UiBase() {
     fun anEmptyHubReadsTopToBottomHeroThenLearnThenTheBankThenHowItWorks() {
         hub()
 
-        val order = listOf(OrdersBankStrings.hubEmptyTitle, LearnStrings.entryTitle, OrdersBankStrings.entryTitle, OrdersBankStrings.hubHowTitle).map { bounds(it).top }
+        val order = listOf(OrdersBankStrings.hubEmptyTitle, LearnStrings.hubRowTitle, OrdersBankStrings.hubRowTitle, OrdersBankStrings.hubHowTitle).map { bounds(it).top }
         assertEquals(order.sorted(), order, "hero, Learn, Bank, How it works")
         see(OrdersBankStrings.hubStep(1)).assertIsDisplayed()
         see(OrdersBankStrings.hubStep(2)).assertIsDisplayed()
@@ -101,7 +101,7 @@ class Part2HubStatusUiTest : Part2UiBase() {
         see(OrdersBankStrings.hubNotAttached(1)).assertIsDisplayed().assertIsEnabled()
         assertEquals(0, count(OrdersBankStrings.hubEmptyTitle).fetchSemanticsNodes().size)
         see(OrdersBankStrings.hubHowTitle).assertIsDisplayed()
-        val order = listOf(OrdersBankStrings.hubFileTitle, LearnStrings.entryTitle, OrdersBankStrings.entryTitle, OrdersBankStrings.hubHowTitle).map { bounds(it).top }
+        val order = listOf(OrdersBankStrings.hubFileTitle, LearnStrings.hubRowTitle, OrdersBankStrings.hubRowTitle, OrdersBankStrings.hubHowTitle).map { bounds(it).top }
         assertEquals(order.sorted(), order, "hero, Learn, Bank, How it works: the steps stay once a casualty is saved")
     }
 
@@ -138,7 +138,7 @@ class Part2HubStatusUiTest : Part2UiBase() {
         assertEquals(BankFilter.NOT_ATTACHED, bank.state.value.filter)
         back()
 
-        tap(OrdersBankStrings.entryTitle)
+        tap(OrdersBankStrings.hubRowTitle)
 
         assertEquals(Part2Destination.Bank, nav.current)
         assertEquals(BankFilter.ALL, bank.state.value.filter, "a filter left by the chip must not hide the rest of the file next time")
@@ -148,8 +148,8 @@ class Part2HubStatusUiTest : Part2UiBase() {
     fun withoutTheBankTheHubIsJustTheTwoRowsItWas() {
         val nav = show(GuideNavState(listOf(Part2Destination.Hub)), part2Bank = null)
 
-        see(LearnStrings.entryTitle).assertIsDisplayed()
-        see(OrdersBankStrings.entryTitle).assertIsDisplayed()
+        see(LearnStrings.hubRowTitle).assertIsDisplayed()
+        see(OrdersBankStrings.hubRowTitle).assertIsDisplayed()
         assertEquals(0, count(OrdersBankStrings.hubEmptyTitle).fetchSemanticsNodes().size)
         see(OrdersBankStrings.hubHowTitle).assertIsDisplayed()
         assertEquals(Part2Destination.Hub, nav.current)

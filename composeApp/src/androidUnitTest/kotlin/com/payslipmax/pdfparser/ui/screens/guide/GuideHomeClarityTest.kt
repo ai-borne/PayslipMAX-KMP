@@ -85,7 +85,7 @@ class GuideHomeClarityTest {
         composeRule.onNodeWithText(LearnStrings.hubTileSubtitle).assertIsDisplayed()
         // The old subtitle only repeated the title; the new one must say what is inside the hub: Learn, and the Orders Bank.
         assertTrue(LearnStrings.hubTileSubtitle.contains("Learn", ignoreCase = true), "the tile subtitle says there is something to learn")
-        assertTrue(LearnStrings.hubTileSubtitle.contains("keep", ignoreCase = true), "the tile subtitle says orders are kept")
+        assertTrue(LearnStrings.hubTileSubtitle.contains("store", ignoreCase = true), "the tile subtitle says orders are stored")
         assertFalse(LearnStrings.hubTileSubtitle.contains("Manage", ignoreCase = true), "the old, empty 'Manage' wording is gone")
         assertTrue(top(LearnStrings.hubTitle) > top(LearnStrings.sectionHeading), "the tile is under its label")
     }
@@ -154,8 +154,9 @@ class GuideHomeClarityTest {
     private companion object {
         // 1022 before the Calculator chip. This harness draws every text line 36 dp tall, so a pill (36 + 4 padding) is 4 dp taller here than the one-line
         // subtitle it replaced; on a phone the TA/DA tile got SHORTER, because "Advance calculator" used to wrap to two lines and the chip is one.
-        // + 72 for the two group subtitles ("Rules that shape your payments", "Part II orders that impact your payments"): two lines at the harness's
+        // + 72 for the two group subtitles ("Rules that shape your payments", "Organize your Part II Orders"): two lines at the harness's
         // 36 dp, about 36-40 dp on a phone, which the owner's Pixel had spare (about 60 dp above the tab bar) when they were asked for.
-        const val BASELINE_PART2_TILE_BOTTOM_DP = 1096f
+        // + 13 for the grey divider above the "My records" label (1 dp line + 12 dp gap), owner request 2026-11-10.
+        const val BASELINE_PART2_TILE_BOTTOM_DP = 1109f
     }
 }

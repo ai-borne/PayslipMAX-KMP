@@ -23,7 +23,6 @@ import com.payslipmax.pdfparser.ui.components.AccentStripeCard
 import com.payslipmax.pdfparser.ui.components.AccentStripeCardShape
 import com.payslipmax.pdfparser.ui.components.ScreenBackHeader
 import com.payslipmax.pdfparser.ui.theme.AppDimensions
-import com.payslipmax.pdfparser.ui.theme.AppStrings
 import com.payslipmax.pdfparser.ui.theme.LearnStrings
 import com.payslipmax.pdfparser.ui.theme.OrdersBankStrings
 
@@ -47,8 +46,8 @@ internal fun Part2HubScreen(
             verticalArrangement = Arrangement.spacedBy(AppDimensions.SpacingMedium),
         ) {
             if (hero != null) item(key = "hero") { Part2HubHero(status, hero) }
-            item(key = "learn") { Part2HubRow(LearnStrings.entryEmoji, LearnStrings.entryTitle, LearnStrings.entrySubtitle, onOpenLearn) }
-            item(key = "bank") { Part2HubRow(OrdersBankStrings.entryEmoji, OrdersBankStrings.entryTitle, OrdersBankStrings.entrySubtitle, onOpenBank) }
+            item(key = "learn") { Part2HubRow(LearnStrings.entryEmoji, LearnStrings.hubRowTitle, LearnStrings.entrySubtitle, onOpenLearn) }
+            item(key = "bank") { Part2HubRow(OrdersBankStrings.entryEmoji, OrdersBankStrings.hubRowTitle, OrdersBankStrings.entrySubtitle, onOpenBank) }
             item(key = "divider") { HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f)) }
             item(key = "how") { Part2HubHowItWorks() }
         }
@@ -78,7 +77,6 @@ internal fun Part2HubRow(
                 Text(title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
                 Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Decoration(AppStrings.rowArrow, AppDimensions.TextSizeLarge, MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

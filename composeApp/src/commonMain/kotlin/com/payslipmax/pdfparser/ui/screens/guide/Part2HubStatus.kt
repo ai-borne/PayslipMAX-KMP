@@ -15,6 +15,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import com.payslipmax.pdfparser.part2.domain.HubStatus
 import com.payslipmax.pdfparser.ui.components.AccentStripeCard
@@ -113,13 +116,24 @@ private fun PrivacyLine() {
     }
 }
 
-/** The three steps, always shown under the rows (owner decision 2026-11-06: they stay once a casualty is saved). */
+/** The two steps and the retirement line, always shown under the rows (owner decision 2026-11-06: they stay once a casualty is saved). */
 @Composable
 internal fun Part2HubHowItWorks() {
     Column(verticalArrangement = Arrangement.spacedBy(AppDimensions.SpacingSmall)) {
         Text(OrdersBankStrings.hubHowTitle, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-        (1..HOW_IT_WORKS_STEPS).forEach { Text(OrdersBankStrings.hubStep(it), style = MaterialTheme.typography.bodyMedium) }
+        (1..HOW_IT_WORKS_STEPS).forEach { Text(boldStepLabel(OrdersBankStrings.hubStep(it)), style = MaterialTheme.typography.bodyMedium) }
+        // One extra small gap above the retirement line, so it reads apart from the two steps.
+        Text(OrdersBankStrings.hubStep(HOW_IT_WORKS_STEPS + 1), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = AppDimensions.SpacingSmall))
     }
 }
 
-private const val HOW_IT_WORKS_STEPS = 3
+private const val HOW_IT_WORKS_STEPS = 2
+
+private val STEP_LABEL = Regex("Step I{1,2}")
+
+/** [line] with its "Step I" / "Step II" label in bold; the text itself is unchanged, so screen readers and tests read the same string. */
+private fun boldStepLabel(line: String): AnnotatedString =
+    buildAnnotatedString {
+        append(line)
+        STEP_LABEL.find(line)?.let { addStyle(SpanStyle(fontWeight = FontWeight.Bold), it.range.first, it.range.last + 1) }
+    }

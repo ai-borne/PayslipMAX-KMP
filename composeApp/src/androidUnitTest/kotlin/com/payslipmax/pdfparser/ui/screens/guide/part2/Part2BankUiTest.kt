@@ -212,8 +212,8 @@ class Part2BankUiTest : Part2UiBase() {
 
         tap(LearnStrings.hubTitle)
         assertEquals(Part2Destination.Hub, nav.current)
-        see(OrdersBankStrings.entryTitle).assertIsDisplayed()
-        tap(OrdersBankStrings.entryTitle)
+        see(OrdersBankStrings.hubRowTitle).assertIsDisplayed()
+        tap(OrdersBankStrings.hubRowTitle)
 
         assertEquals(Part2Destination.Bank, nav.current)
         see(OrdersBankStrings.title).assertIsDisplayed()

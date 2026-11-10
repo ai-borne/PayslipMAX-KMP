@@ -15,6 +15,9 @@ object OrdersBankStrings {
     // Guide Home: the Bank's own row, after the Learn row.
     const val entryEmoji = "🗂️"
     const val entryTitle = "Part II Orders Bank"
+
+    /** The hub ribbon's title: the step number first. */
+    const val hubRowTitle = "Step II - Part II Orders Bank"
     const val entrySubtitle = "Note each casualty and keep its order copy"
 
     // The Part II hub's top card (docs/Plan/13_OrdersBank_PhasePlan.md, Phase 8 item 2). Drafts for the owner to read on the phone.
@@ -63,12 +66,12 @@ object OrdersBankStrings {
             HubStatus.Empty, HubStatus.Unknown -> LearnStrings.hubTileSubtitle
         }
 
-    /** The three steps of "How it works", numbered from 1. */
+    /** The three lines of "How it works": Step I, Step II, then the retirement line. */
     fun hubStep(number: Int): String =
         when (number) {
-            1 -> "1. Note the casualty: pick its code and add the dates"
-            2 -> "2. Attach its order: scan the paper order beside the entry"
-            else -> "3. When due to retire, have all your Part II orders ready to share or print"
+            1 -> "• Step I : When any event occurs (eg. proceed on leave, course, marriage etc), pick its casualty code and add the dates."
+            2 -> "• Step II : Whenever due Part II order is generated, photo scan it besides the actual casualty code."
+            else -> "When due to retire, have all your Part II orders chronologically ready, to share or print."
         }
 
     // Premium catalog.
