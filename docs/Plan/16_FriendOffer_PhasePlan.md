@@ -236,7 +236,7 @@ Everything below is open. Nothing is "confirmed" until observed.
 4. **Descriptions (iOS text written, see addendum 2; apply to ASC when 1.6.2 is created; Play text for the owner to paste).** Was: On the owner's cue: draft wording for the iOS App Description (`iosApp/fastlane/Fastfile`, tests first) and the Play full description (owner pastes into the console); one question batch before any edit.
 5. **Release 1.6.2 (only on the owner's "go").** `./gradlew --stop`; `:composeApp:minifyReleaseWithR8 -PallowPlaceholderGemmaModel=true`; `bundleRelease -PgemmaModelSourcePath` (path from the Gemma memory); `upload_to_track` internal; iOS `build_and_upload_testflight` after `--stop`; `scripts/run_guide_minified_smoke.sh`; commit tags and build number; log in `docs/Launch/06`. No push without a separate go.
 6. **After about a month:** read redemptions per code in both consoles; decide on a referrer reward plan.
-7. **Backup picker smoke failure** (addendum 2): re-run on a clean picker state or on the 1.6.1 tree to tell a device quirk from a regression, before promoting 1.6.2.
+7. **Backup picker smoke failure** (addendum 2): re-run on a clean picker state or on the 1.6.1 tree to tell a device quirk from a regression, before promoting 1.6.2. **Owner report 2026-11-10:** a manual `.pcda` backup on the Pixel (R8 `minifiedTest` build) worked; that covers the Back Up path only, not the Restore file-picker leg that the smoke test failed on, so the item stays open.
 Exit: items 1-5 and 7 each recorded as confirmed (with how) or turned into a fix with a test; P4/P5/P6/P7 rows updated.
 
 ## Phase Summary template (end of every phase)
