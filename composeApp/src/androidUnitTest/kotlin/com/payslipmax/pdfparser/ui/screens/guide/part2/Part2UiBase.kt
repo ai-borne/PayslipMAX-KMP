@@ -3,7 +3,9 @@ package com.payslipmax.pdfparser.ui.screens.guide.part2
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -11,6 +13,7 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.Density
 import com.payslipmax.pdfparser.guide.GuideLoadResult
@@ -109,6 +112,12 @@ abstract class Part2UiBase {
     /** Taps the one node whose whole text is [text] (a button whose label is also a substring of other text, such as a title). */
     protected fun tapExact(text: String) {
         composeRule.onNodeWithText(text).performClick()
+        settle()
+    }
+
+    /** Scrolls the open list until the node showing [text] is composed and on screen (a lazy list draws only what fits). */
+    protected fun scrollTo(text: String) {
+        composeRule.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText(text))
         settle()
     }
 

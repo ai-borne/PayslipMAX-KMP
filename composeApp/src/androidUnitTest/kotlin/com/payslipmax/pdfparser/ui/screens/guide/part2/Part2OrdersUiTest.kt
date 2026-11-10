@@ -195,14 +195,14 @@ class Part2OrdersUiTest : Part2UiBase() {
     }
 
     @Test
-    fun theShelfGroupsByYearShowsTheCounterAndOpensAnOrder() {
+    fun theShelfListsOrdersByNumberShowsTheCounterAndOpensAnOrder() {
         seedOrder()
         val nav = open(Part2Destination.Bank, Part2Destination.Shelf)
 
-        composeRule.onNodeWithText("2026").assertIsDisplayed()
-        see("SYN/10").assertIsDisplayed()
+        composeRule.onNodeWithText(OrderStrings.ordersSection).assertIsDisplayed()
+        see(OrderStrings.orderHeading("SYN/10")).assertIsDisplayed()
         see(OrderStrings.checkChain).assertIsDisplayed()
-        tap("SYN/10")
+        tap(OrderStrings.orderHeading("SYN/10"))
         assertEquals(Part2Destination.Order("o1"), nav.current)
     }
 

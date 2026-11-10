@@ -142,6 +142,16 @@ object OrdersBankStrings {
 
     fun yearHeading(year: Int): String = year.toString()
 
+    // The Bank list's groups, and the ribbon of an attached casualty ("Order Number 1350 - STPTRAN"). The number is the officer's own, so
+    // it is passed in beside the copy, never stored here.
+    const val waitingSection = "Waiting for order copy"
+    const val attachedSection = "Order copy attached"
+
+    fun ribbonTitle(
+        orderNo: String?,
+        code: String,
+    ): String = if (orderNo.isNullOrBlank()) code else "Order Number ${orderNo.trim()} - $code"
+
     // Backup and restore (Settings).
     const val restoreExistingTitle = "Orders Bank items already on this device"
 

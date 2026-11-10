@@ -11,7 +11,7 @@ import com.payslipmax.pdfparser.part2.domain.BankView
 import com.payslipmax.pdfparser.part2.domain.EntryForm
 import com.payslipmax.pdfparser.part2.domain.HubStatus
 import com.payslipmax.pdfparser.part2.domain.OrderShelf
-import com.payslipmax.pdfparser.part2.domain.ShelfYear
+import com.payslipmax.pdfparser.part2.domain.ShelfRow
 import com.payslipmax.pdfparser.part2.pages.PageStore
 import com.payslipmax.pdfparser.rating.currentTimeMillis
 import com.payslipmax.pdfparser.ui.UI_STOP_TIMEOUT_MS
@@ -44,7 +44,7 @@ data class BankUiState(
     val filter: BankFilter = BankFilter.ALL,
     val unreadable: Int = 0,
     val lastBackup: CalendarDate? = null,
-    val shelf: List<ShelfYear> = emptyList(),
+    val shelf: List<ShelfRow> = emptyList(),
     val vaultBytes: Long = 0,
     val attachedTo: Map<String, String> = emptyMap(),
 )
@@ -94,7 +94,7 @@ class BankViewModel
             ) { entries, orders, chosen, vaultBytes ->
                 BankUiState(
                     loaded = true,
-                    view = BankIndex.view(entries.items, orders.items.map { it.id }.toSet(), chosen, today()),
+                    view = BankIndex.view(entries.items, orders.items.map { it.id }.toSet(), chosen, today(), orders.items.associate { it.id to it.orderNo }),
                     filter = chosen,
                     unreadable = entries.unreadable + orders.unreadable,
                     lastBackup = lastBackup.load()?.let(::localDate),

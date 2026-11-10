@@ -115,6 +115,7 @@ class Part2SaveNoticeUiTest : Part2UiBase() {
     fun aDeleteSaysDeletedWithNothingToOffer() {
         val nav = open(Part2Destination.Bank, Part2Destination.Entry("e1"))
 
+        scrollTo(OrdersBankStrings.delete)
         tap(OrdersBankStrings.delete)
         composeRule.onAllNodesWithText(OrdersBankStrings.delete).onLast().performClick()
         settle()

@@ -5,7 +5,7 @@ import com.payslipmax.pdfparser.testing.SyntheticBank
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/** WHY: the shelf is how an officer finds the paper for a casualty by its order, so the grouping and order of rows must be predictable. */
+/** WHY: the shelf is how an officer finds the paper for a casualty by its order, so the order of rows must be predictable. */
 class OrderShelfTest {
     private fun order(
         id: String,
@@ -16,22 +16,25 @@ class OrderShelfTest {
     ) = VaultOrder(id, no, date, 10L, 20L, expected, last)
 
     @Test
-    fun yearsRunNewestFirstAndRowsRunNewestDateFirstWithinAYear() {
+    fun rowsRunNewestOrderNumberFirstAndNumbersCompareAsNumbers() {
         val shelf =
             OrderShelf.view(
-                listOf(order("a", CalendarDate(2025, 1, 5)), order("b", CalendarDate(2026, 2, 1)), order("c", CalendarDate(2026, 9, 9))),
+                listOf(order("a", CalendarDate(2025, 1, 5), no = "999"), order("b", CalendarDate(2026, 2, 1), no = "1349"), order("c", CalendarDate(2026, 9, 9), no = "1350")),
                 emptyList(),
             )
 
-        assertEquals(listOf(2026, 2025), shelf.map { it.year })
-        assertEquals(listOf("c", "b"), shelf.first().rows.map { it.order.id })
+        assertEquals(listOf("c", "b", "a"), shelf.map { it.order.id })
     }
 
     @Test
-    fun ordersWithNoDateGoLastInTheirOwnGroup() {
-        val shelf = OrderShelf.view(listOf(order("u", null), order("d", CalendarDate(2024, 3, 3))), emptyList())
+    fun ordersWithNoNumberGoLastNewestDateFirst() {
+        val shelf =
+            OrderShelf.view(
+                listOf(order("u1", CalendarDate(2024, 3, 3), no = null), order("n", null, no = "5"), order("u2", CalendarDate(2025, 3, 3), no = null)),
+                emptyList(),
+            )
 
-        assertEquals(listOf<Int?>(2024, null), shelf.map { it.year })
+        assertEquals(listOf("n", "u2", "u1"), shelf.map { it.order.id })
     }
 
     @Test
@@ -39,7 +42,7 @@ class OrderShelfTest {
         val orders = listOf(order("o1", CalendarDate(2026, 3, 1), expected = 4, last = "SYN/gone"), order("o2", CalendarDate(2026, 2, 1)))
         val entries = listOf(SyntheticBank.entry("e1", orderId = "o1"), SyntheticBank.entry("e2", orderId = "o1"), SyntheticBank.entry("e3", orderId = "o2"))
 
-        val row = OrderShelf.view(orders, entries).single().rows.first { it.order.id == "o1" }
+        val row = OrderShelf.view(orders, entries).first { it.order.id == "o1" }
 
         assertEquals(OrderCompleteness(2, 4), row.completeness)
         assertEquals(ChainState.MISSING, row.chain)

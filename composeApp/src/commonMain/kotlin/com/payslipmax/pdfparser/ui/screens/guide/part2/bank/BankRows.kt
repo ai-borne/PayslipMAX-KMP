@@ -4,7 +4,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
@@ -12,6 +11,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -20,7 +20,8 @@ import com.payslipmax.pdfparser.part2.domain.BankFilter
 import com.payslipmax.pdfparser.part2.domain.BankRow
 import com.payslipmax.pdfparser.part2.domain.BankStatus
 import com.payslipmax.pdfparser.part2.domain.BankView
-import com.payslipmax.pdfparser.ui.screens.guide.GuideTileFrame
+import com.payslipmax.pdfparser.ui.components.AccentStripeCard
+import com.payslipmax.pdfparser.ui.components.AccentStripeCardShape
 import com.payslipmax.pdfparser.ui.screens.guide.preclaim.PreClaimDates
 import com.payslipmax.pdfparser.ui.theme.AppDimensions
 import com.payslipmax.pdfparser.ui.theme.BankColors
@@ -60,8 +61,9 @@ internal fun BankChips(
 }
 
 /**
- * One entry in the list: the HRMS code, the manual's name, From (and To), the status label and, while waiting, the age. The card opens
- * the entry; the status line, when [onStatus] is given, does its order job instead (see [BankStatusTap]).
+ * One entry as a ribbon: a stripe in the status colour, the title ("Order Number 1350 - STPTRAN" once an order with a number is
+ * attached, else the code alone), the manual's name, From (and To), the status label and, while waiting, the age. The card opens the
+ * entry; the status line, when [onStatus] is given, does its order job instead (see [BankStatusTap]).
  */
 @Composable
 internal fun BankRowView(
@@ -71,14 +73,15 @@ internal fun BankRowView(
     onStatus: StatusAction? = null,
 ) {
     val entry = row.entry
-    GuideTileFrame(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(AppDimensions.PaddingMedium), verticalArrangement = Arrangement.spacedBy(AppDimensions.SpacingTiny)) {
-            Text(entry.code, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+    val tint = statusTint(row.status)
+    AccentStripeCard(accent = tint, modifier = Modifier.clip(AccentStripeCardShape).clickable(role = Role.Button, onClick = onClick)) {
+        Column(modifier = Modifier.weight(1f).padding(AppDimensions.PaddingMedium), verticalArrangement = Arrangement.spacedBy(AppDimensions.SpacingTiny)) {
+            Text(OrdersBankStrings.ribbonTitle(row.orderNo, entry.code), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
             name?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             Text(dateRange(entry.from, entry.to), style = MaterialTheme.typography.bodyMedium)
             val tap = onStatus?.let { Modifier.clickable(onClickLabel = it.label, role = Role.Button, onClick = it.onTap).minimumInteractiveComponentSize() } ?: Modifier
-            Text(OrdersBankStrings.status(row.status), modifier = tap, style = MaterialTheme.typography.labelLarge, color = statusTint(row.status), fontWeight = FontWeight.SemiBold)
-            row.age?.let { Text(OrdersBankStrings.waiting(it), style = MaterialTheme.typography.labelMedium, color = statusTint(row.status)) }
+            Text(OrdersBankStrings.status(row.status), modifier = tap, style = MaterialTheme.typography.labelLarge, color = tint, fontWeight = FontWeight.SemiBold)
+            row.age?.let { Text(OrdersBankStrings.waiting(it), style = MaterialTheme.typography.labelMedium, color = tint) }
         }
     }
 }

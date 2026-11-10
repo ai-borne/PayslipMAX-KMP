@@ -21,13 +21,14 @@ class Part2LearnSecurityContractTest {
             "Part2CodeScreen.kt",
             "Part2CodeSections.kt",
             "Part2HomeScreen.kt",
+            "Part2Panels.kt",
             "Part2RibbonScreen.kt",
             "Part2Rows.kt",
             "Part2SearchField.kt",
         )
     private val logicFiles = listOf("Part2Availability.kt", "Part2LookupViewModel.kt")
     private val domainFiles =
-        listOf("BankEntry.kt", "BankIndex.kt", "BankStatus.kt", "ChainCheck.kt", "EntryDataRules.kt", "EntryForm.kt", "HospitalStays.kt", "HubStatus.kt", "OrderCompleteness.kt", "OrderLink.kt", "OrderShelf.kt", "Part2Limits.kt", "Part2LookupContent.kt", "Part2LookupIndex.kt", "VaultOrder.kt")
+        listOf("BankEntry.kt", "BankIndex.kt", "BankStatus.kt", "ChainCheck.kt", "EntryDataRules.kt", "EntryForm.kt", "HospitalStays.kt", "HubStatus.kt", "OrderCompleteness.kt", "OrderLink.kt", "OrderNumberOrder.kt", "OrderShelf.kt", "Part2Limits.kt", "Part2LookupContent.kt", "Part2LookupIndex.kt", "VaultOrder.kt")
 
     private fun withoutComments(file: File): String = file.readText().replace(Regex("""/\*.*?\*/""", RegexOption.DOT_MATCHES_ALL), "").lines().joinToString("\n") { it.substringBefore("//") }
 
