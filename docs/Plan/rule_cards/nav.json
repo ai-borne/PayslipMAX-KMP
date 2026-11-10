@@ -4,7 +4,7 @@
    8,
    10
   ],
-  "cases_per_area": 8,
+  "cases_per_area": 9,
   "cards_per_case": [
    4,
    16
@@ -340,6 +340,14 @@
       "RR-GEN-10",
       "RR-GEN-11"
      ]
+    },
+    {
+     "id": "home-med",
+     "title": "Medical claims",
+     "sub": "",
+     "topics": [
+      "RP-094"
+     ]
     }
    ]
   },
@@ -511,13 +519,7 @@
       "RP-081",
       "RR-TPT-01"
      ]
-    }
-   ]
-  },
-  {
-   "id": "home",
-   "title": "Housing, family and health",
-   "cases": [
+    },
     {
      "id": "home-hra",
      "title": "House rent allowance (HRA)",
@@ -541,14 +543,6 @@
      "topics": [
       "RP-085",
       "RP-071"
-     ]
-    },
-    {
-     "id": "home-med",
-     "title": "Medical claims",
-     "sub": "",
-     "topics": [
-      "RP-094"
      ]
     }
    ]

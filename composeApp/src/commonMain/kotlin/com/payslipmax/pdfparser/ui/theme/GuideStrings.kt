@@ -31,7 +31,6 @@ object GuideStrings {
             "ret" -> "🎖️"
             "pay" -> "💰"
             "allow" -> "💵"
-            "home" -> "🏠"
             else -> areaEmojiFallback
         }
 
@@ -47,7 +46,6 @@ object GuideStrings {
             "ret" -> "Retire"
             "pay" -> "Payments"
             "allow" -> "Allowances"
-            "home" -> "House, Health, Family"
             else -> null
         }
 

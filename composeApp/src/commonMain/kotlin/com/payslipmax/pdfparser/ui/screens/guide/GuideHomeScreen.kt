@@ -111,6 +111,7 @@ private fun guideAreaItems(
             onOpenPreClaim,
             badge = PreClaimStrings.entryPremium.takeIf { preClaim == PreClaimEntry.LOCKED },
             chip = PreClaimStrings.entryChip,
+            fullWidth = true,
         )
     return tiles + worksheet
 }

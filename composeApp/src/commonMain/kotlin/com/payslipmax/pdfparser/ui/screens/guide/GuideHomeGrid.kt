@@ -23,6 +23,7 @@ import com.payslipmax.pdfparser.ui.theme.AppDimensions
 /**
  * One tile of the Guide Home grid: an emoji, a title and one line under it. [badge] is the small "Premium" mark, null when there is none.
  * [chip] marks a tile that is not a rule topic (the calculator): it is drawn in place of the [subtitle] line, as a pill, so it adds no height.
+ * [fullWidth] gives the tile a row of its own, spread across the screen like the Part II Orders ribbon.
  */
 internal class GuideGridItem(
     val key: String,
@@ -32,6 +33,7 @@ internal class GuideGridItem(
     val onClick: () -> Unit,
     val badge: String? = null,
     val chip: String? = null,
+    val fullWidth: Boolean = false,
 )
 
 /**
@@ -55,19 +57,27 @@ internal fun LazyListScope.guideSectionLabel(
     }
 }
 
-/** [items] as rows of two equal-height tiles (an odd last row leaves its right half empty). */
+/** [items] as rows of two equal-height tiles (an odd last row leaves its right half empty); a [GuideGridItem.fullWidth] tile closes the row before it and fills a row alone. */
 internal fun LazyListScope.guideTileGrid(items: List<GuideGridItem>) {
-    items.chunked(GRID_COLUMNS).forEach { pair ->
-        item(key = "grid-${pair.first().key}") {
+    guideTileRows(items).forEach { row ->
+        item(key = "grid-${row.first().key}") {
             Row(
                 modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
                 horizontalArrangement = Arrangement.spacedBy(AppDimensions.SpacingMedium),
             ) {
-                pair.forEach { GuideGridTileView(it, Modifier.weight(1f).fillMaxHeight()) }
-                repeat(GRID_COLUMNS - pair.size) { Spacer(Modifier.weight(1f)) }
+                row.forEach { GuideGridTileView(it, Modifier.weight(1f).fillMaxHeight()) }
+                if (!row.first().fullWidth) repeat(GRID_COLUMNS - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
     }
+}
+
+/** Splits [items] into rows: [GRID_COLUMNS] tiles each, except that a full-width tile always sits alone. */
+internal fun guideTileRows(items: List<GuideGridItem>): List<List<GuideGridItem>> {
+    val rows = mutableListOf<List<GuideGridItem>>()
+    items.filter { !it.fullWidth }.chunked(GRID_COLUMNS).forEach { rows += it }
+    items.filter { it.fullWidth }.forEach { rows += listOf(it) }
+    return rows
 }
 
 private const val GRID_COLUMNS = 2
