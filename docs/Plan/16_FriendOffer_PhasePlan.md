@@ -239,6 +239,12 @@ Everything below is open. Nothing is "confirmed" until observed.
 7. **Backup picker smoke failure** (addendum 2): re-run on a clean picker state or on the 1.6.1 tree to tell a device quirk from a regression, before promoting 1.6.2. **Owner report 2026-11-10:** a manual `.pcda` backup on the Pixel (R8 `minifiedTest` build) worked; that covers the Back Up path only, not the Restore file-picker leg that the smoke test failed on, so the item stays open.
 Exit: items 1-5 and 7 each recorded as confirmed (with how) or turned into a fix with a test; P4/P5/P6/P7 rows updated.
 
+### P7 findings (2026-11-11, A36 non-tester phone, Pixel untouched)
+- **Play redemption failed for a Console reason, not an app one (observed).** Play's Redeem code screen said "That code didn't work… redeem it in that app" and the purchase sheet showed "Starting today ₹999.00/year". The Console promotion 131684902 ("Friend Offer 3 Months", Live, 90-day trial, 0/2,000 redeemed) holds the code `PAYSL1PMAX3` (digit 1), while the app and share message said `PAYSLIPMAX3` (letter I). The Play API lists no offers on the `yearly` base plan; that is normal for promo codes.
+- **`PAYSLIPMAX3` cannot be created again on Play:** the Console says "That promo code has already been used" (codes are never freed). New promotion "Friend Offer 3 Months v2" created with `FRIENDMAX3` (90 days, 2,000, 11 Nov 2026 to 8 May 2027). Apple keeps `PAYSLIPMAX3`, so `FriendOfferConfig` now has `PLAY_OFFER_CODE` and `APP_STORE_OFFER_CODE` (test first: `eachStoreCarriesItsOwnLiveCode`).
+- **Sideloaded release builds cannot test billing:** Play answers "This version of the application is not configured for billing through Google Play" for a non-tester account; only a Play-signed build can. A Play-signed 1.6.2 needs the account on the internal testing track (not license testing).
+- **Still open:** redeem `FRIENDMAX3` on the A36 (Play-signed 1.6.1 first, then 1.6.2 via the internal track); read `inFreeOfferPeriod`; pause the old promotion 131684902; past-subscriber eligibility (item 2); Apple code not yet re-read in ASC.
+
 ## Phase Summary template (end of every phase)
 1. Debt incurred (or "none"). 2. Exact steps taken to resolve each item immediately (commands, files, commits). 3. Build and tests: gate command, result, counts versus the P0 baseline; any skipped test named as skipped.
 

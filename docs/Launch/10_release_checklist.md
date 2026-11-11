@@ -24,7 +24,7 @@ Both stores (`composeApp/fastlane/release_notes/<version>`, `iosApp/fastlane/rel
 Run these whenever the Friend Offer code, length, cap or end date changes, and before every release while the offer runs.
 
 1. **The friend-offer length matches the consoles.** `FriendOfferConfig.DEFAULT.months` equals the free period of the Apple offer "Friend Offer 3 Months" (3 months) and the Play promotion 131684902 (90 days). Copy takes the length from the config, so a console change is one config change.
-2. **The code matches.** `FriendOfferConfig.DEFAULT.code` equals `PAYSLIPMAX3` on the Apple custom code and the Play promotion, and the redeem link carries the same code.
+2. **The codes match.** `FriendOfferConfig.PLAY_OFFER_CODE` (`FRIENDMAX3`) equals the Play promotion's custom code, character by character (zoom the Console field: a digit 1 once stood in for the letter I), and `APP_STORE_OFFER_CODE` (`PAYSLIPMAX3`) equals the Apple custom code carried by the redeem link. Play locks a code once created, so a wrong one means a new code and a new release.
 3. **Caps and end dates are live.** Both codes allow 2,000 redemptions and end 8 May 2027 (Apple expiry 8 May 2027; Play promotion 10 Nov 2026 to 8 May 2027). At about 70% of a cap, extend it (Apple: a new batch under the same code, no release) or plan a release with a new code (Play).
 4. **Renewal wording per store.** Android copy and notes say the free period renews at ₹999/yr unless cancelled; iPhone copy and notes never say it renews (the Apple offer does not auto-renew). `FriendOfferReleaseNotesTest` checks the release notes of the current version.
 5. **Package IDs.** The Play link `id=` equals `applicationId`; the Apple app id in the links belongs to bundle `in.aiborne.payslipmax` (App Store Connect).
