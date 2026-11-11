@@ -173,7 +173,7 @@ class GuideLoaderIosPerfTest {
                 }
 
             println("learn browse on Native: every casualty page found three ways in ${elapsedMs}ms (best of $LEARN_PASSES)")
-            assertTrue(elapsedMs < SEARCH_BUDGET_MS, "the Learn search walk took ${elapsedMs}ms, budget ${SEARCH_BUDGET_MS}ms")
+            assertTrue(elapsedMs < LEARN_BUDGET_MS, "the Learn search walk took ${elapsedMs}ms, budget ${LEARN_BUDGET_MS}ms")
         }
 
     private companion object {
@@ -187,6 +187,11 @@ class GuideLoaderIosPerfTest {
         // E4 search, for the index build and for the realistic queries each: the same margin again.
         const val SEARCH_BUDGET_MS = 1_500L
         const val LEARN_PASSES = 3
+
+        // The Learn walk (about 930 searches and 303 page builds) takes 647 ms best-of-3 on a developer Mac but 1,681 and 1,829 ms on GitHub's shared
+        // macOS runners (measured 2026-11-11, same code), so the shared 1,500 ms budget failed CI about every other run with no code change.
+        // 3,000 ms is 4.6x the local time and 1.6x the worst CI run, and a quadratic regression is still orders of magnitude slower.
+        const val LEARN_BUDGET_MS = 3_000L
 
         // M4: ten passes of every card's chips (a feed asks for its rows, search for its hits); the same margin again.
         const val CHIP_REPEATS = 10
