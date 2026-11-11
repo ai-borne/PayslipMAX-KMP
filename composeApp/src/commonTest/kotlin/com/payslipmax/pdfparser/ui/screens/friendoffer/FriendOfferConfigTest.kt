@@ -42,8 +42,18 @@ class FriendOfferConfigTest {
 
     @Test
     fun codeIsNonBlankAsciiLettersAndDigits() {
-        assertEquals("PAYSLIPMAX3", config.code)
         assertTrue(config.code.all { it in 'A'..'Z' || it in 'a'..'z' || it in '0'..'9' })
+    }
+
+    /**
+     * Why: Play locks a custom code once created and never frees it, and PAYSLIPMAX3 was burned by a first attempt, so the live Play promotion
+     * is FRIENDMAX3 while Apple's offer code stays PAYSLIPMAX3. The share message must carry the code the store will accept.
+     */
+    @Test
+    fun eachStoreCarriesItsOwnLiveCode() {
+        assertEquals("FRIENDMAX3", config.code)
+        assertEquals("FRIENDMAX3", FriendOfferConfig.PLAY_OFFER_CODE)
+        assertEquals("PAYSLIPMAX3", FriendOfferConfig.APP_STORE_OFFER_CODE)
     }
 
     @Test
