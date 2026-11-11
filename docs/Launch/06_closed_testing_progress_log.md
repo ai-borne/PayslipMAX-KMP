@@ -723,6 +723,15 @@ card and hospital-stay cards in the Guide, What's new redesign, Pay Audit DA-arr
 - **iOS:** `./gradlew --stop`, `build_and_upload_testflight`; altool logged the known `CDUploaderStateInfoResumeFilePath` error but "UPLOAD SUCCEEDED with no errors"; `testflight_builds`: 9 (1.6.2) VALID.
 - **Not done:** `scripts/run_guide_minified_smoke.sh` (would replace the Pixel debug copy during owner testing); Play redemption and past-subscriber eligibility (blocked on a second tester account); iPhone walk (owner); store descriptions; push of branch and tags; production.
 
+### versionCode 26 (1.6.2, iOS build 10) — on Internal testing and TestFlight (2026-11-11) — Play code FRIENDMAX3 and redeem steps
+
+`versionName` stays 1.6.2, versionCode 25 → 26, iOS build 9 → 10. Built from `main` at `e627adad` (PR #29: Play promotion code `FRIENDMAX3`, Apple keeps `PAYSLIPMAX3`, numbered in-app redeem steps in the Play share message), tags `android-1.6.2-vc26`, `ios-1.6.2-b10` (`v1.6.2` already exists from the vc25 commit and is not moved). Owner asked for internal testing and TestFlight only (2026-11-11); production is NOT touched (Play production [24], iOS 1.6.1 as submitted). vc25 and build 9 carry the old code `PAYSLIPMAX3` on Play and must not be shared.
+
+- **Gate:** PR #29 CI green on its head `db68fffc` (Android & Common, iOS, Gitleaks, Part II Flag-ON); pre-push gate passed; `:composeApp:minifyReleaseWithR8 -PallowPlaceholderGemmaModel=true` exit 0. CI on the merge commit was still running when the build started.
+- **Android:** `bundleRelease` (443 MB AAB, `iosApp/iosApp/gemma-active.litertlm`), `upload_to_track track:internal`; `track_status`: production [24], alpha [15], internal [26].
+- **iOS:** `./gradlew --stop`, `build_and_upload_testflight`. The first run's altool upload failed before delivery (`CDUploaderStateInfoResumeFilePath`; `testflight_builds` still showed 9 only), so the build number was reset in the pbxproj and the lane re-run; that run logged the same error, yet `testflight_builds` shows 10 (1.6.2) VALID. Check `testflight_builds` after this lane, never trust its exit code.
+- **Not done:** `scripts/run_guide_minified_smoke.sh`; Play-signed read of `inFreeOfferPeriod` (the A36 account is an internal tester, but Play still served it the public 1.6.1 when last checked); iPhone walk (owner); past-subscriber eligibility; push of tags; production.
+
 ## Next steps
 
 1. ~~**BillDesk KYC (owner only):** submit `https://play.google.com/store/apps/details?id=in.aiborne.payslipmax` with PAN,
