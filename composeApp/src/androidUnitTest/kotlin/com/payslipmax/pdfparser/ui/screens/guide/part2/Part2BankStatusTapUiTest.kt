@@ -68,7 +68,7 @@ class Part2BankStatusTapUiTest : Part2UiBase() {
     fun theRestOfTheCardStillOpensTheEntry() {
         val nav = open(attached = true)
 
-        tap("FIRSTCODE")
+        tap(OrdersBankStrings.ribbonTitle("SYN/10", "FIRSTCODE"))
 
         assertEquals(Part2Destination.Entry("e1"), nav.current)
     }

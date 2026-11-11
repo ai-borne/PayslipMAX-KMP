@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generated": "2026-11-07",
+ "generated": "2026-11-10",
  "limits": {
   "answer": 25,
   "bullets": 3,
@@ -1681,6 +1681,20 @@
       "RB-SS-T057"
      ],
      "also": []
+    },
+    {
+     "id": "home-med",
+     "title": "Medical claims",
+     "sub": "",
+     "cards": [
+      "RB-SS-P119",
+      "RB-SS-P120",
+      "RB-SS-P121",
+      "RB-SS-P122",
+      "RB-SS-P124",
+      "RB-SS-P126"
+     ],
+     "also": []
     }
    ]
   },
@@ -1931,13 +1945,7 @@
       "RB-RP-080"
      ],
      "also": []
-    }
-   ]
-  },
-  {
-   "id": "home",
-   "title": "Housing, family and health",
-   "cases": [
+    },
     {
      "id": "home-hra",
      "title": "House rent allowance (HRA)",
@@ -1986,20 +1994,6 @@
       "RB-SS-P094",
       "RB-SS-P094-more",
       "RB-RP-071"
-     ],
-     "also": []
-    },
-    {
-     "id": "home-med",
-     "title": "Medical claims",
-     "sub": "",
-     "cards": [
-      "RB-SS-P119",
-      "RB-SS-P120",
-      "RB-SS-P121",
-      "RB-SS-P122",
-      "RB-SS-P124",
-      "RB-SS-P126"
      ],
      "also": []
     }

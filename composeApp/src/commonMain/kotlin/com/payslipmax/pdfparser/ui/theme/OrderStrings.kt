@@ -105,6 +105,10 @@ object OrderStrings {
     const val shelfEmpty = "No order is attached yet. Scan one from a casualty that is waiting."
     const val undatedHeading = "Date not entered"
     const val checkChain = "Check chain"
+    const val ordersSection = "Your orders"
+
+    /** The order's own heading: "Order Number 1350", or the plain "No order number" while none is typed. */
+    fun orderHeading(orderNo: String?): String = if (orderNo.isNullOrBlank()) noOrderNumber else "Order Number ${orderNo.trim()}"
 
     // Vault size (one text function for Settings and the Bank)
     fun sizeUsage(

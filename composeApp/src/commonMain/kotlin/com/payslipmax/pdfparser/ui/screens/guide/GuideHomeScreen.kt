@@ -111,6 +111,7 @@ private fun guideAreaItems(
             onOpenPreClaim,
             badge = PreClaimStrings.entryPremium.takeIf { preClaim == PreClaimEntry.LOCKED },
             chip = PreClaimStrings.entryChip,
+            fullWidth = true,
         )
     return tiles + worksheet
 }
@@ -126,7 +127,7 @@ private fun LazyListScope.guidePart2Section(
     onOpenPart2Hub: () -> Unit,
 ) {
     if (part2 == Part2Entry.HIDDEN) return
-    guideSectionLabel("part2", LearnStrings.sectionHeading, subtitle = LearnStrings.sectionSubtitle)
+    guideSectionLabel("part2", LearnStrings.sectionHeading, subtitle = LearnStrings.sectionSubtitle, divider = true)
     item(key = "part2") {
         Part2HubRow(LearnStrings.hubEmoji, LearnStrings.hubTitle, OrdersBankStrings.homeTileSubtitle(status), onOpenPart2Hub, accent = part2StatusAccent(status))
     }

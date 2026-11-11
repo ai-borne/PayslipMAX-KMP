@@ -101,7 +101,7 @@ fun SettingsRow(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.weight(1f).padding(end = AppDimensions.SpacingSmall),
         ) {
-            Text(icon, fontSize = AppDimensions.TextSizeExtraLarge, modifier = Modifier.padding(end = AppDimensions.SpacingMedium))
+            SettingsRowIcon(icon)
             Column {
                 SettingsRowTitleBox(title = title, titleColor = titleColor, badge = badge)
                 if (subtitle != null) {
@@ -114,6 +114,17 @@ fun SettingsRow(
             }
         }
         SettingsRowTrailingContent(onClick = onClick, trailingContent = trailingContent)
+    }
+}
+
+/** One fixed-width icon column for every settings row, so titles line up whatever glyph a row uses. */
+@Composable
+fun SettingsRowIcon(icon: String) {
+    Box(
+        modifier = Modifier.width(AppDimensions.SettingsIconColumnWidth).padding(end = AppDimensions.SpacingMedium),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        Text(icon, fontSize = AppDimensions.TextSizeExtraLarge)
     }
 }
 

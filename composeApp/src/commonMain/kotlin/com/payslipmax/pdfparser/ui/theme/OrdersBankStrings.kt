@@ -15,6 +15,9 @@ object OrdersBankStrings {
     // Guide Home: the Bank's own row, after the Learn row.
     const val entryEmoji = "🗂️"
     const val entryTitle = "Part II Orders Bank"
+
+    /** The hub ribbon's title: the step number first. */
+    const val hubRowTitle = "Step II - Part II Orders Bank"
     const val entrySubtitle = "Note each casualty and keep its order copy"
 
     // The Part II hub's top card (docs/Plan/13_OrdersBank_PhasePlan.md, Phase 8 item 2). Drafts for the owner to read on the phone.
@@ -63,13 +66,24 @@ object OrdersBankStrings {
             HubStatus.Empty, HubStatus.Unknown -> LearnStrings.hubTileSubtitle
         }
 
-    /** The three steps of "How it works", numbered from 1. */
-    fun hubStep(number: Int): String =
+    /** The "Step I" / "Step II" label that opens a "How it works" line; null for the retirement line, which has none. */
+    fun hubStepLabel(number: Int): String? =
         when (number) {
-            1 -> "1. Note the casualty: pick its code and add the dates"
-            2 -> "2. Attach its order: scan the paper order beside the entry"
-            else -> "3. When due to retire, have all your Part II orders ready to share or print"
+            1 -> "Step I"
+            2 -> "Step II"
+            else -> null
         }
+
+    private fun hubStepBody(number: Int): String =
+        when (number) {
+            1 -> "When any event occurs (eg. proceed on leave, course, marriage etc), pick its casualty code and add the dates."
+            2 -> "Whenever due Part II order is generated, photo scan it besides the actual casualty code."
+            else -> "When due to retire, have all your Part II orders chronologically ready, to share or print."
+        }
+
+    /** The three lines of "How it works": a bulleted Step I and Step II, then the retirement line. */
+    fun hubStep(number: Int): String =
+        hubStepLabel(number)?.let { "${GuideStrings.bullet} $it : ${hubStepBody(number)}" } ?: hubStepBody(number)
 
     // Premium catalog.
     const val catalogIcon = "🗂️"
@@ -128,6 +142,16 @@ object OrdersBankStrings {
 
     fun yearHeading(year: Int): String = year.toString()
 
+    // The Bank list's groups, and the ribbon of an attached casualty ("Order Number 1350 - STPTRAN"). The number is the officer's own, so
+    // it is passed in beside the copy, never stored here.
+    const val waitingSection = "Waiting for order copy"
+    const val attachedSection = "Order copy attached"
+
+    fun ribbonTitle(
+        orderNo: String?,
+        code: String,
+    ): String = if (orderNo.isNullOrBlank()) code else "Order Number ${orderNo.trim()} - $code"
+
     // Backup and restore (Settings).
     const val restoreExistingTitle = "Orders Bank items already on this device"
 
@@ -168,17 +192,22 @@ object OrdersBankStrings {
     const val noticeAttach = "Attach order"
     const val bankFull = "The Orders Bank is full. Delete an entry first."
 
-    /** A column's label: its caption from the manual, or a pointer to the manual's page for a required column that prints none. */
+    /**
+     * A column's label: its caption from the manual with the leading dots dropped (the manual prints a blank to fill in, "….. reason for
+     * ...", which only looks like a typo on a field), or a pointer to the manual's page for a required column that prints none.
+     */
     fun columnLabel(
         caption: String,
         required: Boolean,
         manualPage: Int,
-    ): String =
-        when {
-            caption.isNotEmpty() -> caption
+    ): String {
+        val words = caption.trimStart { it == '.' || it == '\u2026' || it.isWhitespace() }
+        return when {
+            words.isNotEmpty() -> words
             required -> LearnStrings.requiredNoCaption(manualPage)
             else -> ""
         }
+    }
 
     fun problem(problem: EntryProblem): String =
         when (problem) {

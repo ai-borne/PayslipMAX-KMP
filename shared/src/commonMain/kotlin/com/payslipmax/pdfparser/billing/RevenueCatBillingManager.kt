@@ -4,6 +4,7 @@ import com.revenuecat.purchases.kmp.Purchases
 import com.revenuecat.purchases.kmp.PurchasesDelegate
 import com.revenuecat.purchases.kmp.models.CustomerInfo
 import com.revenuecat.purchases.kmp.models.Offerings
+import com.revenuecat.purchases.kmp.models.PeriodType
 import com.revenuecat.purchases.kmp.models.PurchasesError
 import com.revenuecat.purchases.kmp.models.StoreProduct
 import com.revenuecat.purchases.kmp.models.StoreTransaction
@@ -53,6 +54,7 @@ fun mapCustomerInfoToSubscriptionState(
     return SubscriptionState.Active(
         expirationTimestampMs = entitlement.expirationDateMillis ?: 0L,
         autoRenewing = entitlement.willRenew,
+        inFreeOfferPeriod = entitlement.periodType == PeriodType.TRIAL || entitlement.periodType == PeriodType.INTRO,
     )
 }
 

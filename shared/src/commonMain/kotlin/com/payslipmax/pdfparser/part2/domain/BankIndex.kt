@@ -15,9 +15,15 @@ sealed interface WaitingAge {
     data class YearsMonths(val years: Int, val months: Int) : WaitingAge
 }
 
-data class BankRow(val entry: BankEntry, val status: BankStatus, val age: WaitingAge?)
+/** [orderNo] is the number of the attached order, null while waiting or when that order has no number typed yet. */
+data class BankRow(val entry: BankEntry, val status: BankStatus, val age: WaitingAge?, val orderNo: String? = null)
 
 data class BankYear(val year: Int, val rows: List<BankRow>)
+
+/** The two groups of the Bank list: casualties still waiting for an order copy, then those attached to one. */
+enum class BankSectionKind { WAITING, ATTACHED }
+
+data class BankSection(val kind: BankSectionKind, val rows: List<BankRow>)
 
 /** The list for one chip, plus the count behind each chip (always over the whole Bank). The stay counts default to 0 for older callers. */
 data class BankView(
@@ -27,11 +33,13 @@ data class BankView(
     val attached: Int,
     val unregularised: Int = 0,
     val timeBarred: Int = 0,
+    val sections: List<BankSection> = emptyList(),
 )
 
 /**
- * The Bank list: newest From date first, grouped by the year of From, with a waiting age for rows that have no order. Pure, with the day
- * passed in: nothing here reads a clock or stores anything.
+ * The Bank list. [BankView.sections] is what the screen shows: waiting casualties (newest From first, each with its waiting age), then
+ * attached ones by order number, newest on top. [BankView.years] keeps the newest-From-by-year view the printed index reads. Pure, with the
+ * day passed in: nothing here reads a clock or stores anything.
  */
 object BankIndex {
     private const val DAYS_ONLY_BELOW = 30
@@ -42,6 +50,7 @@ object BankIndex {
         orderIds: Set<String>,
         filter: BankFilter,
         today: CalendarDate,
+        orderNos: Map<String, String?> = emptyMap(),
     ): BankView {
         val rows = entries.map { BankRow(it, BankStatus.of(it, orderIds), null) }
         val waiting = rows.count { it.status == BankStatus.NOT_ATTACHED }
@@ -57,9 +66,20 @@ object BankIndex {
                     }
                 }
                 .sortedWith(compareByDescending<BankRow> { DutyDays.dayNumber(it.entry.from) }.thenByDescending { it.entry.createdAt }.thenBy { it.entry.id })
-                .map { if (it.status == BankStatus.NOT_ATTACHED) it.copy(age = ageOf(it.entry.from, today)) else it }
+                .map { if (it.status == BankStatus.NOT_ATTACHED) it.copy(age = ageOf(it.entry.from, today)) else it.copy(orderNo = it.entry.orderId?.let(orderNos::get)) }
         val years = shown.groupBy { it.entry.from.year }.map { (year, group) -> BankYear(year, group) }
-        return BankView(years, rows.size, waiting, rows.size - waiting, stays.unregularised.size, stays.timeBarred.size)
+        val sections = sectionsOf(shown)
+        return BankView(years, rows.size, waiting, rows.size - waiting, stays.unregularised.size, stays.timeBarred.size, sections)
+    }
+
+    // [shown] is already newest-From first, and a stable sort keeps that order among the casualties of one order number.
+    private fun sectionsOf(shown: List<BankRow>): List<BankSection> {
+        val waiting = shown.filter { it.status == BankStatus.NOT_ATTACHED }
+        val attached = shown.filter { it.status == BankStatus.ATTACHED }.sortedWith(compareBy(OrderNumberOrder) { it.orderNo })
+        return listOfNotNull(
+            waiting.takeIf { it.isNotEmpty() }?.let { BankSection(BankSectionKind.WAITING, it) },
+            attached.takeIf { it.isNotEmpty() }?.let { BankSection(BankSectionKind.ATTACHED, it) },
+        )
     }
 
     /** Days under 30, then whole calendar months, then years and months; null while the From date is still ahead. */

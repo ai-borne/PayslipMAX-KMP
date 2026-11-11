@@ -45,7 +45,7 @@ object GuideBundleContract {
     fun assertMatchesCompiledDataset(bundle: GuideBundle) {
         assertEquals(GuideBundleParser.SUPPORTED_MAJOR, bundle.version)
         assertEquals(404, bundle.cards.size)
-        assertEquals(9, bundle.nav.size)
+        assertEquals(8, bundle.nav.size)
         assertEquals(44, bundle.nav.sumOf { it.cases.size })
         assertEquals(setOf("Q", "H", "C", "L"), bundle.facets.keys)
         // Owner, 2026-10-06: all open-point cards ship, flagged "Unverified point". Owner, 2026-10-20: no card is "Unverified" any more: 14
@@ -115,7 +115,7 @@ object GuideBundleContract {
     /** The E2 tiles: 9 area tiles holding the 44 cases, and every card counted once in the case it is homed in. */
     fun assertTilesMatchDataset(bundle: GuideBundle) {
         val ready = bundle.toReady()
-        assertEquals(9, ready.areas.size)
+        assertEquals(8, ready.areas.size)
         assertEquals(44, ready.areas.sumOf { it.caseCount })
         val cases = bundle.nav.flatMap { it.toContent().cases }
         // A replaced card has no home on purpose (the validator enforces it); every other card is homed exactly once.

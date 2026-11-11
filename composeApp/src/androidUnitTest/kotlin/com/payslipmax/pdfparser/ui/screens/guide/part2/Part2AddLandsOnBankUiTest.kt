@@ -89,6 +89,7 @@ class Part2AddLandsOnBankUiTest : Part2UiBase() {
 
         assertEquals(true, nav.current is Part2Destination.Entry)
         see(OrdersBankStrings.editTitle).assertIsDisplayed()
+        scrollTo(OrdersBankStrings.delete)
         see(OrdersBankStrings.delete).assertIsDisplayed()
         assertEquals(0, count(OrdersBankStrings.newTitle).fetchSemanticsNodes().size, "not the Add to the Orders Bank form")
     }

@@ -21,7 +21,9 @@ import androidx.compose.ui.text.font.FontWeight
 import com.payslipmax.pdfparser.guide.preclaim.CalendarDate
 import com.payslipmax.pdfparser.ui.components.ScreenBackHeader
 import com.payslipmax.pdfparser.ui.components.aboveKeyboard
+import com.payslipmax.pdfparser.ui.screens.CardTint
 import com.payslipmax.pdfparser.ui.screens.guide.part2.Part2ListPadding
+import com.payslipmax.pdfparser.ui.screens.guide.part2.Part2Panel
 import com.payslipmax.pdfparser.ui.theme.AppDimensions
 import com.payslipmax.pdfparser.ui.theme.OrderStrings
 import com.payslipmax.pdfparser.ui.theme.OrdersBankStrings
@@ -63,7 +65,7 @@ internal fun EntryScreen(
             }
         ScreenBackHeader(title = title, onBack = actions.onBack, trailing = bankShortcut(actions.onBank))
         LazyColumn(modifier = Modifier.fillMaxSize().aboveKeyboard(), contentPadding = Part2ListPadding, verticalArrangement = Arrangement.spacedBy(AppDimensions.SpacingMedium)) {
-            item(key = "casualty") { CasualtyHeading(editor.form.code, actions.name) }
+            item(key = "casualty") { Part2Panel(tint = CardTint.Accent) { CasualtyHeading(editor.form.code, actions.name) } }
             entryFields(editor, state, actions.canEdit, actions.suggestedFrom)
             actions.message?.let { message -> item(key = "message") { Text(message, color = MaterialTheme.colorScheme.error) } }
             item(key = "buttons") { EntryButtons(actions) }

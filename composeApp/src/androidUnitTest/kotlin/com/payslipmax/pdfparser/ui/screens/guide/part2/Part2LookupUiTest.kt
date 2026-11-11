@@ -39,7 +39,7 @@ class Part2LookupUiTest : Part2UiBase() {
     @Test
     fun withTheFlagOffNoLearnRowExistsAndKoinIsNeverAsked() {
         show(part2 = null)
-        composeRule.onAllNodesWithText(LearnStrings.entryTitle).assertCountEquals(0)
+        composeRule.onAllNodesWithText(LearnStrings.hubRowTitle).assertCountEquals(0)
         assertEquals(0, models.size)
     }
 
@@ -65,8 +65,8 @@ class Part2LookupUiTest : Part2UiBase() {
         fun bounds(text: String) = composeRule.onAllNodesWithText(text)[0].fetchSemanticsNode().boundsInRoot
         val areas = (guide.uiState.value as GuideUiState.Ready).areas.map { bounds(GuideStrings.areaTileLabel(it.id) ?: it.title) }
         assertTrue(areas.size >= 2 && areas[0].top == areas[1].top && areas[0].left < areas[1].left, "the first two areas share a row")
-        composeRule.onAllNodesWithText(LearnStrings.entryTitle).assertCountEquals(0)
-        composeRule.onAllNodesWithText(OrdersBankStrings.entryTitle).assertCountEquals(0)
+        composeRule.onAllNodesWithText(LearnStrings.hubRowTitle).assertCountEquals(0)
+        composeRule.onAllNodesWithText(OrdersBankStrings.hubRowTitle).assertCountEquals(0)
         assertTrue(composeRule.onAllNodesWithText(LearnStrings.hubTitle)[0].fetchSemanticsNode().boundsInRoot.left <= areas[0].left, "the Part II tile starts at the left edge")
     }
 
@@ -75,9 +75,9 @@ class Part2LookupUiTest : Part2UiBase() {
         val nav = show()
         tap(LearnStrings.hubTitle)
         assertEquals(Part2Destination.Hub, nav.current)
-        see(LearnStrings.entryTitle).assertIsDisplayed()
-        see(OrdersBankStrings.entryTitle).assertIsDisplayed()
-        tap(LearnStrings.entryTitle)
+        see(LearnStrings.hubRowTitle).assertIsDisplayed()
+        see(OrdersBankStrings.hubRowTitle).assertIsDisplayed()
+        tap(LearnStrings.hubRowTitle)
         assertEquals(Part2Destination.Home, nav.current)
         nav.pop()
         assertEquals(Part2Destination.Hub, nav.current)
@@ -239,6 +239,6 @@ class Part2LookupUiTest : Part2UiBase() {
     fun withTheFlagOffAfterARestoreNoPartTwoLevelIsLeftAndGuideHomeShows() {
         val nav = show(GuideNavState(listOf(Part2Destination.Home, Part2Destination.Code("FOURTH11"))), part2 = null)
         assertEquals(GuideDestination.Home, nav.current)
-        composeRule.onAllNodesWithText(LearnStrings.entryTitle).assertCountEquals(0)
+        composeRule.onAllNodesWithText(LearnStrings.hubRowTitle).assertCountEquals(0)
     }
 }

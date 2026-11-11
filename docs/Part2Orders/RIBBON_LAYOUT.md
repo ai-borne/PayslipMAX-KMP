@@ -19,7 +19,7 @@ note below was read from ODP-2026 (the text dump `full_text_layout.txt`, with th
   and in the flawed JSON, so the decision record's "9.7 not found" and "302" need correcting.
 - **10 ribbons, 48 cases, 303 serials, each homed exactly once** (checked by script, section 5). 53 serials
   are marked lookup-only: 50 in five lookup-only cases, plus 3 inside other cases.
-- Sizes follow the Guide's (9 areas, 44 cases, 2 to 7 cases per area): 3 to 7 cases per ribbon, and 2 to
+- Sizes follow the Guide's (8 areas, 44 cases, 2 to 9 cases per area): 3 to 7 cases per ribbon, and 2 to
   14 homed codes per case.
 - **Build order:** Leave → Postings and moves + Field, high-altitude and hard areas (one release) →
   Promotion, courses and awards → Family and children → Leaving the Army → Hospital and health →

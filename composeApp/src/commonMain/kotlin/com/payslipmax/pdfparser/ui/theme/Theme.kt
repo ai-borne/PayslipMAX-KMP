@@ -99,6 +99,7 @@ object AppDimensions {
     val SpacingTen = 10.dp
     val SpacingMedium = 12.dp
     val SpacingLarge = 16.dp
+    val SettingsIconColumnWidth = 32.dp
     val SpacingHuge = 24.dp
     val SpacingDouble = 32.dp
 

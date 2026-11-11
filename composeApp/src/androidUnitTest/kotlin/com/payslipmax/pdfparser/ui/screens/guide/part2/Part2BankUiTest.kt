@@ -64,12 +64,14 @@ class Part2BankUiTest : Part2UiBase() {
     }
 
     @Test
-    fun entriesShowNewestFirstUnderYearsWithTheOwnersStatusWordsAndTheWaitingAge() {
+    fun entriesShowInWaitingAndAttachedGroupsWithTheOrderNumberOnTheAttachedRibbonAndTheOwnersStatusWordsAndTheWaitingAge() {
         seed()
         open(Part2Destination.Bank)
 
-        exact("2026").assertIsDisplayed()
-        exact("2025").assertIsDisplayed()
+        exact(OrdersBankStrings.waitingSection).assertIsDisplayed()
+        exact(OrdersBankStrings.attachedSection).assertIsDisplayed()
+        exact(OrdersBankStrings.ribbonTitle(SyntheticBank.order("o1").orderNo, "SECONDCODE")).assertIsDisplayed()
+        exact("FIRSTCODE").assertIsDisplayed()
         see(OrdersBankStrings.status(com.payslipmax.pdfparser.part2.domain.BankStatus.NOT_ATTACHED)).assertIsDisplayed()
         assertEquals("Part II Order Copy not Attached", OrdersBankStrings.status(com.payslipmax.pdfparser.part2.domain.BankStatus.NOT_ATTACHED))
         assertEquals("Part II Order Copy Attached", OrdersBankStrings.status(com.payslipmax.pdfparser.part2.domain.BankStatus.ATTACHED))
@@ -212,8 +214,8 @@ class Part2BankUiTest : Part2UiBase() {
 
         tap(LearnStrings.hubTitle)
         assertEquals(Part2Destination.Hub, nav.current)
-        see(OrdersBankStrings.entryTitle).assertIsDisplayed()
-        tap(OrdersBankStrings.entryTitle)
+        see(OrdersBankStrings.hubRowTitle).assertIsDisplayed()
+        tap(OrdersBankStrings.hubRowTitle)
 
         assertEquals(Part2Destination.Bank, nav.current)
         see(OrdersBankStrings.title).assertIsDisplayed()

@@ -15,6 +15,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import com.payslipmax.pdfparser.part2.domain.HubStatus
 import com.payslipmax.pdfparser.ui.components.AccentStripeCard
@@ -113,13 +116,29 @@ private fun PrivacyLine() {
     }
 }
 
-/** The three steps, always shown under the rows (owner decision 2026-11-06: they stay once a casualty is saved). */
+/** The two steps and the retirement line, always shown under the rows (owner decision 2026-11-06: they stay once a casualty is saved). */
 @Composable
 internal fun Part2HubHowItWorks() {
     Column(verticalArrangement = Arrangement.spacedBy(AppDimensions.SpacingSmall)) {
         Text(OrdersBankStrings.hubHowTitle, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-        (1..HOW_IT_WORKS_STEPS).forEach { Text(OrdersBankStrings.hubStep(it), style = MaterialTheme.typography.bodyMedium) }
+        (1..HOW_IT_WORKS_LINES).forEach { number ->
+            val label = OrdersBankStrings.hubStepLabel(number)
+            // The retirement line (the one without a step label) gets one extra small gap above it, so it reads apart from the steps.
+            val gap = if (label == null) Modifier.padding(top = AppDimensions.SpacingSmall) else Modifier
+            Text(boldLabel(OrdersBankStrings.hubStep(number), label), style = MaterialTheme.typography.bodyMedium, modifier = gap)
+        }
     }
 }
 
-private const val HOW_IT_WORKS_STEPS = 3
+private const val HOW_IT_WORKS_LINES = 3
+
+/** [line] with [label] in bold; the text itself is unchanged, so screen readers and tests read the same string. [label] comes from the same strings object as [line]. */
+private fun boldLabel(
+    line: String,
+    label: String?,
+): AnnotatedString =
+    buildAnnotatedString {
+        append(line)
+        val start = if (label == null) -1 else line.indexOf(label)
+        if (start >= 0) addStyle(SpanStyle(fontWeight = FontWeight.Bold), start, start + label!!.length)
+    }
