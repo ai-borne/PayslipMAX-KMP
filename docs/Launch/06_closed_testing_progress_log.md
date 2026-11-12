@@ -732,6 +732,15 @@ card and hospital-stay cards in the Guide, What's new redesign, Pay Audit DA-arr
 - **iOS:** `./gradlew --stop`, `build_and_upload_testflight`. The first run's altool upload failed before delivery (`CDUploaderStateInfoResumeFilePath`; `testflight_builds` still showed 9 only), so the build number was reset in the pbxproj and the lane re-run; that run logged the same error, yet `testflight_builds` shows 10 (1.6.2) VALID. Check `testflight_builds` after this lane, never trust its exit code.
 - **Not done:** `scripts/run_guide_minified_smoke.sh`; Play-signed read of `inFreeOfferPeriod` (the A36 account is an internal tester, but Play still served it the public 1.6.1 when last checked); iPhone walk (owner); past-subscriber eligibility; push of tags; production.
 
+### versionCode 26 (1.6.2) — PRODUCTION on both stores (promoted 2026-11-11, verified 2026-11-12) — Invite a friend live
+
+Supersedes the "production is NOT touched" line in the vc26 entry above, which was true only until the owner's go on 2026-11-11.
+
+- **Android:** vc26 promoted to production at 100% on the owner's go (2026-11-11). Read back 2026-11-12 with `fastlane track_status` (composeApp): production [26], alpha [15], internal [26].
+- **iOS:** 1.6.2 (build 10) submitted to App Review on 2026-11-11. Read back 2026-11-12 with `fastlane review_status` (iosApp): v1.6.2 READY_FOR_SALE (1.6.1 also READY_FOR_SALE, now the previous version).
+- **Owner confirmed** both apps are live in production (2026-11-12).
+- **Still open after release** (store reads do not cover these): Play-signed read of `inFreeOfferPeriod` and the renewal notice on a redeemed account (needs a second license-tester account); Play past-subscriber eligibility; iPhone walk of the Apple redeem link and share sheet. Tracked in `docs/Plan/16_FriendOffer_PhasePlan.md`, P7.
+
 ## Next steps
 
 1. ~~**BillDesk KYC (owner only):** submit `https://play.google.com/store/apps/details?id=in.aiborne.payslipmax` with PAN,
