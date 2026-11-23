@@ -1,0 +1,13 @@
+Dear App Review Team,
+
+This is a bug-fix update (v1.6.3) on top of v1.6.2. There are no new permissions, no new data collection, no network calls added and no change to the In-App Purchase product.
+
+WHAT CHANGED:
+
+1. Fixed: on the Rule Guide TA/DA claim worksheet and other forms, the number keyboard (which has no Return key) could not be closed. Tapping outside the text box now closes it. Buttons, checkboxes and scrolling behave as before.
+
+HOW TO TEST: no login is needed. Open the Rules tab, tap "TA/DA Claim", choose a move type, tap a number box (the number pad opens), then tap on plain text outside the box: the keyboard closes.
+
+All parsing and calculations run locally on the device and no payslip data is transmitted anywhere.
+
+Thank you for your time and review!
