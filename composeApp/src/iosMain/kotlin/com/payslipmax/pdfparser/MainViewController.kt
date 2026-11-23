@@ -12,6 +12,7 @@ import com.payslipmax.pdfparser.di.appKoinModules
 import com.payslipmax.pdfparser.nav.AppNavState
 import com.payslipmax.pdfparser.nav.NavBridge
 import com.payslipmax.pdfparser.ui.PayslipViewModel
+import com.payslipmax.pdfparser.ui.components.dismissKeyboardOnTapOutside
 import com.payslipmax.pdfparser.ui.screens.HelpLegalScreen
 import com.payslipmax.pdfparser.ui.screens.PayAuditScreen
 import com.payslipmax.pdfparser.ui.screens.PayslipReplicaDetailScreen
@@ -154,7 +155,7 @@ class IosNavHost(
                 // and the LocalContentColor baseline. Without it, content that inherits the content
                 // color (e.g. the ScreenBackHeader back arrow) falls back to Compose's default
                 // near-black and disappears in dark mode — a standalone VC has no Scaffold ancestor.
-                Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                Surface(modifier = Modifier.fillMaxSize().dismissKeyboardOnTapOutside(), color = MaterialTheme.colorScheme.background) {
                     content()
                 }
             }

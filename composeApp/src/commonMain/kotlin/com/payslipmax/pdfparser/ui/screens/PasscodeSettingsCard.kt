@@ -7,6 +7,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
+import com.payslipmax.pdfparser.ui.components.dismissKeyboardOnTapOutside
 import com.payslipmax.pdfparser.ui.theme.AppStrings
 
 const val PasscodePinFieldTestTag = "passcode_pin_field"
@@ -74,6 +75,7 @@ private fun PasscodeInputDialog(
     }
     AlertDialog(
         onDismissRequest = onDismiss,
+        modifier = Modifier.dismissKeyboardOnTapOutside(),
         title = { Text(AppStrings.settingsSetPasscodeTitle) },
         text = {
             OutlinedTextField(

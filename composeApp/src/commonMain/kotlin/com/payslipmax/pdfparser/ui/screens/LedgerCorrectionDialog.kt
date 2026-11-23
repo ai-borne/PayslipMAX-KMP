@@ -21,6 +21,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
+import com.payslipmax.pdfparser.ui.components.dismissKeyboardOnTapOutside
 import com.payslipmax.pdfparser.ui.theme.AppColors
 import com.payslipmax.pdfparser.ui.theme.AppDimensions
 import com.payslipmax.pdfparser.ui.theme.AppStrings
@@ -81,6 +82,7 @@ private fun RenderDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
+        modifier = Modifier.dismissKeyboardOnTapOutside(),
         title = { Text(text = title) },
         text = content,
         confirmButton = {

@@ -11,6 +11,7 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.TextFieldValue
 import com.payslipmax.pdfparser.repository.ReparseSummary
+import com.payslipmax.pdfparser.ui.components.dismissKeyboardOnTapOutside
 import com.payslipmax.pdfparser.ui.theme.AppDimensions
 import com.payslipmax.pdfparser.ui.theme.AppStrings
 
@@ -50,6 +51,7 @@ private fun ReparseAllDialog(
 
     AlertDialog(
         onDismissRequest = { if (!isRunning) onDismiss() },
+        modifier = Modifier.dismissKeyboardOnTapOutside(),
         title = { Text(AppStrings.settingsReparseDialogTitle) },
         text = {
             ReparseDialogContent(
