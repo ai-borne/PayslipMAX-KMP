@@ -33,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import com.payslipmax.pdfparser.repository.RestoreMode
 import com.payslipmax.pdfparser.ui.backup.BackupUiState
+import com.payslipmax.pdfparser.ui.components.dismissKeyboardOnTapOutside
 import com.payslipmax.pdfparser.ui.screens.guide.part2.isPart2Enabled
 import com.payslipmax.pdfparser.ui.screens.guide.part2.orders.BackupCloudNote
 import com.payslipmax.pdfparser.ui.theme.AppDimensions
@@ -78,6 +79,7 @@ internal fun BackupRestoreSheet(
     ModalBottomSheet(
         onDismissRequest = { if (mayHide) onDismiss() },
         sheetState = sheetState,
+        modifier = Modifier.dismissKeyboardOnTapOutside(),
         containerColor = MaterialTheme.colorScheme.surface,
     ) {
         content()

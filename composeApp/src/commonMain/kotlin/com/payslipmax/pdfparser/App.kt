@@ -15,6 +15,7 @@ import com.payslipmax.pdfparser.nav.rememberDetailStateKeeper
 import com.payslipmax.pdfparser.onboarding.OnboardingManager
 import com.payslipmax.pdfparser.ui.*
 import com.payslipmax.pdfparser.ui.components.AppBottomBar
+import com.payslipmax.pdfparser.ui.components.dismissKeyboardOnTapOutside
 import com.payslipmax.pdfparser.ui.screens.BaseModelDownloadBanner
 import com.payslipmax.pdfparser.ui.screens.DashboardScreen
 import com.payslipmax.pdfparser.ui.screens.HistoryScreen
@@ -149,7 +150,7 @@ internal fun MainScaffold(
         // Scaffold already applies the safe-area inset via paddingValues here; consume it so a
         // screen's own detailScreenSafeArea() resolves to ~0 on this path (no double padding) while
         // still applying on a standalone iOS detail VC, which has no ancestor to consume it.
-        Column(modifier = Modifier.padding(paddingValues).consumeWindowInsets(paddingValues)) {
+        Column(modifier = Modifier.padding(paddingValues).consumeWindowInsets(paddingValues).dismissKeyboardOnTapOutside()) {
             BaseModelDownloadBanner(
                 uiState = uiState,
                 onResumeDownload = { viewModel.resumeModelDownload() },

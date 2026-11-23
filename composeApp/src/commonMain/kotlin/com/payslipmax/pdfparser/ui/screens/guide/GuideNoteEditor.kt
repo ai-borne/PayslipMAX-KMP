@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import com.payslipmax.pdfparser.guide.domain.GUIDE_NOTE_MAX_CHARS
+import com.payslipmax.pdfparser.ui.components.dismissKeyboardOnTapOutside
 import com.payslipmax.pdfparser.ui.theme.AppDimensions
 import com.payslipmax.pdfparser.ui.theme.AppStrings
 import com.payslipmax.pdfparser.ui.theme.GuideColors
@@ -48,6 +49,7 @@ internal fun GuideNoteEditorDialog(
     val text = field.text
     AlertDialog(
         onDismissRequest = onCancel,
+        modifier = Modifier.dismissKeyboardOnTapOutside(),
         title = { Text(GuideMaintenanceStrings.noteEditorTitle) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(AppDimensions.SpacingSmall)) {

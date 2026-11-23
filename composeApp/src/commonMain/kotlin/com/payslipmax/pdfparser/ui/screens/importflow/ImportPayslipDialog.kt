@@ -14,6 +14,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.window.Dialog
 import com.payslipmax.pdfparser.ui.ImportUiState
+import com.payslipmax.pdfparser.ui.components.dismissKeyboardOnTapOutside
 import com.payslipmax.pdfparser.ui.theme.AppDimensions
 import com.payslipmax.pdfparser.ui.theme.AppStrings
 import com.payslipmax.pdfparser.ui.theme.ImportStrings
@@ -31,7 +32,7 @@ fun ImportPayslipDialog(
 ) {
     Dialog(onDismissRequest = onDismiss) {
         Card(
-            modifier = modifier.fillMaxWidth().testTag("import_payslip_dialog"),
+            modifier = modifier.fillMaxWidth().testTag("import_payslip_dialog").dismissKeyboardOnTapOutside(),
             shape = RoundedCornerShape(AppDimensions.CornerRadius),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
             border = BorderStroke(AppDimensions.BorderThin, MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)),
