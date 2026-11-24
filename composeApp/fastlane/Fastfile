@@ -314,4 +314,49 @@ platform :android do
       UI.user_error!("Screenshot upload failed, edit discarded: #{e.message}")
     end
   end
+
+  desc "Print monthly install totals for the app from Play's bulk reports bucket (read-only; needs PLAY_DEVELOPER_ID in .env and the bulk-reports permission). Counts only, no user data."
+  lane :install_counts do
+    require 'googleauth'
+    require 'net/http'
+    require 'uri'
+    require 'json'
+    require 'csv'
+
+    developer_id = ENV["PLAY_DEVELOPER_ID"].to_s
+    UI.user_error!("Set PLAY_DEVELOPER_ID in fastlane/.env") if developer_id.empty?
+    key_path = File.expand_path(ENV["PLAY_JSON_KEY_FILEPATH"] || UI.user_error!("Set PLAY_JSON_KEY_FILEPATH in fastlane/.env"))
+    creds = Google::Auth::ServiceAccountCredentials.make_creds(
+      json_key_io: File.open(key_path),
+      scope: ["https://www.googleapis.com/auth/devstorage.read_only"]
+    )
+    token = creds.fetch_access_token!["access_token"]
+    bucket = "pubsite_prod_#{developer_id}"
+    objects = "https://storage.googleapis.com/storage/v1/b/#{bucket}/o"
+    fetch = lambda do |url|
+      res = Net::HTTP.get_response(URI(url), { "Authorization" => "Bearer #{token}" })
+      UI.user_error!("Play reports bucket answered #{res.code} (permission not applied yet, or wrong PLAY_DEVELOPER_ID)") unless res.code == "200"
+      res.body
+    end
+
+    prefix = "stats/installs/installs_#{package_name}_"
+    names = JSON.parse(fetch.call("#{objects}?prefix=#{URI.encode_www_form_component(prefix)}&maxResults=500"))["items"].to_a.map { |i| i["name"] }
+    months = names.grep(/_overview\.csv\z/).sort
+    UI.user_error!("No install reports found under #{prefix}") if months.empty?
+
+    total = 0
+    last_row = nil
+    months.each do |name|
+      # Play writes these CSVs as UTF-16LE with a byte-order mark.
+      csv_text = fetch.call("#{objects}/#{URI.encode_www_form_component(name)}?alt=media").dup.force_encoding("UTF-16LE").encode("UTF-8").sub("\uFEFF", "")
+      rows = CSV.parse(csv_text, headers: true)
+      installs = rows.sum { |r| r["Daily Device Installs"].to_i }
+      total += installs
+      rows.each { |r| last_row = r }
+      UI.message("#{name[/_(\d{6})_overview/, 1]}: #{installs} device installs")
+    end
+    UI.success("Total device installs: #{total}")
+    UI.message("Active device installs on #{last_row['Date']}: #{last_row['Active Device Installs']}") if last_row
+  end
+
 end
