@@ -741,6 +741,16 @@ Supersedes the "production is NOT touched" line in the vc26 entry above, which w
 - **Owner confirmed** both apps are live in production (2026-11-12).
 - **Still open after release** (store reads do not cover these): Play-signed read of `inFreeOfferPeriod` and the renewal notice on a redeemed account (needs a second license-tester account); Play past-subscriber eligibility; iPhone walk of the Apple redeem link and share sheet. Tracked in `docs/Plan/16_FriendOffer_PhasePlan.md`, P7.
 
+### versionCode 27 (1.6.3, iOS build 11) — on Internal testing and TestFlight (2026-11-24) — keyboard-dismiss fix
+
+`versionName` 1.6.2 -> 1.6.3, versionCode 26 -> 27, iOS build 10 -> 11. Built from `main` at `699c3537` (PR #32: `Modifier.dismissKeyboardOnTapOutside()`, so the keyboard closes on a tap outside the box; the iOS number pad has no Return key, which made the TA/DA worksheet keyboard impossible to close in 1.6.2) plus the version bump `a3c67c48`. Tags `v1.6.3`, `android-1.6.3-vc27`, `ios-1.6.3-b11`. Internal testing and TestFlight only (owner's go, 2026-11-23); production is NOT touched (Play production [26], iOS 1.6.2 READY_FOR_SALE).
+
+- **Gate:** PR #32 CI green on all jobs (Android & Common took ~57 min, normal for this repo); pre-push gate passed on the PR branch; no new serializable types or libraries, so no separate R8 check beyond `bundleRelease`'s own minify.
+- **Android:** the first `bundleRelease` built the AAB but failed at `uploadCrashlyticsMappingFileRelease` (`UnknownHostException`, the Mac was offline for part of the 1h24m run); rerun succeeded in 1 min with the mapping uploaded. `upload_to_track track:internal` (443 MB); `track_status`: production [26], alpha [15], internal [27].
+- **iOS:** `./gradlew --stop`, `build_and_upload_testflight`. The lane exited 1 with the known altool `CDUploaderStateInfoResumeFilePath` error although altool printed "UPLOAD SUCCEEDED with no errors"; not rerun. `testflight_builds` shows 11 VALID; its label said (1.6.2), but the archive's Info.plist is 1.6.3 (11) and `latest_testflight_build_number version:1.6.3` returns 11, so the lane's label is not trusted.
+- **Golden backup:** none added; the backup format is unchanged (1.6.1 and 1.6.2 shipped the same way).
+- **Not done:** `scripts/run_guide_minified_smoke.sh`; iPhone walk of the keyboard fix (owner); production on either store.
+
 ## Next steps
 
 1. ~~**BillDesk KYC (owner only):** submit `https://play.google.com/store/apps/details?id=in.aiborne.payslipmax` with PAN,
