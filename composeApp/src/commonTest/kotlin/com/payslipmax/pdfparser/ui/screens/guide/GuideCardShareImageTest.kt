@@ -10,6 +10,8 @@ import com.payslipmax.pdfparser.guide.model.GuideBasis
 import com.payslipmax.pdfparser.subscription.StoreListing
 import com.payslipmax.pdfparser.testing.SyntheticGuideBundle
 import com.payslipmax.pdfparser.testing.SyntheticGuideRuleChange
+import com.payslipmax.pdfparser.ui.theme.GuideMaintenanceStrings
+import com.payslipmax.pdfparser.ui.theme.GuideShareImageStrings
 import com.payslipmax.pdfparser.ui.theme.GuideStrings
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -110,5 +112,52 @@ class GuideCardShareImageTest {
     @Test
     fun theLiteCaptionHasNoAuthority() {
         assertFalse(card("RB-T5", unlocked = false).shareImage()!!.caption().contains("Rule 114 TR"))
+    }
+
+    private fun trust(
+        ratesAsOf: String? = null,
+        amended: Boolean = false,
+        unverified: Boolean = false,
+        noOfficialSource: Boolean = false,
+        replacedOn: String? = null,
+        basis: GuideBasis? = null,
+    ) = GuideShareTrust(ratesAsOf, amended, unverified, noOfficialSource, replacedOn, basis)
+
+    @Test
+    fun theImageChipsUseTheCardScreensLabelsInItsOrder() {
+        // why: a chip must read the same on the forward as on the card screen (SSOT), and warnings must look like warnings.
+        val all = trust("2026-01", amended = true, unverified = true, noOfficialSource = true, replacedOn = "2026-11-15", basis = GuideBasis.DOPT_OM)
+
+        assertEquals(
+            listOf(
+                ShareChip(GuideMaintenanceStrings.chipReplacedOn("2026-11-15"), ShareChipTone.WARNING),
+                ShareChip(GuideStrings.chipRatesAsOf("2026-01"), ShareChipTone.INFO),
+                ShareChip(GuideStrings.chipAmended, ShareChipTone.CHANGE),
+                ShareChip(GuideStrings.chipUnverified, ShareChipTone.WARNING),
+                ShareChip(GuideStrings.chipDoptOm, ShareChipTone.WARNING),
+                ShareChip(GuideStrings.chipNoOfficialSource, ShareChipTone.INFO),
+            ),
+            all.imageChips(),
+        )
+        assertEquals(listOf(ShareChip(GuideStrings.chipOpenSourceInfo, ShareChipTone.WARNING)), trust(basis = GuideBasis.OPEN_SOURCE).imageChips())
+        assertTrue(trust().imageChips().isEmpty())
+    }
+
+    @Test
+    fun theImageWarningBoxUsesTheCardScreensNoticesUnderTheClaimNotesRule() {
+        // why: the box speaks in the card screen's words, and like the note and caption the unverified line replaces the basis line.
+        val replaced = "Replaced on 15 Nov 2026. It applies only to claims for earlier periods."
+
+        assertEquals(listOf(replaced, GuideStrings.unverifiedWarning), trust(unverified = true, replacedOn = "2026-11-15", basis = GuideBasis.OPEN_SOURCE).imageWarnings())
+        assertEquals(listOf(GuideStrings.openSourceWarning), trust(basis = GuideBasis.OPEN_SOURCE).imageWarnings())
+        assertEquals(listOf(GuideStrings.doptOmWarning), trust(basis = GuideBasis.DOPT_OM).imageWarnings())
+        assertTrue(trust(ratesAsOf = "2026-01", amended = true, noOfficialSource = true).imageWarnings().isEmpty())
+    }
+
+    @Test
+    fun theFooterDatesTheRulesSoAnOldForwardShowsItsAge() {
+        // why: owner decision D9. A forward seen months later must say how old its rules are; no date never prints "Rules as of".
+        assertEquals("Rules as of 10 Nov 2026 · ${GuideShareImageStrings.disclaimer}", GuideShareImageStrings.footer("2026-11-10"))
+        assertEquals(GuideShareImageStrings.disclaimer, GuideShareImageStrings.footer(""))
     }
 }

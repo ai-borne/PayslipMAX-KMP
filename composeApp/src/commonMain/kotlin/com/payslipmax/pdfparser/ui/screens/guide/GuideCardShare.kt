@@ -8,6 +8,7 @@ import com.payslipmax.pdfparser.guide.domain.GuideShareLabels
 import com.payslipmax.pdfparser.guide.domain.GuideShareParts
 import com.payslipmax.pdfparser.guide.domain.GuideShareText
 import com.payslipmax.pdfparser.guide.domain.GuideShareTrust
+import com.payslipmax.pdfparser.guide.model.GuideBasis
 import com.payslipmax.pdfparser.ui.theme.GuideMaintenanceStrings
 import com.payslipmax.pdfparser.ui.theme.GuideShareImageStrings
 import com.payslipmax.pdfparser.ui.theme.GuideStrings
@@ -57,11 +58,39 @@ private val CaptionLabels =
 /** The text sent beside the image, with the card's warnings in the claim note's own words. */
 internal fun GuideShareImage.caption(): String = GuideShareCaption.build(this, trust.captionWarnings(), CaptionLabels)
 
-/** As in the claim note: the replaced line first, then the unverified warning, or else the basis line (never both). */
-private fun GuideShareTrust.captionWarnings(): List<String> =
+/** The caption's warnings, in the claim note's words (they travel without a chip to name them). */
+private fun GuideShareTrust.captionWarnings(): List<String> = warnings(GuideStrings.shareUnverified, GuideStrings::shareBasis)
+
+/** The lines in the image's "check before you rely on it" box: the card screen's own notices, as the chips beside them name the kind. */
+internal fun GuideShareTrust.imageWarnings(): List<String> = warnings(GuideStrings.unverifiedWarning, GuideStrings::basisWarning)
+
+/** One rule for every share (P1): the replaced line first, then the unverified warning, or else the basis line (never both). */
+private fun GuideShareTrust.warnings(
+    unverifiedLine: String,
+    basisLine: (GuideBasis) -> String,
+): List<String> =
     listOfNotNull(
         replacedOn?.let { "${GuideMaintenanceStrings.shareReplacedOn} ${GuideMaintenanceStrings.day(it)}. ${GuideMaintenanceStrings.shareReplacedApplies}" },
-        if (unverified) GuideStrings.shareUnverified else basis?.let(GuideStrings::shareBasis),
+        if (unverified) unverifiedLine else basis?.let(basisLine),
+    )
+
+/** How a chip on the image is coloured: a warning, a change to the rule, or plain information. */
+internal enum class ShareChipTone { WARNING, CHANGE, INFO }
+
+internal data class ShareChip(val text: String, val tone: ShareChipTone)
+
+/**
+ * The image's chips, with the card screen's labels and in its order (the change-log "Updated" chip excepted, see [GuideShareTrust]).
+ * Every one is a P1 trust mark: the image draws them on the full and the lite card alike, and no cut level reaches them.
+ */
+internal fun GuideShareTrust.imageChips(): List<ShareChip> =
+    listOfNotNull(
+        replacedOn?.let { ShareChip(GuideMaintenanceStrings.chipReplacedOn(it), ShareChipTone.WARNING) },
+        ratesAsOf?.let { ShareChip(GuideStrings.chipRatesAsOf(it), ShareChipTone.INFO) },
+        ShareChip(GuideStrings.chipAmended, ShareChipTone.CHANGE).takeIf { amended },
+        ShareChip(GuideStrings.chipUnverified, ShareChipTone.WARNING).takeIf { unverified },
+        basis?.let { ShareChip(GuideStrings.basisChip(it), ShareChipTone.WARNING) },
+        ShareChip(GuideStrings.chipNoOfficialSource, ShareChipTone.INFO).takeIf { noOfficialSource },
     )
 
 /** Guide Home's pinned rows, in the order given; an id the bundle does not hold is skipped. */

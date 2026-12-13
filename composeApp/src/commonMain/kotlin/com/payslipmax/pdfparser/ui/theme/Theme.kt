@@ -69,6 +69,40 @@ object GuideColors {
     private const val HALF_LUMINANCE = 0.5f
 }
 
+/**
+ * The shared rule card image's fixed light palette (plan 25, decision P2), from the approved mock. Deliberately not a Material role and
+ * never picked by the active scheme: a forwarded image must look the same whatever the sender's phone theme.
+ */
+object ShareCardColors {
+    val Page = Color(0xFFFFFFFF)
+    val Title = Color(0xFF111827)
+    val Answer = Color(0xFF374151)
+    val ListText = Color(0xFF1F2937)
+    val Muted = Color(0xFF4B5563)
+    val Divider = Color(0xFFE5E7EB)
+    val Facet = Color(0xFF2563EB)
+    val WatchOut = Color(0xFFB45309)
+    val AuthorityFill = Color(0xFFEFF6FF)
+    val AuthorityBorder = Color(0xFFBFDBFE)
+    val AuthorityLabel = Color(0xFF1D4ED8)
+    val AuthorityText = Color(0xFF0F172A)
+    val WarningFill = Color(0xFFFFF7ED)
+    val WarningBorder = Color(0xFFFDBA74)
+    val WarningIcon = Color(0xFFC2410C)
+    val WarningLabel = Color(0xFF9A3412)
+    val WarningText = Color(0xFF431407)
+    val ChipWarningFill = Color(0xFFFFEDD5)
+    val ChipWarningText = Color(0xFF7C2D12)
+    val ChipChangeFill = Color(0xFFFEF3C7)
+    val ChipChangeText = Color(0xFF92400E)
+    val ChipInfoFill = Color(0xFFDBEAFE)
+    val ChipInfoText = Color(0xFF1E3A8A)
+    val BrandBand = Color(0xFF080C14)
+    val BrandStripe = Color(0xFF2563EB)
+    val BrandName = Color(0xFFFFFFFF)
+    val BrandTagline = Color(0xFF93C5FD)
+}
+
 /** Backup & Restore sheet colours with no Material role: a light and a dark value, picked by the active scheme. */
 object BackupColors {
     private val SkippedLight = Color(0xFFB45309)
