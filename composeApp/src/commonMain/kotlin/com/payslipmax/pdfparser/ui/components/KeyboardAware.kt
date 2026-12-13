@@ -3,7 +3,7 @@ package com.payslipmax.pdfparser.ui.components
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.ime
-import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.runtime.Composable
@@ -29,8 +29,13 @@ import androidx.compose.ui.platform.LocalFocusManager
 /**
  * On a scrolling list: leaves room for the keyboard so the last field can be scrolled clear of it. The app's `Scaffold` already consumed
  * the bottom bar's inset, so only what the keyboard adds beyond the bar is taken. Zero while the keyboard is away.
+ *
+ * Deliberately not `imePadding()`: on iOS (Compose Multiplatform 1.10, skiko) that one is an older modifier that cannot see what
+ * `consumeWindowInsets` consumed, so it added the full keyboard on top of the tab bar's padding and left a bar-high blank band above the
+ * keyboard (iPhone, 2026-12-13). The common `windowInsetsPadding` honours consumption on both platforms.
  */
-fun Modifier.aboveKeyboard(): Modifier = imePadding()
+@Composable
+fun Modifier.aboveKeyboard(): Modifier = windowInsetsPadding(WindowInsets.ime)
 
 /**
  * On a text field inside a scrolling list: when it takes focus, and again while the keyboard's height changes (it grows over a few frames),
