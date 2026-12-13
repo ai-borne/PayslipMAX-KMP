@@ -1,7 +1,5 @@
 package com.payslipmax.pdfparser.repository
 
-import kotlin.coroutines.cancellation.CancellationException
-
 /**
  * Hands one scanned order page, as the officer asked, to the platform share sheet so they can open it in the gallery or save it to Files or
  * Drive. Only the officer's own tap on a page reaches this; the app sends nothing anywhere itself. The file is a plain JPEG in the app's
@@ -34,20 +32,11 @@ abstract class FilePageShare : PageShare {
 
     protected abstract fun delete(path: String)
 
-    override fun share(jpeg: ByteArray): Result<Unit> {
-        sweep()
-        return try {
+    override fun share(jpeg: ByteArray): Result<Unit> =
+        shareThroughPrivateFile(::sweep, {
             write(jpeg)
             present(path)
-            Result.success(Unit)
-        } catch (e: CancellationException) {
-            sweep()
-            throw e
-        } catch (e: Exception) {
-            sweep()
-            Result.failure(PageShareException())
-        }
-    }
+        }, ::PageShareException)
 
     override fun sweep() {
         runCatching { delete(path) }

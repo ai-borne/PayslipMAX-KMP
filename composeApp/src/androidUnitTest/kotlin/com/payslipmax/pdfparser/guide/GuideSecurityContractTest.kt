@@ -68,11 +68,18 @@ class GuideSecurityContractTest {
     }
 
     @Test
-    fun theOnlyThingsTheGuideCanHandOutAreTheCiteAndTheClaimNote() {
+    fun theOnlyThingsTheGuideCanHandOutAreTheCiteTheClaimNoteAndTheCardImage() {
         val platform = guideSources.first { it.name == "GuidePlatform.kt" }.readText()
-        assertFalse(platform.contains("Intent"), "the Guide hands text to the existing share helper, it builds no intents")
-        val outward = guideSources.filter { Regex("""ACTION_SEND|setPrimaryClip|UIPasteboard|createChooser|ClipData""").containsMatchIn(it.readText()) }
+        assertFalse(platform.contains("Intent"), "the Guide hands text and the image to the existing share helpers, it builds no intents")
+        val outward =
+            guideSources.filter {
+                Regex("""ACTION_SEND|setPrimaryClip|UIPasteboard|createChooser|ClipData|EXTRA_STREAM|EXTRA_TEXT|FileProvider|UIActivityViewController|presentIosShare|shareCardImageFile""").containsMatchIn(it.readText())
+            }
         assertEquals(emptyList(), outward.map { it.name })
+        // Plan 25 widens the hand-outs by exactly one seam, as M5 did for email: the card image, through the shared CardImageShare
+        // (one private file, swept at launch). Only GuidePlatform may name it; no other Guide file reaches the image file or the sheet.
+        val imageSeam = guideSources.filter { Regex("""\bCardImageShare\b|provideCardImageShare|CARD_IMAGE_SHARE_FILE_NAME""").containsMatchIn(withoutComments(it)) }
+        assertEquals(emptyList(), imageSeam.map { it.name } - setOf("GuidePlatform.kt"), "only the platform seam may name the image share")
     }
 
     @Test

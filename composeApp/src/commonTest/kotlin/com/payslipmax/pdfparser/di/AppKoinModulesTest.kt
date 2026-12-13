@@ -14,6 +14,8 @@ import com.payslipmax.pdfparser.repository.BackupFailureEvent
 import com.payslipmax.pdfparser.repository.BackupOp
 import com.payslipmax.pdfparser.repository.BackupStorageFullException
 import com.payslipmax.pdfparser.repository.BackupTelemetry
+import com.payslipmax.pdfparser.repository.CardImageShare
+import com.payslipmax.pdfparser.repository.FileCardImageShare
 import com.payslipmax.pdfparser.repository.FinancialIntelligenceRepository
 import com.payslipmax.pdfparser.repository.PayslipBackupService
 import com.payslipmax.pdfparser.repository.PayslipRepository
@@ -109,6 +111,15 @@ class AppKoinModulesTest {
         koin.get<PayAuditViewModel>()
         // Resolved by every screen that gates onboarding; unbound it throws on the first composition.
         koin.get<OnboardingManager>()
+    }
+
+    @Test
+    fun theCardImageShareIsOnePlatformFileShareSoTheLaunchSweepClearsTheFileTheCardScreenWrote() {
+        // Plan 25: the launch sweep swallows errors, so an unbound or per-request share would fail silently, not at launch.
+        val koin = start()
+
+        assertIs<FileCardImageShare>(koin.get<CardImageShare>())
+        assertSame(koin.get<CardImageShare>(), koin.get<CardImageShare>())
     }
 
     /** Rewritten in P7: the backup view model (not PayslipViewModel) now owns backup and restore, so it is the one wired to the service. */

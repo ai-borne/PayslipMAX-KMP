@@ -13,9 +13,11 @@ import com.payslipmax.pdfparser.part2.space.FreeSpaceReader
 import com.payslipmax.pdfparser.part2.space.provideFreeSpaceReader
 import com.payslipmax.pdfparser.repository.BackupFiles
 import com.payslipmax.pdfparser.repository.BackupTelemetry
+import com.payslipmax.pdfparser.repository.CardImageShare
 import com.payslipmax.pdfparser.repository.PayslipBackupService
 import com.payslipmax.pdfparser.repository.PayslipRepository
 import com.payslipmax.pdfparser.repository.provideBackupFiles
+import com.payslipmax.pdfparser.repository.provideCardImageShare
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import org.koin.core.module.Module
@@ -62,6 +64,7 @@ val sharedModule: Module =
 
         single<BackupFiles> { provideBackupFiles() }
         single<com.payslipmax.pdfparser.repository.PageShare> { com.payslipmax.pdfparser.repository.providePageShare() }
+        single<CardImageShare> { provideCardImageShare() }
         // One reader of free space, and one gate over it, for the Bank's scans and the backup's checks (docs/Plan/14a P6).
         single<FreeSpaceReader> { provideFreeSpaceReader() }
         single { FreeSpaceGate(get()) }

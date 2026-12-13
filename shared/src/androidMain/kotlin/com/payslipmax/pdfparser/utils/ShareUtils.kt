@@ -50,22 +50,38 @@ fun shareBackupFile(file: File) = shareCacheFile(file, "application/octet-stream
 /** Offers one scanned order page ([file], a JPEG in the app's cache) to the share sheet; the officer picks the gallery, Files or any app. */
 fun shareImageFile(file: File) = shareCacheFile(file, "image/jpeg")
 
+/** Offers a Guide rule card image ([file], a PNG in the app's cache) with its [caption] (title, authority when Premium, store links). */
+fun shareCardImageFile(
+    file: File,
+    caption: String,
+) = shareCacheFile(file, "image/png", caption)
+
 private fun shareCacheFile(
     file: File,
     mimeType: String,
+    text: String? = null,
 ) {
     val context = ContextHolder.context ?: throw IllegalStateException("No context")
     val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+    context.startActivity(cacheFileChooser(uri, mimeType, file.name, text))
+}
+
+/** The chooser for one cache file: the file by [uri], read-only, and [text] as its caption only when one is given. */
+internal fun cacheFileChooser(
+    uri: Uri,
+    mimeType: String,
+    title: String,
+    text: String?,
+): Intent {
     val send =
         Intent(Intent.ACTION_SEND).apply {
             type = mimeType
             putExtra(Intent.EXTRA_STREAM, uri)
+            if (text != null) putExtra(Intent.EXTRA_TEXT, text)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
-    val chooser =
-        Intent.createChooser(send, file.name).apply {
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        }
-    context.startActivity(chooser)
+    return Intent.createChooser(send, title).apply {
+        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    }
 }
