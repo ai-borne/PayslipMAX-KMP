@@ -1,5 +1,6 @@
 package com.payslipmax.pdfparser.ui.screens.friendoffer
 
+import com.payslipmax.pdfparser.subscription.StoreListing
 import com.payslipmax.pdfparser.ui.platform.FriendOfferStore
 
 /**
@@ -40,10 +41,9 @@ data class FriendOfferConfig(
 
     companion object {
         const val ANNUAL_PRICE_INR: Int = 999
-        private const val PLAY_HOST = "play.google.com"
-        private const val APP_STORE_HOST = "apps.apple.com"
-        private const val ANDROID_PACKAGE = "in.aiborne.payslipmax"
-        private const val APPLE_APP_ID = "6809181013"
+        private const val PLAY_HOST = StoreListing.PLAY_HOST
+        private const val APP_STORE_HOST = StoreListing.APP_STORE_HOST
+        private const val APPLE_APP_ID = StoreListing.APPLE_APP_ID
 
         /** Play locks a custom code for good and PAYSLIPMAX3 was burned, so the live Play promotion uses its own code. */
         const val PLAY_OFFER_CODE = "FRIENDMAX3"
@@ -54,8 +54,8 @@ data class FriendOfferConfig(
             FriendOfferConfig(
                 code = PLAY_OFFER_CODE,
                 months = 3,
-                playListingUrl = "https://$PLAY_HOST/store/apps/details?id=$ANDROID_PACKAGE",
-                appStoreListingUrl = "https://$APP_STORE_HOST/app/id$APPLE_APP_ID",
+                playListingUrl = StoreListing.PLAY_URL,
+                appStoreListingUrl = StoreListing.APP_STORE_URL,
                 appStoreRedeemUrl = "https://$APP_STORE_HOST/redeem?ctx=offercodes&id=$APPLE_APP_ID&code=$APP_STORE_OFFER_CODE",
             )
 
