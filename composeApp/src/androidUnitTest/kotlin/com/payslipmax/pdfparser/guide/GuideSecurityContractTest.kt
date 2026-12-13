@@ -77,9 +77,9 @@ class GuideSecurityContractTest {
             }
         assertEquals(emptyList(), outward.map { it.name })
         // Plan 25 widens the hand-outs by exactly one seam, as M5 did for email: the card image, through the shared CardImageShare
-        // (one private file, swept at launch). Only GuidePlatform may name it; no other Guide file reaches the image file or the sheet.
+        // (one private file, swept at launch). GuidePlatform names it (Phase 5 wired it) and no other Guide file reaches the image file or the sheet.
         val imageSeam = guideSources.filter { Regex("""\bCardImageShare\b|provideCardImageShare|CARD_IMAGE_SHARE_FILE_NAME""").containsMatchIn(withoutComments(it)) }
-        assertEquals(emptyList(), imageSeam.map { it.name } - setOf("GuidePlatform.kt"), "only the platform seam may name the image share")
+        assertEquals(listOf("GuidePlatform.kt"), imageSeam.map { it.name }, "exactly the platform seam names the image share")
     }
 
     @Test
@@ -216,7 +216,7 @@ class GuideSecurityContractTest {
 
         // Nothing that is shared, copied, mailed or saved with the stack may know a note type.
         val noteTypes = Regex("""GuideNotesViewModel|GuideNotesState|GuideCardNotes|GuideNoteItem|GuideRemovedNote|GuideSearchNotes|GuideNotesRepository|GuideNote\b|notesViewModel""")
-        val outward = setOf("GuideCardShare.kt", "GuideShareText.kt", "GuideSuggestion.kt", "GuideSuggestionBuilder.kt", "GuidePlatform.kt", "GuideCardActions.kt", "GuideNavStateSaver.kt")
+        val outward = setOf("GuideCardShare.kt", "GuideShareText.kt", "GuideSuggestion.kt", "GuideSuggestionBuilder.kt", "GuidePlatform.kt", "GuideCardActions.kt", "GuideNavStateSaver.kt", "GuideShareSheet.kt")
         val outwardFiles = guideSources.filter { it.name in outward }
         assertEquals(outward, outwardFiles.map { it.name }.toSet(), "a share, suggestion or saver source moved; update this list")
         assertEquals(emptyList(), outwardFiles.filter { noteTypes.containsMatchIn(withoutComments(it)) }.map { it.name }, "note types reached a share, suggestion or saved-state file")

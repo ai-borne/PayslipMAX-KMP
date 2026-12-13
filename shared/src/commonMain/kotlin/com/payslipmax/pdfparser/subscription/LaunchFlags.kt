@@ -51,4 +51,9 @@ object LaunchFlags {
     // Friend Offer kill switch (docs/Plan/16_FriendOffer_PhasePlan.md), the only switch: the Settings share row and sheet read it through
     // isFriendOfferEnabled(). Shipped OFF (dark launch, 2026-11-09); flipped true in P5 on 2026-11-09 in its own commit, after the P4 release gates.
     const val FRIEND_OFFER_ENABLED: Boolean = true
+
+    // Rule card image share kill switch (docs/Plan/rule_cards/25_card_image_share_plan.md), the only switch: the card screen reads it
+    // through isGuideImageShareEnabled(). false is today's Share exactly (the claim note for Premium, nothing on a locked card). Built
+    // OFF (dark launch, Phase 5); Phase 6 flips it in its own commit once Phase F is closed and the Pixel walk passes (owner, D11).
+    const val GUIDE_IMAGE_SHARE_ENABLED: Boolean = false
 }

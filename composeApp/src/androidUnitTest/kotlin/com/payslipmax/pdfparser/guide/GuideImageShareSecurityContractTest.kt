@@ -24,6 +24,7 @@ class GuideImageShareSecurityContractTest {
             "$guideUi/GuideShareImageCard.kt",
             "$guideUi/GuideShareImageSections.kt",
             "$guideUi/GuideShareImageCapture.kt",
+            "$guideUi/GuideShareSheet.kt",
             "src/commonMain/kotlin/com/payslipmax/pdfparser/ui/theme/GuideShareImageStrings.kt",
             platformUi.format("commonMain") + "/PngEncoder.kt",
             platformUi.format("androidMain") + "/PngEncoder.android.kt",

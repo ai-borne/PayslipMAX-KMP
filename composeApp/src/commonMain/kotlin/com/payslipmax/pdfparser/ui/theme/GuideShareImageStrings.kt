@@ -20,6 +20,13 @@ object GuideShareImageStrings {
 
     const val disclaimer = "App summary, not an official document. Verify with the order cited before you claim."
 
+    /** The preview sheet (D2): the image as it will be sent, Share image first, the Premium claim note below it. */
+    const val sheetTitle = "Share this card"
+    const val shareImage = "Share image"
+    const val shareAsText = "Share as text"
+    const val previewDescription = "Preview of the image that will be shared"
+    const val shareFailed = "The image could not be shared. Try again, or share as text."
+
     /** The footer line (D9): the bundle's date, so a forward seen months later shows its age; the disclaimer alone if there is none. */
     fun footer(rulesAsOf: String): String = if (rulesAsOf.isBlank()) disclaimer else "Rules as of ${GuideMaintenanceStrings.day(rulesAsOf)} · $disclaimer"
 }

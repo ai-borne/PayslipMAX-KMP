@@ -38,6 +38,8 @@ fun GuideTab(
     /** Makes the Orders Bank model, with who may add to it; null with the flag off, like [part2]. */
     part2Bank: (() -> BankViewModel)? = null,
     bankAccess: BankAccess = BankAccess.Locked,
+    /** Share on a rule card opens the image preview (plan 25); defaults to the dark-launch flag. */
+    imageShareEnabled: Boolean = isGuideImageShareEnabled(),
 ) {
     LaunchedEffect(viewModel) { viewModel.load() }
     val state by viewModel.uiState.collectAsState()
@@ -54,7 +56,7 @@ fun GuideTab(
             // Android back pops the Guide stack before it leaves the tab; at Guide Home it stays disabled.
             @Suppress("DEPRECATION")
             BackHandler(enabled = navState.canPop) { navState.pop() }
-            GuideDestinationContent(navState, current, access, viewModel, searchViewModel, platform, notesViewModel, rememberPreClaimHost(preClaim, access, navState), rememberPart2Host(part2, part2Bank, bankAccess, current.bundle, navState))
+            GuideDestinationContent(navState, current, access, viewModel, searchViewModel, platform, notesViewModel, rememberPreClaimHost(preClaim, access, navState), rememberPart2Host(part2, part2Bank, bankAccess, current.bundle, navState), imageShareEnabled)
         }
     }
 }
@@ -70,6 +72,7 @@ private fun GuideDestinationContent(
     notes: GuideNotesViewModel?,
     preClaim: PreClaimHost,
     part2: Part2Host,
+    imageShareEnabled: Boolean,
 ) {
     val onBack: () -> Unit = { navState.pop() }
     when (val destination = navState.current) {
@@ -79,7 +82,7 @@ private fun GuideDestinationContent(
                 GuideAreaScreen(area, onBack, onOpenCase = { navState.push(GuideDestination.Case(it)) }, rememberGuideListState(navState))
             } ?: GuideLoading()
         is GuideDestination.Case -> GuideFeedRoute(navState, destination, viewModel, rememberNotedCards(notes, access))
-        is GuideDestination.Card -> GuideCardLevel(navState, destination, access, viewModel, platform, notes, preClaim.entry)
+        is GuideDestination.Card -> GuideCardLevel(navState, destination, access, viewModel, platform, notes, preClaim.entry, imageShareEnabled)
         is GuideDestination.PreClaim -> GuidePreClaimLevel(navState, access, platform, preClaim, rememberGuideListState(navState))
         is Part2Destination -> Part2LevelWithNotices(navState, part2, rememberGuideListState(navState))
         GuideDestination.Search -> GuideSearchRoute(navState, access, searchViewModel, onBack, rememberNotedCards(notes, access))
@@ -147,6 +150,7 @@ private fun GuideCardLevel(
     platform: GuidePlatform,
     notes: GuideNotesViewModel?,
     preClaimEntry: PreClaimEntry,
+    imageShareEnabled: Boolean,
 ) {
     val profile = rememberGuideProfile(viewModel, destination.cardId, access.isUnlocked)
     viewModel.card(destination.cardId, access.isUnlocked, profile)?.let { card ->
@@ -162,6 +166,7 @@ private fun GuideCardLevel(
             onOpenCard = navState::openCardOrReturn,
             notes = rememberGuideNoteControls(card, notes),
             prepareClaim = rememberPrepareClaim(navState, viewModel, card.id, preClaimEntry),
+            imageShare = rememberGuideImageShareOffer(card, platform, imageShareEnabled),
         )
     } ?: GuideLoading()
 }
