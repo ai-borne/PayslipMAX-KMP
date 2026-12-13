@@ -68,11 +68,18 @@ class GuideSecurityContractTest {
     }
 
     @Test
-    fun theOnlyThingsTheGuideCanHandOutAreTheCiteAndTheClaimNote() {
+    fun theOnlyThingsTheGuideCanHandOutAreTheCiteTheClaimNoteAndTheCardImage() {
         val platform = guideSources.first { it.name == "GuidePlatform.kt" }.readText()
-        assertFalse(platform.contains("Intent"), "the Guide hands text to the existing share helper, it builds no intents")
-        val outward = guideSources.filter { Regex("""ACTION_SEND|setPrimaryClip|UIPasteboard|createChooser|ClipData""").containsMatchIn(it.readText()) }
+        assertFalse(platform.contains("Intent"), "the Guide hands text and the image to the existing share helpers, it builds no intents")
+        val outward =
+            guideSources.filter {
+                Regex("""ACTION_SEND|setPrimaryClip|UIPasteboard|createChooser|ClipData|EXTRA_STREAM|EXTRA_TEXT|FileProvider|UIActivityViewController|presentIosShare|shareCardImageFile""").containsMatchIn(it.readText())
+            }
         assertEquals(emptyList(), outward.map { it.name })
+        // Plan 25 widens the hand-outs by exactly one seam, as M5 did for email: the card image, through the shared CardImageShare
+        // (one private file, swept at launch). GuidePlatform names it (Phase 5 wired it) and no other Guide file reaches the image file or the sheet.
+        val imageSeam = guideSources.filter { Regex("""\bCardImageShare\b|provideCardImageShare|CARD_IMAGE_SHARE_FILE_NAME""").containsMatchIn(withoutComments(it)) }
+        assertEquals(listOf("GuidePlatform.kt"), imageSeam.map { it.name }, "exactly the platform seam names the image share")
     }
 
     @Test
@@ -209,7 +216,7 @@ class GuideSecurityContractTest {
 
         // Nothing that is shared, copied, mailed or saved with the stack may know a note type.
         val noteTypes = Regex("""GuideNotesViewModel|GuideNotesState|GuideCardNotes|GuideNoteItem|GuideRemovedNote|GuideSearchNotes|GuideNotesRepository|GuideNote\b|notesViewModel""")
-        val outward = setOf("GuideCardShare.kt", "GuideShareText.kt", "GuideSuggestion.kt", "GuideSuggestionBuilder.kt", "GuidePlatform.kt", "GuideCardActions.kt", "GuideNavStateSaver.kt")
+        val outward = setOf("GuideCardShare.kt", "GuideShareText.kt", "GuideSuggestion.kt", "GuideSuggestionBuilder.kt", "GuidePlatform.kt", "GuideCardActions.kt", "GuideNavStateSaver.kt", "GuideShareSheet.kt")
         val outwardFiles = guideSources.filter { it.name in outward }
         assertEquals(outward, outwardFiles.map { it.name }.toSet(), "a share, suggestion or saver source moved; update this list")
         assertEquals(emptyList(), outwardFiles.filter { noteTypes.containsMatchIn(withoutComments(it)) }.map { it.name }, "note types reached a share, suggestion or saved-state file")

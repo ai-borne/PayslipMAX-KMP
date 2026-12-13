@@ -41,6 +41,7 @@ class PayslipApplication : Application() {
             // A backup file the share sheet or a killed process left in the private cache is cleared once per process.
             GlobalContext.get().get<com.payslipmax.pdfparser.repository.BackupFiles>().sweep()
             GlobalContext.get().get<com.payslipmax.pdfparser.repository.PageShare>().sweep()
+            GlobalContext.get().get<com.payslipmax.pdfparser.repository.CardImageShare>().sweep()
         } catch (_: Exception) {
             // Safe guard during unit tests
         }

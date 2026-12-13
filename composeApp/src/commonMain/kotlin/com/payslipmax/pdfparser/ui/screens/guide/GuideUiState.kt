@@ -86,6 +86,10 @@ data class GuideCardContent(
     val summary: TdSummary? = null,
     /** The officer's own pay level, when a payslip gave one, so the table can mark their row; null otherwise and on every other card. */
     val ownLevel: String? = null,
+    /** The bundle's `generated` date ("YYYY-MM-DD"), printed on a shared card image (plan 25) so a forward shows its age. */
+    val rulesAsOf: String = "",
+    /** The TD summary card keeps its own share and gets no image (plan 25, D4), with or without a table to draw. */
+    val isTdSummary: Boolean = false,
 )
 
 /**
@@ -160,6 +164,6 @@ internal fun GuideIndex.cardContent(
     val stale = !card.isReplaced && trust.ratesAsOf?.let { GuideStaleness.isStale(it, nowMillis) } == true
     return GuideCardContent(
         card.id, card.title, card.answer, bundle.facets[card.facet].orEmpty(), trust, stale, full, cardHistory(card.id),
-        summary = table, ownLevel = if (table != null) profile?.level else null,
+        summary = table, ownLevel = if (table != null) profile?.level else null, rulesAsOf = bundle.generated, isTdSummary = isTdSummary,
     )
 }

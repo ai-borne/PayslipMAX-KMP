@@ -44,6 +44,7 @@ internal fun GuideCardHost(
     platform: GuidePlatform = rememberGuidePlatform(),
     /** The user's notes (M7); [GuideCardRoute] passes the Koin one, and null means a card without notes. */
     notesViewModel: GuideNotesViewModel? = null,
+    imageShareEnabled: Boolean = isGuideImageShareEnabled(),
 ) {
     val target by viewModel.pendingCard.collectAsState()
     val state by viewModel.uiState.collectAsState()
@@ -67,6 +68,7 @@ internal fun GuideCardHost(
             // No Guide stack here: the history link swaps the pending card, and Back still returns to the Pay Audit finding.
             onOpenCard = viewModel::openCard,
             notes = rememberGuideNoteControls(card, notesViewModel),
+            imageShare = rememberGuideImageShareOffer(card, platform, imageShareEnabled),
         )
     }
 }

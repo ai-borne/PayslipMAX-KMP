@@ -57,17 +57,27 @@ internal fun rememberGuideCardActions(
 /** Pin, Share and Suggest a correction, in a row under the answer that wraps at large text sizes. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun GuideCardActionRow(actions: GuideCardActions) {
+internal fun GuideCardActionRow(
+    actions: GuideCardActions,
+    /** What Share does: the claim note at once, or (plan 25, flag on) the image preview sheet. */
+    onShare: () -> Unit = actions.onShare,
+) {
     var suggesting by remember { mutableStateOf(false) }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(AppDimensions.SpacingSmall)) {
         OutlinedButton(
             onClick = actions.onTogglePin,
             modifier = Modifier.semantics { if (actions.pinned) stateDescription = GuideStrings.pinnedState },
         ) { Text(if (actions.pinned) GuideStrings.unpin else GuideStrings.pin) }
-        OutlinedButton(onClick = actions.onShare) { Text(GuideStrings.share) }
+        GuideShareButton(onShare)
         OutlinedButton(onClick = { suggesting = true }) { Text(GuideMaintenanceStrings.suggest) }
     }
     if (suggesting) GuideSuggestionDialog(onDismiss = { suggesting = false }, onSend = actions.onSuggest)
+}
+
+/** Share, on its own for a locked card while the image share is on (plan 25, D1), and in the action row otherwise. */
+@Composable
+internal fun GuideShareButton(onShare: () -> Unit) {
+    OutlinedButton(onClick = onShare) { Text(GuideStrings.share) }
 }
 
 /** The Suggest a correction dialog: the shared support dialog with the Guide's copy. The text lives only while it is open. */
