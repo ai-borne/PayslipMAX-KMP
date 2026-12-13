@@ -30,6 +30,8 @@
 	<false/>
 	<key>NSCameraUsageDescription</key>
 	<string>PayslipMax uses the camera only when you scan a Part II order into your Orders Bank. Pages are stored encrypted on this device and are never added to your Photos.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>PayslipMax saves an image to Photos only when you choose Save Image in the share sheet.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

@@ -27,6 +27,12 @@ object GuideShareImageStrings {
     const val previewDescription = "Preview of the image that will be shared"
     const val shareFailed = "The image could not be shared. Try again, or share as text."
 
+    /**
+     * iOS asks this once, the first time the officer taps Save Image in the share sheet (Info.plist `NSPhotoLibraryAddUsageDescription`,
+     * add-only; without it iOS closes the app on that tap). `OrdersBankCameraUsageTest` keeps the plist equal to this copy.
+     */
+    const val photosAddUsageDescription = "PayslipMax saves an image to Photos only when you choose Save Image in the share sheet."
+
     /** The footer line (D9): the bundle's date, so a forward seen months later shows its age; the disclaimer alone if there is none. */
     fun footer(rulesAsOf: String): String = if (rulesAsOf.isBlank()) disclaimer else "Rules as of ${GuideMaintenanceStrings.day(rulesAsOf)} · $disclaimer"
 }
