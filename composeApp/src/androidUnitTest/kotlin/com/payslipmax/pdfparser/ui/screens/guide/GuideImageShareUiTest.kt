@@ -96,7 +96,7 @@ class GuideImageShareUiTest {
 
     @Test
     fun flagOffTheUnlockedShareStillSendsTheClaimNoteAtOnce() {
-        // why: the dark launch must be today's behaviour byte for byte; no sheet, no image.
+        // why: the kill switch off must be the E8 behaviour byte for byte; no sheet, no image.
         show(unlocked = true, enabled = false)
 
         tap(GuideStrings.share)
@@ -111,6 +111,21 @@ class GuideImageShareUiTest {
         show(unlocked = false, enabled = false)
 
         composeRule.onNodeWithText(GuideStrings.share).assertDoesNotExist()
+    }
+
+    @Test
+    fun theShippedGuideTabOpensThePreviewFromTheCardsShare() {
+        // why: D11, Phase 6. The tab is built with the flag's own default (no override), so this is what a release shows: Share on an
+        // opened card opens the preview with both buttons and sends nothing by itself.
+        composeRule.setContent {
+            GuideTab(GuideNavState(), GuideAccess(true, onUnlock = {}), guide, GuideSearchViewModel(guide, dispatcher), platform = platform)
+        }
+        settle()
+        for (step in listOf("Travel", "Daily allowance on duty", "Synthetic card RB-T5?", GuideStrings.share)) tap(step)
+
+        composeRule.onNodeWithText(GuideShareImageStrings.shareImage).assertIsDisplayed()
+        composeRule.onNodeWithText(GuideShareImageStrings.shareAsText).assertIsDisplayed()
+        assertTrue(notes.isEmpty() && images.shared.isEmpty())
     }
 
     @Test

@@ -22,7 +22,8 @@ import kotlin.test.assertTrue
 /**
  * Phase E8: Pin, Copy cite and Share as claim note. The platform copy and share calls are recorded, so a test can prove
  * that nothing is copied or shared until a tap, and that the copied text is exactly the cite. A tall screen keeps every
- * section composed, so "does not exist" means left out, not scrolled off.
+ * section composed, so "does not exist" means left out, not scrolled off. The tab runs with the card image share off (its kill
+ * switch), so Share is the claim note itself; `GuideImageShareUiTest` covers the image share on.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], qualifiers = "w360dp-h2400dp")
@@ -45,7 +46,16 @@ class GuidePinsShareUiTest {
         val search = GuideSearchViewModel(guide, dispatcher)
         val nav = GuideNavState()
         val access = GuideAccess(unlocked, onUnlock = {})
-        composeRule.setContent { GuideTab(navState = nav, access = access, viewModel = guide, searchViewModel = search, platform = platform) }
+        composeRule.setContent {
+            GuideTab(
+                navState = nav,
+                access = access,
+                viewModel = guide,
+                searchViewModel = search,
+                platform = platform,
+                imageShareEnabled = false,
+            )
+        }
         settle()
         return nav
     }

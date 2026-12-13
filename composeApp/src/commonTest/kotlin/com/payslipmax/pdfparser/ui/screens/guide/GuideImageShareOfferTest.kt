@@ -34,9 +34,9 @@ class GuideImageShareOfferTest {
     ) = checkNotNull(guide.cardContent(id, unlocked, nowMillis = 0L, profile = null))
 
     @Test
-    fun theImageShareShipsDarkUntilPhase6() {
-        // why: D11. The flag is built off and flipped in Phase 6's own commit, once Phase F is closed and the Pixel walk passed.
-        assertFalse(LaunchFlags.GUIDE_IMAGE_SHARE_ENABLED, "Phase 6 flips this together with this test, never before")
+    fun theImageShareShipsOnFromPhase6() {
+        // why: D11. Built off, flipped in Phase 6's own commit once Phase F closed and the Pixel walk passed; off again is the kill switch.
+        assertTrue(LaunchFlags.GUIDE_IMAGE_SHARE_ENABLED, "turning the image share off is a kill-switch decision: change this test with it")
         assertFalse(isGuideImageShareEnabled(guideEnabled = true, imageShareEnabled = false))
         assertFalse(isGuideImageShareEnabled(guideEnabled = false, imageShareEnabled = true), "the image share lives in the Guide")
         assertTrue(isGuideImageShareEnabled(guideEnabled = true, imageShareEnabled = true))

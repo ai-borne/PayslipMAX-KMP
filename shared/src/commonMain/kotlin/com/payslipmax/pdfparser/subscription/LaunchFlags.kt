@@ -54,6 +54,7 @@ object LaunchFlags {
 
     // Rule card image share kill switch (docs/Plan/rule_cards/25_card_image_share_plan.md), the only switch: the card screen reads it
     // through isGuideImageShareEnabled(). false is today's Share exactly (the claim note for Premium, nothing on a locked card). Built
-    // OFF (dark launch, Phase 5); Phase 6 flips it in its own commit once Phase F is closed and the Pixel walk passes (owner, D11).
-    const val GUIDE_IMAGE_SHARE_ENABLED: Boolean = false
+    // OFF (dark launch, Phase 5); flipped true in Phase 6's own commit on 2026-12-13, after Phase F closed and the Pixel walk passed
+    // (owner, D11: no iPhone walk first, for this feature only).
+    const val GUIDE_IMAGE_SHARE_ENABLED: Boolean = true
 }

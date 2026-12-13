@@ -25,7 +25,8 @@ import kotlin.test.assertEquals
 /**
  * E7: the card a Pay Audit finding opens, as `Screen.GuideCard` hosts it. Back is the host's Back (so it returns to the
  * finding); a restore with no target, an unknown card or a failed load pops instead of leaving a blank screen; a locked
- * user sees the free half and the unlock panel, never key points, cite or details.
+ * user sees the free half and the unlock panel, never key points, cite or details. The host runs with the card image share
+ * off (its kill switch), so Share is the E8 claim note; `GuideImageShareUiTest` covers the image share on.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
@@ -43,7 +44,15 @@ class GuideCardHostTest {
     private val platform = GuidePlatform(copy = {}, share = { text, _ -> shared += text })
 
     private fun show(unlocked: Boolean = true) {
-        composeRule.setContent { GuideCardHost(GuideAccess(unlocked, onUnlock = { unlocks++ }), onBack = { backs++ }, viewModel = guide, platform = platform) }
+        composeRule.setContent {
+            GuideCardHost(
+                GuideAccess(unlocked, onUnlock = { unlocks++ }),
+                onBack = { backs++ },
+                viewModel = guide,
+                platform = platform,
+                imageShareEnabled = false,
+            )
+        }
         dispatcher.scheduler.advanceUntilIdle()
         composeRule.waitForIdle()
     }

@@ -38,7 +38,7 @@ fun GuideTab(
     /** Makes the Orders Bank model, with who may add to it; null with the flag off, like [part2]. */
     part2Bank: (() -> BankViewModel)? = null,
     bankAccess: BankAccess = BankAccess.Locked,
-    /** Share on a rule card opens the image preview (plan 25); defaults to the dark-launch flag. */
+    /** Share on a rule card opens the image preview (plan 25); defaults to its kill switch. */
     imageShareEnabled: Boolean = isGuideImageShareEnabled(),
 ) {
     LaunchedEffect(viewModel) { viewModel.load() }
