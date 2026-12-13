@@ -13,6 +13,9 @@ import androidx.compose.ui.unit.sp
  */
 object ShareCardDimensions {
     val Width = 1080.dp
+
+    /** The tallest image the fit loop aims for: 9:16 at [Width] (D6). */
+    val MaxHeight = 1920.dp
     val PadTop = 72.dp
     val PadSide = 80.dp
     val PadBottom = 48.dp
