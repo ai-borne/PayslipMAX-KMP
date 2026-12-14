@@ -178,3 +178,12 @@ closed-testing days, without touching the unverified merchant profile:
    (c) `FREE_LAUNCH_MODE_ANDROID = false`, versionCode 22 (commit `681c87bc`, tag `android-1.5.0-vc22`), `validate_production_release` passed,
    internal first, then promoted to production at 100%. Android and iOS are now on the same 1.5.0 release and both monetized once Apple approves 1.5.0.
    Doc 06, "versionCode 22", has the evidence.
+
+## Finding a customer from a support email (added 2026-12-14, PR #36, from 1.6.4)
+
+RevenueCat customers are all anonymous, and its search box matches an App User ID, transaction ID or email attribute, never the app's `PMX-` installation ID.
+
+- **1.6.4 and later:** the in-app support report has a `Purchase ID: $RCAnonymousID:...` line. Paste it into RevenueCat's search. An ID that RevenueCat has merged into another customer still finds that customer. Only this anonymous format is ever sent (`anonymousAppUserIdOrNull`).
+- **Android, any version:** Play Console > Order management, search the buyer's Google account email or the `GPA.` order ID from their receipt. No result for their email can mean they paid with another Google account.
+- A UPI autopay request that expired with "No payments completed" took no money and creates no order.
+- After switching to the Google account that paid: Settings > Upgrade to PayslipMax Premium > Restore Purchases.

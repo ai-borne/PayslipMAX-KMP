@@ -757,9 +757,9 @@ Supersedes the "production is NOT touched" line in the vc26 entry above, which w
 
 - **Gate:** PR #36 CI green. The post-merge run on `main` failed once on `GuideImageShareUiTest` ("the sheet closes once the image is handed over") and passed on re-run: an intermittent test, not yet fixed.
 - **Android:** `bundleRelease` took 1h35m; `upload_to_track track:internal` hung once, then got a Google "Service Unavailable", then passed. `track_status`: production [27], alpha [15], internal [28].
-- **iOS:** `linkReleaseFrameworkIosArm64` ran out of the 4 GB heap; prebuilt with `-Xmx8g` on the command line. The export then failed with `No signing certificate "iOS Distribution" found` until the owner created an Apple Distribution certificate in Xcode. The lane exited 1 with the known altool `CDUploaderStateInfoResumeFilePath` error after "UPLOAD SUCCEEDED"; not rerun. The ipa's Info.plist reads 1.6.4 (12); dSYMs uploaded to Crashlytics.
+- **iOS:** `linkReleaseFrameworkIosArm64` ran out of the 4 GB heap; prebuilt with `-Xmx8g` on the command line. The export then failed with `No signing certificate "iOS Distribution" found` until the owner created an Apple Distribution certificate in Xcode. The lane exited 1 with the known altool `CDUploaderStateInfoResumeFilePath` error after "UPLOAD SUCCEEDED"; not rerun. The ipa's Info.plist reads 1.6.4 (12); dSYMs uploaded to Crashlytics. `testflight_builds` shows 12 (1.6.4) VALID. Tags `v1.6.4`, `android-1.6.4-vc28`, `ios-1.6.4-b12`.
 - **Golden backup:** none added; the backup format is unchanged.
-- **Not done:** `scripts/run_guide_minified_smoke.sh`; iPhone walk; the website privacy-policy sentence about support reports (before production).
+- **Not done:** `scripts/run_guide_minified_smoke.sh`; iPhone walk of TestFlight 12; a Pixel walk of the Play internal vc28; the website privacy-policy sentence about support reports (before production).
 
 ## Next steps
 
