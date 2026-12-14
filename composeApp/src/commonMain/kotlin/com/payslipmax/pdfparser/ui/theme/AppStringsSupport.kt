@@ -2,7 +2,7 @@ package com.payslipmax.pdfparser.ui.theme
 
 object AppStringsSupport {
     const val settingsReportIssueTitle = "Report an Issue"
-    const val settingsReportIssueSubtitle = "Share anonymous diagnostic details with support"
+    const val settingsReportIssueSubtitle = "Share diagnostic details with support"
     const val installationIdPrefix = "Installation ID: "
     const val settingsStagingBackgroundCrashBtn = "Background Thread Crash (IO/Default)"
     const val settingsStagingSimulateParserFailureBtn = "Simulate PDF Parse Failure (Non-Fatal)"
@@ -17,6 +17,6 @@ object AppStringsSupport {
     const val reportIssueDescriptionLabel = "What went wrong?"
     const val reportIssuePrivacyNotice =
         "Please don't include your name, PAN, passwords, email address, or bank or account numbers. " +
-            "Anonymous device and app details are attached automatically."
+            "Device and app details are attached automatically, with a purchase ID so we can check your subscription."
     const val reportIssueSendBtn = "Send"
 }

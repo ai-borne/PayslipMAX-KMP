@@ -13,6 +13,7 @@ object DiagnosticReportGenerator {
         cpuArch: String,
         lastScreen: String? = null,
         lastOperation: String? = null,
+        purchaseId: String? = null,
     ): String {
         val safeScreen = lastScreen?.let { TelemetrySanitizer.sanitizeMessage(it) } ?: "None"
         val safeOperation = lastOperation?.let { TelemetrySanitizer.sanitizeMessage(it) } ?: "None"
@@ -22,6 +23,7 @@ object DiagnosticReportGenerator {
             appendLine("----------------------------------------")
             appendLine("App: $appVersion")
             appendLine("Installation ID: $installationId")
+            if (purchaseId != null) appendLine("Purchase ID: $purchaseId")
             appendLine("OS: $osVersion")
             appendLine("Device: $deviceModel")
             appendLine("Architecture: $cpuArch")

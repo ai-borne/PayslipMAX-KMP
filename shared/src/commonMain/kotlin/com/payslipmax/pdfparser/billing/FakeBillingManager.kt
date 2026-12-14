@@ -17,6 +17,7 @@ class FakeBillingManager(
     var shouldRestoreSucceed: Boolean = true
     var mockErrorMessage: String = "Purchase failed"
     var fakeFormattedPrice: String? = null
+    var fakeAnonymousAppUserId: String? = null
 
     override suspend fun launchBillingFlow(): PurchaseResult {
         return if (shouldPurchaseSucceed) {
@@ -37,6 +38,8 @@ class FakeBillingManager(
     }
 
     override suspend fun getFormattedPrice(): String? = fakeFormattedPrice
+
+    override fun anonymousAppUserId(): String? = fakeAnonymousAppUserId
 
     fun setSubscriptionState(state: SubscriptionState) {
         _subscriptionState.value = state

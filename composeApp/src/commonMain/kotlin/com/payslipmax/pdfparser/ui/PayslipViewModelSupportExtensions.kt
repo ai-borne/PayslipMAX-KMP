@@ -24,10 +24,14 @@ data class IssueReportEnvironment(
     }
 }
 
-/** Builds the anonymous diagnostic report, appending the user's PII-sanitized description. */
+/**
+ * Builds the diagnostic report, appending the user's PII-sanitized description. [purchaseId] is RevenueCat's anonymous ID (never a
+ * custom one, see `anonymousAppUserIdOrNull`), so support can find the user's subscription; null leaves the report as before.
+ */
 fun PayslipViewModel.buildDiagnosticReport(
     userDescription: String,
     environment: IssueReportEnvironment = IssueReportEnvironment.current(),
+    purchaseId: String? = billingManager.anonymousAppUserId(),
 ): String {
     val report =
         DiagnosticReportGenerator.generateReport(
@@ -38,6 +42,7 @@ fun PayslipViewModel.buildDiagnosticReport(
             cpuArch = environment.systemInfo.cpuArchitecture,
             lastScreen = AppStringsSupport.reportIssueScreenName,
             lastOperation = AppStringsSupport.reportIssueOperationName,
+            purchaseId = purchaseId,
         )
     val description = TelemetrySanitizer.sanitizeFreeText(userDescription).trim()
     if (description.isEmpty()) return report

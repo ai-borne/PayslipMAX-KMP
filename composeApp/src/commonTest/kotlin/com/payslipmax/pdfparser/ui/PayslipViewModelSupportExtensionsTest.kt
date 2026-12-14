@@ -1,5 +1,6 @@
 package com.payslipmax.pdfparser.ui
 
+import com.payslipmax.pdfparser.billing.FakeBillingManager
 import com.payslipmax.pdfparser.platform.PlatformSystemInfo
 import com.payslipmax.pdfparser.repository.PayslipRepository
 import com.payslipmax.pdfparser.testing.FakePayslipDao
@@ -134,5 +135,38 @@ class PayslipViewModelSupportExtensionsTest {
         viewModel.submitIssueReport("PAN ABCDE1234F", environment)
 
         assertFalse(sent.single().body.contains("ABCDE1234F"))
+    }
+
+    private val purchaseId = "\$RCAnonymousID:0123456789abcdef0123456789abcdef"
+
+    private fun viewModelWithPurchaseId(id: String?) =
+        PayslipViewModel(
+            PayslipRepository(FakePayslipDao(), FakePdfParser(), Dispatchers.Unconfined),
+            billingManager = FakeBillingManager().apply { fakeAnonymousAppUserId = id },
+            issueReportSender = { to, subject, body -> sent += SentEmail(to, subject, body) },
+        )
+
+    // Why: support finds a paying user's subscription by pasting this ID into RevenueCat's search, so the emailed body must carry the
+    // billing manager's own ID, not one the screen builds.
+    @Test
+    fun theSentReportCarriesThePurchaseIdSoSupportCanFindTheSubscription() {
+        viewModelWithPurchaseId(purchaseId).submitIssueReport("Premium not working", environment)
+
+        assertTrue(sent.single().body.contains("Purchase ID: $purchaseId"))
+    }
+
+    // Why: triagers filter the inbox by version and installation ID; the purchase ID belongs in the body only.
+    @Test
+    fun theSubjectIsUnchangedByThePurchaseId() {
+        viewModelWithPurchaseId(purchaseId).submitIssueReport("x", environment)
+
+        assertFalse(sent.single().subject.contains(purchaseId))
+    }
+
+    @Test
+    fun withNoPurchaseIdTheReportHasNoPurchaseLine() {
+        val report = viewModelWithPurchaseId(null).buildDiagnosticReport("x", environment)
+
+        assertFalse(report.contains("Purchase ID"))
     }
 }
