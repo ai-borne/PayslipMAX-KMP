@@ -42,6 +42,13 @@ fun resolveYearlyPackageFrom(offerings: Offerings): YearlyPackageResolution {
     return YearlyPackageResolution.Resolved(annual)
 }
 
+// RevenueCat's own anonymous ID: "$RCAnonymousID:" and a dash-less lowercase UUID. Anything else (a custom logIn ID such as an email) is
+// refused, so the support report can only ever carry a random ID.
+private val ANONYMOUS_APP_USER_ID = Regex("^\\\$RCAnonymousID:[0-9a-f]{32}\$")
+
+/** [raw] when it is a RevenueCat anonymous ID, else null. Pure, so the support report's ID filter is unit-testable without the SDK. */
+fun anonymousAppUserIdOrNull(raw: String?): String? = raw?.takeIf { ANONYMOUS_APP_USER_ID.matches(it) }
+
 /**
  * Pure mapping from RevenueCat's [CustomerInfo] to this app's [SubscriptionState], unit-testable
  * without hitting the SDK/network.
@@ -142,6 +149,8 @@ class RevenueCatBillingManager : BillingManager, PurchasesDelegate {
             ?.storeProduct
             ?.price
             ?.formatted
+
+    override fun anonymousAppUserId(): String? = anonymousAppUserIdOrNull(Purchases.sharedInstance.appUserID)
 
     private suspend fun resolveYearlyPackage(): YearlyPackageResolution =
         suspendCoroutine { continuation ->

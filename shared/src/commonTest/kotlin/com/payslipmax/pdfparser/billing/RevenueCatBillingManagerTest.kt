@@ -9,6 +9,7 @@ import com.revenuecat.purchases.kmp.models.Store
 import com.revenuecat.purchases.kmp.models.VerificationResult
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
@@ -164,5 +165,24 @@ class RevenueCatBillingManagerTest {
     @Test
     fun aNormalPaidPeriodIsNotAFreeOfferPeriod() {
         assertEquals(false, mappedFreeOfferFlag(PeriodType.NORMAL))
+    }
+
+    // Why: the support report may carry RevenueCat's random anonymous ID so support can find the purchase, but never an ID that
+    // names the person. If the app ever signs users in with a custom ID (such as an email), it must not reach a support email.
+    @Test
+    fun anAnonymousAppUserIdIsKeptForTheSupportReport() {
+        val id = "\$RCAnonymousID:0123456789abcdef0123456789abcdef"
+        assertEquals(id, anonymousAppUserIdOrNull(id))
+    }
+
+    @Test
+    fun aCustomOrMalformedAppUserIdIsDropped() {
+        assertNull(anonymousAppUserIdOrNull("officer@example.com"))
+        assertNull(anonymousAppUserIdOrNull("PMX-A7F39C"))
+        assertNull(anonymousAppUserIdOrNull("\$RCAnonymousID:officer@example.com"))
+        assertNull(anonymousAppUserIdOrNull("\$RCAnonymousID:0123456789abcdef0123456789abcde"))
+        assertNull(anonymousAppUserIdOrNull("\$RCAnonymousID:0123456789abcdef0123456789abcdef\nName: X"))
+        assertNull(anonymousAppUserIdOrNull(""))
+        assertNull(anonymousAppUserIdOrNull(null))
     }
 }
