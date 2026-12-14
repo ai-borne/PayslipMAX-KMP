@@ -1,0 +1,8 @@
+What's new in 1.6.4:
+
+• Share a rule card as an image: open a card, tap Share, then Share image.
+• Fixed a blank band above the keyboard on Part II forms and search.
+• Reports from Settings > Report an Issue now include a purchase ID, so we can check your subscription.
+• Invite a friend (Settings): share PayslipMax and they get 3 months of Premium free with an App Store offer code. The free period ends on its own; nothing is charged.
+
+Your payslips are never uploaded.
