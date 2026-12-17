@@ -149,6 +149,8 @@ class GuideImageShareUiTest {
         assertEquals(lite.caption(), caption)
         assertTrue(!caption.contains("Rule 114 TR"), "the lite caption carries no authority")
         assertTrue(notes.isEmpty())
+        // The sheet dismisses asynchronously after the hand-over, so wait for it instead of sampling once (CI flake, release variant).
+        composeRule.waitUntil(5_000) { !showing(GuideShareImageStrings.shareImage) }
         assertTrue(!showing(GuideShareImageStrings.shareImage), "the sheet closes once the image is handed over")
     }
 
