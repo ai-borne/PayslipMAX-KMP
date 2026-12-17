@@ -1,0 +1,16 @@
+Dear App Review Team,
+
+This is v1.6.4, an update on top of v1.6.3. There is no change to the In-App Purchase product.
+
+WHAT CHANGED:
+
+1. New: a rule card can be shared as an image (open the Rules tab, open any card, tap Share, then Share image).
+2. New permission prompt: "Add to Photos" only (NSPhotoLibraryAddUsageDescription). It appears only if you choose Save Image in the system share sheet. The app cannot read your photo library.
+3. Support reports (Settings > Report an Issue) now include the anonymous RevenueCat user ID, so we can check a subscription. The report is sent only if the user sends the email.
+4. Fixed a blank band above the keyboard on the Part II forms and search.
+
+HOW TO TEST: no login is needed.
+
+All parsing and calculations run locally on the device and no payslip data is transmitted anywhere.
+
+Thank you for your time and review!

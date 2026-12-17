@@ -857,3 +857,4 @@ full card and the claim note, a locked card shares a lite card (title, answer, t
 and the walk notes: `25_card_image_share_plan.md`. `LaunchFlags.GUIDE_IMAGE_SHARE_ENABLED` is **on** from Phase 6 (the kill switch; off is
 the E8 Share exactly). No telemetry, no bundle change. iOS: no iPhone walk before release (D11); optional checks are row 16 of the iOS
 walkthrough checklist above.
+Released in 1.6.4 to Play internal (versionCode 28) and TestFlight (build 12) on 2026-12-14; not yet in production.

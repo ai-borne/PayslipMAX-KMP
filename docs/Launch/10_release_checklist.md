@@ -28,3 +28,11 @@ Run these whenever the Friend Offer code, length, cap or end date changes, and b
 3. **Caps and end dates are live.** Both codes allow 2,000 redemptions and end 8 May 2027 (Apple expiry 8 May 2027; Play promotion v2 11 Nov 2026 to 8 May 2027). At about 70% of a cap, extend it (Apple: a new batch under the same code, no release) or plan a release with a new code (Play).
 4. **Renewal wording per store.** Android copy and notes say the free period renews at ₹999/yr unless cancelled; iPhone copy and notes never say it renews (the Apple offer does not auto-renew). `FriendOfferReleaseNotesTest` checks the release notes of the current version.
 5. **Package IDs.** The Play link `id=` equals `applicationId`; the Apple app id in the links belongs to bundle `in.aiborne.payslipmax` (App Store Connect).
+
+## Release machine (added 2026-12-14, from the 1.6.4 release; doc 06, versionCode 28)
+
+1. **Keep the Mac awake and unlocked.** A locked screen left `git pull` and `gh` hanging on the Keychain. Run the Play upload and the iOS lane under `caffeinate -is`. A Play upload that stops moving, or gets "Service Unavailable", is discarded by Play: check `fastlane track_status`, then rerun.
+2. **The iOS release link needs more than the 4 GB heap in `gradle.properties`.** `./gradlew --stop`, then `./gradlew :composeApp:linkReleaseFrameworkIosArm64 "-Dorg.gradle.jvmargs=-Xmx8g -XX:MaxMetaspaceSize=1024m -XX:+UseParallelGC"`, then run the lane.
+3. **`exportArchive No signing certificate "iOS Distribution" found`:** in Xcode > Settings > Accounts > the team > Manage Certificates, add an Apple Distribution certificate (signing in again alone did not fix it). It may not show in the login Keychain.
+4. **A failed iOS lane leaves `CURRENT_PROJECT_VERSION` raised** in the pbxproj: restore it before rerunning. A lane that exits 1 after `UPLOAD SUCCEEDED` (altool `CDUploaderStateInfoResumeFilePath`) has uploaded: check `testflight_builds`, do not rerun.
+5. **Before production for 1.6.4:** the website privacy policy says that a support report sent from the app includes device details and an ID that lets us look up the subscription (PR #36).

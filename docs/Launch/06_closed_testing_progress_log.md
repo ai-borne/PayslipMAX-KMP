@@ -751,6 +751,16 @@ Supersedes the "production is NOT touched" line in the vc26 entry above, which w
 - **Golden backup:** none added; the backup format is unchanged (1.6.1 and 1.6.2 shipped the same way).
 - **Not done:** `scripts/run_guide_minified_smoke.sh`; iPhone walk of the keyboard fix (owner); production on either store.
 
+### versionCode 28 (1.6.4, iOS build 12) — on Internal testing and TestFlight (2026-12-14) — Purchase ID in support report, card image share
+
+`versionName` 1.6.3 -> 1.6.4, versionCode 27 -> 28, iOS build 11 -> 12. Built from `main` at `8a08fd56` plus the version bump `b3383008`. Carries PR #36 (the support report has a RevenueCat `Purchase ID:`), PR #35 (share a rule card as an image; iOS "Add to Photos" prompt) and `a8a9917f` (iOS blank band above the keyboard). Internal testing and TestFlight only; production is NOT touched (both stores serve 1.6.3).
+
+- **Gate:** PR #36 CI green. The post-merge run on `main` failed once on `GuideImageShareUiTest` ("the sheet closes once the image is handed over") and passed on re-run: an intermittent test, not yet fixed.
+- **Android:** `bundleRelease` took 1h35m; `upload_to_track track:internal` hung once, then got a Google "Service Unavailable", then passed. `track_status`: production [27], alpha [15], internal [28].
+- **iOS:** `linkReleaseFrameworkIosArm64` ran out of the 4 GB heap; prebuilt with `-Xmx8g` on the command line. The export then failed with `No signing certificate "iOS Distribution" found` until the owner created an Apple Distribution certificate in Xcode. The lane exited 1 with the known altool `CDUploaderStateInfoResumeFilePath` error after "UPLOAD SUCCEEDED"; not rerun. The ipa's Info.plist reads 1.6.4 (12); dSYMs uploaded to Crashlytics. `testflight_builds` shows 12 (1.6.4) VALID. Tags `v1.6.4`, `android-1.6.4-vc28`, `ios-1.6.4-b12`.
+- **Golden backup:** none added; the backup format is unchanged.
+- **Not done:** `scripts/run_guide_minified_smoke.sh`; iPhone walk of TestFlight 12; a Pixel walk of the Play internal vc28; the website privacy-policy sentence about support reports (before production).
+
 ## Next steps
 
 1. ~~**BillDesk KYC (owner only):** submit `https://play.google.com/store/apps/details?id=in.aiborne.payslipmax` with PAN,
