@@ -4,32 +4,6 @@ import composeApp
 import UniformTypeIdentifiers
 import QuickLook
 
-class PDFPreviewItem: NSObject, QLPreviewItem {
-    var previewItemURL: URL?
-    var previewItemTitle: String?
-    
-    init(url: URL, title: String) {
-        self.previewItemURL = url
-        self.previewItemTitle = title
-    }
-}
-
-class PDFPreviewDataSource: NSObject, QLPreviewControllerDataSource {
-    let item: QLPreviewItem
-    
-    init(item: QLPreviewItem) {
-        self.item = item
-    }
-    
-    func numberOfPreviewItems(in controller: QLPreviewController) -> Int {
-        return 1
-    }
-    
-    func previewController(_ controller: QLPreviewController, previewItemAt index: Int) -> QLPreviewItem {
-        return item
-    }
-}
-
 struct ComposeView: UIViewControllerRepresentable {
     func makeCoordinator() -> NavCoordinator {
         NavCoordinator()
@@ -56,26 +30,7 @@ struct ComposeView: UIViewControllerRepresentable {
                 }
             },
             onOpenPdf: { bytes, name in
-                DispatchQueue.main.async {
-                    let tempURL = FileManager.default.temporaryDirectory.appendingPathComponent(name)
-                    var data = Data(count: Int(bytes.size))
-                    for i in 0..<Int(bytes.size) {
-                        data[i] = UInt8(bitPattern: bytes.get(index: Int32(i)))
-                    }
-                    do {
-                        try data.write(to: tempURL)
-                        let previewVC = QLPreviewController()
-                        let previewItem = PDFPreviewItem(url: tempURL, title: name)
-                        let dataSource = PDFPreviewDataSource(item: previewItem)
-
-                        objc_setAssociatedObject(previewVC, &AssociatedKeys.dataSource, dataSource, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
-                        previewVC.dataSource = dataSource
-                        previewVC.modalPresentationStyle = .overFullScreen
-                        topViewController()?.present(previewVC, animated: true)
-                    } catch {
-                        print("Error opening PDF")
-                    }
-                }
+                DispatchQueue.main.async { PdfPreviewPresenter.present(bytes: bytes, name: name) }
             },
             onPickBackup: { onResult in
                 DispatchQueue.main.async {

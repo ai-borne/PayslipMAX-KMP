@@ -7,14 +7,17 @@ import androidx.compose.ui.Modifier
 import com.payslipmax.pdfparser.database.LedgerRecordEntity
 import com.payslipmax.pdfparser.domain.*
 import com.payslipmax.pdfparser.ui.*
+import com.payslipmax.pdfparser.ui.theme.HistoryShareStrings
+import com.payslipmax.pdfparser.utils.shareText
 
 @Composable
 fun HistoryScreen(
     viewModel: PayslipViewModel,
     onOpenPdf: (pdfBytes: ByteArray, filename: String) -> Unit,
     onNavigateToInsights: () -> Unit,
-    onSharePayslip: (ParsedPayslip) -> Unit = {},
     onOpenPayslipDetail: (ParsedPayslip) -> Unit = {},
+    // The platform share sheet. Tests replace it; there is deliberately no no-op default, which is how Share Summary went unconnected.
+    onShareText: (text: String, title: String) -> Unit = ::shareText,
     modifier: Modifier = Modifier,
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -35,7 +38,7 @@ fun HistoryScreen(
         },
         onLongPress = { activeActionPayslip = it },
         onSwipeDelete = { pendingDeletePayslip = it },
-        onSharePayslip = onSharePayslip,
+        onSharePayslip = { onShareText(HistoryShareSummary.text(it), HistoryShareStrings.chooserTitle) },
         onDismissAction = { activeActionPayslip = null },
         onDeleteRequest = {
             pendingDeletePayslip = activeActionPayslip
