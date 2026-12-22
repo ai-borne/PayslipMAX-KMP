@@ -1,0 +1,7 @@
+What's new in 1.6.5:
+
+• Fixed the Share sheet closing on its own when sharing a rule card.
+• History > Share Summary now works.
+• History > View Original no longer closes when the History sheet closes.
+
+Your payslips are never uploaded.

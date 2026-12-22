@@ -1,0 +1,1 @@
+New in 1.6.5: History > Share Summary now works, and on iPhone the Share sheet and View Original no longer close by themselves. Your payslips stay on your device.
