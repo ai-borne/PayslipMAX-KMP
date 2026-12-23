@@ -5,17 +5,17 @@ checks, track state). Update it at every release bump; don't batch. Releases lan
 are promoted to Closed testing (`alpha`) once verified, then to production; each release's heading states
 which track it is on. The 14-day closed-testing gate was completed on 2026-09-24.
 
-## Current status (2026-11-01)
+## Current status (2026-12-23)
 
 | Track | versionCode | Free-launch flag | State |
 |---|---|---|---|
-| `production` | 22 (1.5.0) | **off (paywall on)** | **Live**, 100% rollout, promoted 2026-10-30 (replaces v18) |
+| `production` | 29 (1.6.5) | off (paywall on) | 100% rollout, promoted 2026-12-23; Google's review state not checked |
 | `alpha` (closed testing) | 15 (1.0.0) | on | Passed the 14-day gate; production access granted 2026-09-24 |
-| `internal` | 22 (1.5.0) | **off** | Same build as production |
+| `internal` | 29 (1.6.5) | off | Same build as production |
 
-**iOS 1.5.0 is also live in production (owner, 2026-11-01), so both platforms ship 1.5.0 with the paywall on.** Confirmed with `fastlane android track_status` (2026-10-30). History: v16 and v17 were earlier paywall builds (flag off) that never
+**iOS:** 1.6.4 (build 12) is on the App Store; 1.6.5 (build 13) is waiting for App Review (submitted 2026-12-23), releases automatically on approval. Read back with `fastlane android track_status` and `fastlane ios review_status`. History: v16 and v17 were earlier paywall builds (flag off) that never
 left internal testing; v18 to v21 shipped with `FREE_LAUNCH_MODE_ANDROID = true` while BillDesk merchant KYC was pending. KYC cleared
-on 2026-10-29, and v22 (1.5.0) is the first production build with the paywall on (see "versionCode 22" below). The fastlane service
+on 2026-10-29, and v22 (1.5.0) was the first production build with the paywall on (see "versionCode 22" below). The fastlane service
 account holds "Release to production" (confirmed in Play Console, 2026-10-03).
 
 **BillDesk KYC cleared (2026-10-29/30).** BillDesk approved application `2608287529` (2026-10-29); Play Console shows
@@ -760,6 +760,19 @@ Supersedes the "production is NOT touched" line in the vc26 entry above, which w
 - **iOS:** `linkReleaseFrameworkIosArm64` ran out of the 4 GB heap; prebuilt with `-Xmx8g` on the command line. The export then failed with `No signing certificate "iOS Distribution" found` until the owner created an Apple Distribution certificate in Xcode. The lane exited 1 with the known altool `CDUploaderStateInfoResumeFilePath` error after "UPLOAD SUCCEEDED"; not rerun. The ipa's Info.plist reads 1.6.4 (12); dSYMs uploaded to Crashlytics. `testflight_builds` shows 12 (1.6.4) VALID. Tags `v1.6.4`, `android-1.6.4-vc28`, `ios-1.6.4-b12`.
 - **Golden backup:** none added; the backup format is unchanged.
 - **Not done:** `scripts/run_guide_minified_smoke.sh`; iPhone walk of TestFlight 12; a Pixel walk of the Play internal vc28; the website privacy-policy sentence about support reports (before production).
+
+### versionCode 28 (1.6.4) — PRODUCTION on both stores (promoted 2026-12-15, verified live 2026-12-17)
+
+Supersedes the "production is NOT touched" line above. vc28 promoted to Play production at 100%; iOS 1.6.4 (12) submitted to App Review and released automatically on approval (`READY_FOR_SALE`, Play production [28], read 2026-12-17). Merged to `main` by PR #37 (`3757248c`).
+
+### versionCode 29 (1.6.5, iOS build 13) — Internal testing and TestFlight, then PRODUCTION (2026-12-23) — share fixes
+
+`versionName` 1.6.4 -> 1.6.5, versionCode 28 -> 29, iOS build 12 -> 13. Carries PR #39 (iOS share sheet closed by itself when sharing a rule card), PR #40 (History > Share Summary did nothing on both platforms; iOS View Original closed with the History sheet) and PR #38 (test-only, the intermittent share test). Commits `6cec460a`, `896b5cc5`, `7c8f3d26`; tags `v1.6.5`, `android-1.6.5-vc29`, `ios-1.6.5-b13` (all on `7c8f3d26`). Backup format unchanged.
+
+- **Owner test:** TestFlight 13 and Play internal vc29 tested by the owner; go for production on 2026-12-23. The same builds were released, nothing rebuilt.
+- **Android:** `validate_production_release version_code:29` passed; `promote_release` internal -> production at 100% with `whats_new_en-IN.txt`. `track_status`: production [29], alpha [15], internal [29].
+- **iOS:** `create_app_store_version` -> `apply_version_listing_text` (description, promotional text) -> `prepare_submission build:13` (What's New, `review_notes.txt`) -> `submission_readiness` (nothing missing) -> `submit_for_review`. `WAITING_FOR_REVIEW`, release type `AFTER_APPROVAL`, no phased release (as 1.6.4).
+- **Not done:** App Review's decision; Google review state not checked; no golden backup exported from the release builds (checklist item 1); `scripts/run_guide_minified_smoke.sh`; Friend Offer console values not re-read (checklist items 1-3).
 
 ## Next steps
 
