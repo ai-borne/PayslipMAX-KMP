@@ -1,0 +1,15 @@
+Dear App Review Team,
+
+This is v1.6.5, a bug-fix update on top of v1.6.4. There is no change to the In-App Purchase product and no new permission.
+
+WHAT CHANGED:
+
+1. Fixed: the system share sheet could close by itself when sharing a rule card (Rules tab, open any card, tap Share).
+2. Fixed: History > Share Summary did nothing. Long-press a month, then tap Share Summary. It shares a short text (month, gross pay, deductions, net pay) through the system share sheet, only when the user taps it. No name, account or PAN is included.
+3. Fixed: History > View Original could close together with the History sheet it was opened from.
+
+HOW TO TEST: no login is needed. The History items need at least one payslip imported into the app.
+
+All parsing and calculations run locally on the device and no payslip data is transmitted to any server.
+
+Thank you for your time and review!

@@ -1,0 +1,8 @@
+What's new in 1.6.5:
+
+• Fixed the Share sheet closing on its own when sharing a rule card.
+• History > Share Summary now works.
+• History > View Original no longer closes when the History sheet closes.
+• Invite a friend (Settings): share PayslipMax and they get 3 months of Premium free with an App Store offer code. The free period ends on its own; nothing is charged.
+
+Your payslips are never uploaded.
