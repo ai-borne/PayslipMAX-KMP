@@ -44,7 +44,7 @@ class PrePushTest(unittest.TestCase):
 
     def test_the_secret_scan_reads_the_pushed_refs_before_anything_can_swallow_them(self):
         scan = self.push.index("while read -r local_ref")
-        for later in ('"$GATES"', "xcodebuild test", "adb devices", "    scripts/run_guide_minified_smoke.sh"):
+        for later in ('"$GATES"', "xcodebuild test", "smoke_device.sh\")", "scripts/run_guide_minified_smoke.sh\n        if"):
             self.assertLess(scan, self.push.index(later), later)
 
     def test_ios_timing_tests_run_after_the_heavy_builds_and_never_beside_them(self):

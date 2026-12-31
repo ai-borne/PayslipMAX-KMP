@@ -2,8 +2,8 @@
 
 # Exhaustive safety net, run once per push (not per commit): full Android+common matrix (both
 # build variants, full corpus regression, lint, ktlint, checkFileSizes), the Claim Guide data tools
-# and R8 gate (release APK + scripts/check_r8_guide.py, and the minifiedTest device smoke
-# when an Android device is attached), the full iOS unit test
+# and R8 gate (release APK + scripts/check_r8_guide.py, and the minifiedTest smoke
+# when an Android emulator is running), the full iOS unit test
 # suite (incl. ParserUtilsIosPerfTest's Native timing assertions), the native Swift XCTest suite
 # (iosApp/PayslipMaxTests — nav bridge, byte marshaling, auth retry, Gemma engine cache; see
 # docs/Plan/07_iOS_Native_Test_Coverage_Gap.md), a Room schema immutability check, and a gitleaks
@@ -112,18 +112,25 @@ if [ $? -ne 0 ]; then
 fi
 stage_done
 
-# R8 Check 2 needs a device (owner decision 2026-10-07: no CI emulator). Runs only when one is attached.
-stage "7/7 🧩 Minified smoke on an attached Android device..."
-if [ "$(adb devices 2>/dev/null | grep -c 'device$')" -gt 0 ]; then
-    scripts/run_guide_minified_smoke.sh
-    if [ $? -ne 0 ]; then
-        echo "❌ Push rejected: the minified Guide smoke failed on the attached device (see output above)."
-        exit 1
-    fi
-    stage_done
-else
-    echo "   ⚠️  No Android device attached: minified Guide smoke skipped (run scripts/run_guide_minified_smoke.sh at phase exit)."
-fi
+# R8 Check 2 needs a device (owner decision 2026-10-07: no CI emulator). Runs only on an emulator: see smoke_device.sh.
+stage "7/7 🧩 Minified smoke on an Android emulator..."
+device=$("$(git rev-parse --show-toplevel)/scripts/smoke_device.sh")
+case "$device" in
+    emulator-*)
+        ANDROID_SERIAL="$device" scripts/run_guide_minified_smoke.sh
+        if [ $? -ne 0 ]; then
+            echo "❌ Push rejected: the minified Guide smoke failed on $device (see output above)."
+            exit 1
+        fi
+        stage_done
+        ;;
+    phone-only)
+        echo "   ⚠️  Only a phone is attached: minified Guide smoke NOT run (it never installs over your app). Start an emulator and run scripts/run_guide_minified_smoke.sh at phase exit."
+        ;;
+    *)
+        echo "   ⚠️  No emulator running: minified Guide smoke skipped (run scripts/run_guide_minified_smoke.sh on one at phase exit)."
+        ;;
+esac
 
 echo ""
 echo "✅ All pre-push checks passed in $(($(date +%s) - start_time))s."
