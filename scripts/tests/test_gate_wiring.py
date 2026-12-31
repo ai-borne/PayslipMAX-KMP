@@ -1,4 +1,4 @@
-"""CI and the git hooks share scripts/gates.sh (plan 17 P1c). These fail if the pre-push order or a gate is broken."""
+"""CI and the git hooks share scripts/gates.sh (plan 17 P1c). These fail if the pre-push order, a gate or the CI cache rule is broken."""
 
 import os
 import unittest
@@ -24,6 +24,14 @@ class PrePushTest(unittest.TestCase):
         order = [self.push.index(f'"$GATES" {gate}') for gate in ("check -q", "assemble-release", "ios-test-all")]
         self.assertEqual(order, sorted(order))
         self.assertNotIn(" &\n", self.push)
+
+
+class CiCacheTest(unittest.TestCase):
+    def test_only_main_may_write_a_build_cache(self):
+        action = read(".github", "actions", "setup-kmp", "action.yml")
+        self.assertIn("cache-read-only: ${{ github.ref != 'refs/heads/main' }}", action)
+        self.assertRegex(action, r"github\.ref == 'refs/heads/main'\n      uses: actions/cache@[0-9a-f]{40} ")
+        self.assertRegex(action, r"github\.ref != 'refs/heads/main'\n      uses: actions/cache/restore@[0-9a-f]{40} ")
 
 
 if __name__ == "__main__":

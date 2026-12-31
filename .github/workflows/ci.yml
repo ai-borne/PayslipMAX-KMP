@@ -116,17 +116,8 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Setup JDK 17
-        uses: actions/setup-java@v4
-        with:
-          distribution: 'temurin'
-          java-version: '17'
-
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v3
-
-      - name: Make Gradle Wrapper Executable
-        run: chmod +x ./gradlew
+      - name: Set up JDK and Gradle
+        uses: ./.github/actions/setup-kmp
 
       - name: Test the Tech Debt Audit Script
         run: scripts/gates.sh tool-tests
@@ -175,17 +166,8 @@ jobs:
       - name: Checkout Code
         uses: actions/checkout@v4
 
-      - name: Setup JDK 17
-        uses: actions/setup-java@v4
-        with:
-          distribution: 'temurin'
-          java-version: '17'
-
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v3
-
-      - name: Make Gradle Wrapper Executable
-        run: chmod +x ./gradlew
+      - name: Set up JDK and Gradle
+        uses: ./.github/actions/setup-kmp
 
       - name: Run the shared and composeApp unit tests with PART2_ENABLED on
         # In a throwaway copy of the tree (scripts/run_flag_on_tests.py): the flag and its committed expectation are switched on there only.
@@ -199,17 +181,10 @@ jobs:
       - name: Checkout Code
         uses: actions/checkout@v4
 
-      - name: Setup JDK 17
-        uses: actions/setup-java@v4
+      - name: Set up JDK and Gradle
+        uses: ./.github/actions/setup-kmp
         with:
-          distribution: 'temurin'
-          java-version: '17'
-
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v3
-
-      - name: Make Gradle Wrapper Executable
-        run: chmod +x ./gradlew
+          konan: 'true'
 
       - name: Verify iOS Framework Links (Fail-Fast, mirrors Xcode build phase)
         run: scripts/gates.sh ios-link -q
