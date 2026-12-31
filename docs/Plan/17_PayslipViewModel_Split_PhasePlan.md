@@ -171,7 +171,7 @@ All green. The first run reused cached test results, so all six test suites were
 - The stand-in was not safely made up: it can be an officer's real masked PAN. The parser now leaves an unread PAN blank, and a PAN printed on a PDF read just now is always real.
 - **Old rows.** Payslips and backups saved up to 1.6.5 hold the stand-in, and there it cannot be told apart from an unread PAN. `EncryptedPayslipEntity.toDomain`, which every
   stored or restored payslip passes through, opens it as blank. So it is never shown, never proves ownership, and never travels in a new backup. A restore writes the cleaned row.
-- **Re-parse** ("Update All Payslips") also cleans the stored rows, but it cannot help the one officer whose PAN it is: their printed PAN is stored as read and still opens as
+- **Re-parse** ("Re-parse All Payslips") also cleans the stored rows, but it cannot help the one officer whose PAN it is: their printed PAN is stored as read and still opens as
   "not read". For that officer, typing the full PAN in Settings is the way to see it and to use "Forgot PIN". It must be typed before the PIN is forgotten.
 - `LEGACY_UNREAD_PAN` is the one place that still holds the value, because the app must recognise it. Remove it only when no phone or backup from 1.6.5 or earlier is left.
 - **What the stand-in was hiding:** only 30 of the 139 corpus payslips have a readable PAN, and those are Nov 2023 to Apr 2026. "Forgot PIN" with an older month says the PAN could
