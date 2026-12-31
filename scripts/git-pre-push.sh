@@ -13,10 +13,9 @@
 # git invokes this with no args; it supplies "<local ref> <local sha1> <remote ref> <remote sha1>"
 # lines on stdin, one per ref being pushed.
 
-# Pin Gradle to a full JDK 21 (with jmods). The IDE's bundled JBR lacks them and breaks JdkImageTransform.
-if JAVA_HOME_21=$(/usr/libexec/java_home -v 21 2>/dev/null); then
-    export JAVA_HOME="$JAVA_HOME_21"
-fi
+# What each gate runs is in scripts/gates.sh, shared with CI and pre-commit.
+GATES="$(git rev-parse --show-toplevel)/scripts/gates.sh"
+. "$(git rev-parse --show-toplevel)/scripts/gate_env.sh"
 
 zero="0000000000000000000000000000000000000000"
 start_time=$(date +%s)
@@ -36,7 +35,7 @@ echo "   ✅ done in $(($(date +%s) - stage_start))s"
 echo ""
 echo "2/7 📚 Claim Guide data tools (compile rules, stable IDs, stale-bundle guard)..."
 stage_start=$(date +%s)
-python3 docs/Plan/rule_cards/tools/refresh.py --check --allow-no-sources 2>&1
+"$GATES" guide 2>&1
 if [ $? -ne 0 ]; then
     echo "❌ Push rejected: rule-card data checks failed (run docs/Plan/rule_cards/tools/refresh.py and commit the result)."
     exit 1
@@ -46,7 +45,7 @@ echo "   ✅ done in $(($(date +%s) - stage_start))s"
 echo ""
 echo "3/7 🧩 Release build + Claim Guide R8 gate + release manifest (assembleRelease, check_r8_guide.py, check_merged_manifest.py)..."
 stage_start=$(date +%s)
-./gradlew :composeApp:assembleRelease -PallowPlaceholderGemmaModel=true -q 2>&1 && python3 scripts/check_r8_guide.py && python3 scripts/check_merged_manifest.py
+"$GATES" assemble-release -q 2>&1 && "$GATES" check-release
 if [ $? -ne 0 ]; then
     echo "❌ Push rejected: release build failed, R8 removed a Guide model or changed the bundle, or the release manifest differs from scripts/merged_manifest_baseline.json."
     exit 1
@@ -66,7 +65,7 @@ echo "   ✅ done in $(($(date +%s) - stage_start))s"
 echo ""
 echo "4/7 🍎 Full iOS unit test suite (./gradlew iosX64Test iosSimulatorArm64Test)..."
 stage_start=$(date +%s)
-./gradlew iosX64Test iosSimulatorArm64Test -q 2>&1
+"$GATES" ios-test-all -q 2>&1
 if [ $? -ne 0 ]; then
     echo "❌ Push rejected: iOS unit tests failed (incl. ParserUtilsIosPerfTest timing assertions)."
     exit 1
@@ -91,7 +90,7 @@ echo "   ✅ done in $(($(date +%s) - stage_start))s"
 echo ""
 echo "6/7 🔐 Checking Room schema immutability..."
 stage_start=$(date +%s)
-python3 scripts/check_schema_immutability.py
+"$GATES" schema
 if [ $? -ne 0 ]; then
     echo "❌ Push rejected: a shipped Room schema JSON was modified or deleted."
     exit 1

@@ -1,9 +1,8 @@
 #!/bin/sh
 
-# Pin Gradle to a full JDK 21 (with jmods). The IDE's bundled JBR lacks them and breaks JdkImageTransform.
-if JAVA_HOME_21=$(/usr/libexec/java_home -v 21 2>/dev/null); then
-    export JAVA_HOME="$JAVA_HOME_21"
-fi
+# What each shared gate runs is in scripts/gates.sh, shared with CI and pre-push.
+GATES="$(git rev-parse --show-toplevel)/scripts/gates.sh"
+. "$(git rev-parse --show-toplevel)/scripts/gate_env.sh"
 
 # Get list of staged Kotlin files
 staged_files=$(git diff --cached --name-only --diff-filter=d | grep '\.kt$')
@@ -38,7 +37,7 @@ fi
 
 if [ -n "$staged_schema_files" ]; then
     echo "🔐 Checking Room schema immutability..."
-    python3 scripts/check_schema_immutability.py
+    "$GATES" schema
     if [ $? -ne 0 ]; then
         echo "❌ Commit rejected: a shipped Room schema JSON was modified or deleted."
         exit 1
@@ -46,7 +45,7 @@ if [ -n "$staged_schema_files" ]; then
 fi
 
 echo "🧹 Running ktlint across all modules (mirrors CI)..."
-./gradlew ktlintCheck -q 2>&1
+"$GATES" ktlint -q 2>&1
 if [ $? -ne 0 ]; then
     echo "❌ Commit rejected: ktlint violations found. Run ./gradlew ktlintFormat to auto-fix."
     exit 1
@@ -57,7 +56,7 @@ fi
 # iOS suite) is pre-push's job, not pre-commit's.
 if echo "$staged_files" | grep -qE 'shared/src/'; then
     echo "🧪 Running shared module unit tests (debug variant)..."
-    ./gradlew :shared:testDebugUnitTest -q 2>&1
+    "$GATES" unit-shared-debug -q 2>&1
     if [ $? -ne 0 ]; then
         echo "❌ Commit rejected: shared module unit tests failed."
         exit 1
@@ -66,7 +65,7 @@ fi
 
 if echo "$staged_files" | grep -qE 'composeApp/src/'; then
     echo "🧪 Running composeApp module unit tests (debug variant)..."
-    ./gradlew :composeApp:testDebugUnitTest -q 2>&1
+    "$GATES" unit-compose-debug -q 2>&1
     if [ $? -ne 0 ]; then
         echo "❌ Commit rejected: composeApp module unit tests failed."
         exit 1
@@ -80,7 +79,7 @@ kmp_files=$(echo "$staged_files" | grep -E '(shared|composeApp)/src/(commonMain|
 
 if [ -n "$kmp_files" ]; then
     echo "🍎 Verifying iOS framework links cleanly (mirrors Xcode's build phase)..."
-    ./gradlew :composeApp:linkDebugFrameworkIosSimulatorArm64 -q 2>&1
+    "$GATES" ios-link -q 2>&1
     if [ $? -ne 0 ]; then
         echo "❌ Commit rejected due to iOS framework link/compilation errors."
         exit 1
