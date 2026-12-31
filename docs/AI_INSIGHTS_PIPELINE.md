@@ -426,7 +426,7 @@ shared/src/androidUnitTest/resources/corpus_ios_tokens/
 139 fixtures (listed in `corpus/index.json`) covering Mar 2015 – Apr 2026, including the Nov/Dec transition and Mar 2025 boundary, plus the matching 139 committed iOS token dumps above. De-identified by `CorpusScrubber`:
 - Name → `Officer Officer Officer`
 - Account → `16/000/000000X`
-- PAN → `XX*****00X`
+- PAN → `XX*****00X` (the "expected" file says blank for the 109 months whose page has no readable PAN; the parser never fills one in)
 - Email → scrubbed
 - Numbers untouched
 
@@ -788,6 +788,9 @@ Selected fixes with enough context to explain *why* the current design looks the
   - **Parser impact**: none. Stage 7.6 is unchanged; the corpus gate is unchanged (139 fixtures, 137 passing + 2 documented quarantines).
   - **Verification**: unit and Robolectric suites per phase; the release APK walked on a Pixel 9 (R8 keeps both `$$serializer` classes);
     the owner's iPhone walk on a PDFKit-parsed December statement.
+- **An unread PAN is stored blank (Dec 2026, `docs/Plan/17`, P1b).** `ParserUtils.extractPanNumber` used to fill in a fixed masked PAN when it read none; that can be an officer's
+  real one, so it was shown to others and blocked its owner's "Forgot PIN". It now returns blank. Rows and backups from 1.6.5 or earlier open as "not read" in
+  `EncryptedPayslipEntity.toDomain` (`LEGACY_UNREAD_PAN`). Corpus: `officer.pan` is blank in the 109 "expected" files whose page has no readable PAN; no other field changed.
 
 ---
 
