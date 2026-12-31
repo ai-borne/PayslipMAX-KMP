@@ -254,7 +254,7 @@ in the debug and the release variant alike.
 | Pre-commit, small change | 262 s | **163 s** |
 | Pre-push, small change | 587 s | **396 s (over target)** |
 | Pre-push, clean | about 815 s (sum of the stages above) | **605 s (over target)** |
-| Pre-push, no code change (docs only) | 1215 s seen in P1b, not profiled | **189 to 193 s** |
+| Pre-push, documents only | 1215 s seen in P1b, not profiled | **a few seconds** (shortcut below; 189 to 193 s without it) |
 | CI, longest job, warm cache | 1642 s | **226 s** |
 | CI, cold cache (this pull request) | 1649 s median, start to finish | 721 s on the first run; later runs about 1140 s with macOS runner queues |
 
@@ -271,8 +271,9 @@ in the debug and the release variant alike.
 
 - `lint` + `unit-debug` + `unit-release` list the same 597 Gradle tasks as `check` (dry run): none missing, none extra.
 - CI counts are unchanged: 3752 debug + 3726 release = 7478 JVM tests (1 skipped, as before) and 2869 iOS tests. Swift 41, web 11.
-- Script tests went 119 → 124. New, all in `test_gate_wiring.py`: the secret scan reads the refs first; iOS timing tests run after the heavy
-  builds; only `main` writes a cache; `lint` leaves out exactly what the unit gates run; CI runs every gate. Two wiring tests in
+- Script tests went 119 → 136. New: `test_gate_wiring.py` (the refs are read and scanned first; a documents-only push still scans and runs the
+  quick checks; iOS timing tests run after the heavy builds; only `main` writes a cache; `lint` leaves out exactly what the unit gates run; CI
+  runs every gate) and `test_prepush_choices.py` (the emulator-only and documents-only rules, against a fake `adb` and a throwaway repo). Two wiring tests in
   `test_check_merged_manifest.py` keep their names and now follow the call through `gates.sh`.
 - Each break below was made on a throwaway local branch and rejected:
 
@@ -292,12 +293,18 @@ in the debug and the release variant alike.
 
 The device smoke was not broken on purpose: no phone was attached and its script did not change.
 
-### Left open (owner's call)
+### Owner decisions for P1c (2026-12-31)
 
-- Install the new hooks after merge (`scripts/install-hooks.sh`). The installed pre-commit has an unexplained local `--no-parallel` edit.
-- With the real app on a phone, the device smoke cannot install. Proposed: run it on an emulator.
-- Caches take about 4 GB of GitHub's 10 GB per repository (estimate).
-- A release build rewrites the Crashlytics mapping ID every time, so R8 and release tests redo work even with no change.
+- The two targets still missed are accepted; no check is weakened. Look at CI again after a week on `main`.
+- Three green CI runs in a row, not counting runs where GitHub gave no macOS machine (no step ran).
+- **Documents-only shortcut:** a push whose every file is `CLAUDE.md` or a `.md` under `docs/` (not `docs/Plan/rule_cards/`) runs only the secret
+  scan, schema and Claim Guide checks. A new branch, a rewritten history or any other file runs everything, and CI always does.
+- **Minified smoke:** emulator only. With only a phone attached the hook says it did not run.
+- Two iOS jobs stay; revisit after a week if runners keep failing. The owner merges the pull request.
+- After merge: replace both installed hooks, keeping a backup of the pre-commit hook (it has a local `--no-parallel` edit).
+
+Also noted: caches take about 4 of GitHub's 10 GB (estimate), and a release build rewrites the Crashlytics mapping ID every time, so R8 and
+release tests redo work even with no change.
 
 ## Owner decisions (closed)
 

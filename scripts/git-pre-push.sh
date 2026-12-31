@@ -11,8 +11,9 @@
 # a full run is worth paying once, unlike pre-commit's fast/scoped checks.
 # What each gate runs is in scripts/gates.sh, shared with CI and pre-commit.
 #
-# Order: the quick checks first, so they fail fast. The secret scan must stay first: it reads the pushed refs from
-# stdin, which a later command (`adb shell`, in the device smoke) would swallow, leaving nothing to scan.
+# Order: the quick checks first, so they fail fast. The pushed refs are read from stdin before anything else runs, because
+# a later command (`adb shell`, in the device smoke) would swallow them, leaving nothing to scan.
+# A documents-only push (scripts/push_scope.sh) stops after the quick checks. CI still runs everything on the pull request.
 # The iOS tests run on their own, after everything heavy, because they assert timings.
 #
 # git invokes this with no args; it supplies "<local ref> <local sha1> <remote ref> <remote sha1>"
@@ -22,6 +23,7 @@ GATES="$(git rev-parse --show-toplevel)/scripts/gates.sh"
 . "$(git rev-parse --show-toplevel)/scripts/gate_env.sh"
 zero="0000000000000000000000000000000000000000"
 start_time=$(date +%s)
+refs=$(cat)
 
 stage() {
     echo ""
@@ -37,7 +39,7 @@ echo "🚦 Running exhaustive pre-push checks..."
 stage "1/7 🔒 Scanning pushed commit range for secrets (gitleaks)..."
 if command -v gitleaks >/dev/null 2>&1; then
     while read -r local_ref local_sha remote_ref remote_sha; do
-        if [ "$local_sha" = "$zero" ]; then
+        if [ -z "$local_sha" ] || [ "$local_sha" = "$zero" ]; then
             # Deleting a ref — nothing to scan
             continue
         fi
@@ -55,7 +57,9 @@ if command -v gitleaks >/dev/null 2>&1; then
             echo "❌ Push rejected: gitleaks found a potential secret in commit range $range."
             exit 1
         fi
-    done
+    done <<REFS
+$refs
+REFS
     stage_done
 else
     echo "   ⚠️  gitleaks not installed — skipping local secret scan (CI will still catch it). Install: brew install gitleaks"
@@ -73,6 +77,13 @@ if [ $? -ne 0 ]; then
     exit 1
 fi
 stage_done
+
+if [ "$(echo "$refs" | "$(git rev-parse --show-toplevel)/scripts/push_scope.sh")" = "docs-only" ]; then
+    echo ""
+    echo "📄 Only documents changed: check, release build, iOS tests, Swift tests and the smoke are NOT run."
+    echo "✅ Documents-only pre-push checks passed in $(($(date +%s) - start_time))s."
+    exit 0
+fi
 
 # Keep these two as separate Gradle runs: R8 running beside lint or the iOS linker runs out of memory (plan 17 P1c).
 stage "3/7 🤖 Full Android + common gate (check)..."

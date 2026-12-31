@@ -43,9 +43,17 @@ class PrePushTest(unittest.TestCase):
         self.push = read("scripts", "git-pre-push.sh")
 
     def test_the_secret_scan_reads_the_pushed_refs_before_anything_can_swallow_them(self):
+        read_refs = self.push.index("\nrefs=$(cat)\n")
+        self.assertLess(read_refs, self.push.index('"$GATES"'))
         scan = self.push.index("while read -r local_ref")
         for later in ('"$GATES"', "xcodebuild test", "smoke_device.sh\")", "scripts/run_guide_minified_smoke.sh\n        if"):
             self.assertLess(scan, self.push.index(later), later)
+
+    def test_a_documents_only_push_still_scans_for_secrets_and_runs_the_quick_checks(self):
+        early_exit = self.push.index('= "docs-only" ]; then')
+        for before in ("gitleaks detect", '"$GATES" schema', '"$GATES" guide'):
+            self.assertLess(self.push.index(before), early_exit, before)
+        self.assertLess(early_exit, self.push.index('"$GATES" check -q'))
 
     def test_ios_timing_tests_run_after_the_heavy_builds_and_never_beside_them(self):
         order = [self.push.index(f'"$GATES" {gate}') for gate in ("check -q", "assemble-release", "ios-test-all")]
