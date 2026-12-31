@@ -34,7 +34,6 @@ import com.payslipmax.pdfparser.ui.setDevOverride
 import com.payslipmax.pdfparser.ui.setLockEnabled
 import com.payslipmax.pdfparser.ui.theme.AppStrings
 import com.payslipmax.pdfparser.ui.theme.GuideStrings
-import com.payslipmax.pdfparser.ui.unlockApp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -137,8 +136,7 @@ class GuideTabInAppTest {
         settle()
         composeRule.onNodeWithText("Daily allowance on duty").assertDoesNotExist()
 
-        viewModel.unlockApp()
-        settle()
+        "1234".forEach { tap(it.toString()) } // the lock screen's own keys
         composeRule.onNodeWithText("Daily allowance on duty").assertIsDisplayed()
     }
 

@@ -84,8 +84,26 @@ class PayslipViewModelSettingsTest {
             coldViewModel.lockApp()
             assertTrue(coldViewModel.uiState.value.isAppLocked)
 
-            coldViewModel.unlockApp()
+            assertTrue(coldViewModel.verifyPin("1234"))
             assertFalse(coldViewModel.uiState.value.isAppLocked)
+        }
+
+    /** WHY: the column is in the backup format, so a choice stored by an older version must not be lost when another setting changes. */
+    @Test
+    fun aStoredLocalAiChoiceSurvivesEveryOtherSettingsChange() =
+        runTest {
+            repository.saveSettings(AppSettingsEntity(useLocalAi = true))
+
+            viewModel.setAppTheme("dark")
+            viewModel.setTelemetryEnabled(false)
+            viewModel.setPremiumEnabled(true)
+            viewModel.setLockEnabled(true, "1234")
+            viewModel.updateProfileOverrides("Test Officer", "CDA123", "PAN123")
+            runCurrent()
+
+            val stored = assertNotNull(repository.getSettings())
+            assertEquals("dark", stored.appTheme)
+            assertTrue(stored.useLocalAi)
         }
 
     private fun createMockPayslip(dateStr: String) =
