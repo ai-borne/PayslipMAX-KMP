@@ -5,6 +5,7 @@ import com.payslipmax.pdfparser.domain.*
 import com.payslipmax.pdfparser.repository.PayslipRepository
 import com.payslipmax.pdfparser.testing.FakePayslipDao
 import com.payslipmax.pdfparser.testing.FakePdfParser
+import com.payslipmax.pdfparser.ui.theme.AppStrings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -116,7 +117,7 @@ class PayslipViewModelSettingsTest {
     fun testResetPinWithPdfSuccess() =
         runTest {
             viewModel.setLockEnabled(true, "1234")
-            viewModel.updateProfileOverrides("Test Officer", "CDA123", "PAN123")
+            viewModel.updateProfileOverrides("Test Officer", "CDA123", "ABCPE1234F")
             runCurrent()
             viewModel.lockApp()
             runCurrent()
@@ -124,7 +125,7 @@ class PayslipViewModelSettingsTest {
 
             val mockPayslip =
                 createMockPayslip("04/2026").let {
-                    it.copy(officer = it.officer.copy(pan = "PAN123"))
+                    it.copy(officer = it.officer.copy(pan = "ABCPE1234F"))
                 }
             fakeParser.result = Result.success(mockPayslip)
 
@@ -132,7 +133,6 @@ class PayslipViewModelSettingsTest {
             viewModel.resetPinWithPdf(
                 pdfBytes = byteArrayOf(1, 2, 3),
                 password = "pass",
-                filename = "04 Apr 2026.pdf",
             ) { callbackResult = it }
             runCurrent()
 
@@ -149,7 +149,7 @@ class PayslipViewModelSettingsTest {
     fun testResetPinWithPdfPanMismatch() =
         runTest {
             viewModel.setLockEnabled(true, "1234")
-            viewModel.updateProfileOverrides("Test Officer", "CDA123", "PAN123")
+            viewModel.updateProfileOverrides("Test Officer", "CDA123", "ABCPE1234F")
             runCurrent()
             viewModel.lockApp()
             runCurrent()
@@ -157,7 +157,7 @@ class PayslipViewModelSettingsTest {
 
             val mockPayslip =
                 createMockPayslip("04/2026").let {
-                    it.copy(officer = it.officer.copy(pan = "DIFFERENT_PAN"))
+                    it.copy(officer = it.officer.copy(pan = "XYZPQ9876K"))
                 }
             fakeParser.result = Result.success(mockPayslip)
 
@@ -165,14 +165,13 @@ class PayslipViewModelSettingsTest {
             viewModel.resetPinWithPdf(
                 pdfBytes = byteArrayOf(1, 2, 3),
                 password = "pass",
-                filename = "04 Apr 2026.pdf",
             ) { callbackResult = it }
             runCurrent()
 
             val result = callbackResult
             assertNotNull(result)
             assertTrue(result.isFailure)
-            assertEquals("PDF does not match the active user profile", result.exceptionOrNull()?.message)
+            assertEquals(AppStrings.lockScreenResetErrorMismatch, result.exceptionOrNull()?.message)
             assertTrue(viewModel.uiState.value.isAppLocked)
         }
 
@@ -198,7 +197,7 @@ class PayslipViewModelSettingsTest {
     fun testResetPinWithPdfUsingSanitizedPan() =
         runTest {
             viewModel.setLockEnabled(true, "1234")
-            viewModel.updateProfileOverrides("  Col K. Singh  ", " cda999 ", " pan1234x ")
+            viewModel.updateProfileOverrides("  Col K. Singh  ", " cda999 ", " abcpe1234f ")
             runCurrent()
             viewModel.lockApp()
             runCurrent()
@@ -206,7 +205,7 @@ class PayslipViewModelSettingsTest {
 
             val mockPayslip =
                 createMockPayslip("04/2026").let {
-                    it.copy(officer = it.officer.copy(pan = "PAN1234X"))
+                    it.copy(officer = it.officer.copy(pan = "ABCPE1234F"))
                 }
             fakeParser.result = Result.success(mockPayslip)
 
@@ -214,7 +213,6 @@ class PayslipViewModelSettingsTest {
             viewModel.resetPinWithPdf(
                 pdfBytes = byteArrayOf(1, 2, 3),
                 password = "pass",
-                filename = "04 Apr 2026.pdf",
             ) { callbackResult = it }
             runCurrent()
 
@@ -231,7 +229,7 @@ class PayslipViewModelSettingsTest {
     fun testResetPinWithPdfUntrimmedParsedPanMatchesSanitizedPan() =
         runTest {
             viewModel.setLockEnabled(true, "1234")
-            viewModel.updateProfileOverrides("Col K. Singh", "CDA999", "PAN1234X")
+            viewModel.updateProfileOverrides("Col K. Singh", "CDA999", "ABCPE1234F")
             runCurrent()
             viewModel.lockApp()
             runCurrent()
@@ -239,7 +237,7 @@ class PayslipViewModelSettingsTest {
 
             val mockPayslip =
                 createMockPayslip("04/2026").let {
-                    it.copy(officer = it.officer.copy(pan = "  pan1234x  "))
+                    it.copy(officer = it.officer.copy(pan = "  abcpe1234f  "))
                 }
             fakeParser.result = Result.success(mockPayslip)
 
@@ -247,7 +245,6 @@ class PayslipViewModelSettingsTest {
             viewModel.resetPinWithPdf(
                 pdfBytes = byteArrayOf(1, 2, 3),
                 password = "pass",
-                filename = "04 Apr 2026.pdf",
             ) { callbackResult = it }
             runCurrent()
 

@@ -89,6 +89,8 @@ object AppStrings {
     const val lockScreenResetDialogTitle = "Reset Passcode"
     const val lockScreenResetDialogDesc = "Please select a valid statement PDF and enter its decryption password to verify ownership."
     const val lockScreenResetErrorMismatch = "PDF does not match the active user profile."
+    const val lockScreenResetErrorPdfPanUnread = "The PAN on this PDF could not be read. Please try another month's statement."
+    const val lockScreenResetErrorNoKnownPan = "The app has no PAN to check this PDF against, so the PIN cannot be reset here. You can reinstall the app, which deletes its data, and then restore a backup."
     const val lockScreenResetConfirmBtn = "Verify & Reset"
 
     // Settings Interface

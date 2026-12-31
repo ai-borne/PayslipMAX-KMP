@@ -94,7 +94,7 @@ private fun extractPanNumber(text: String): String {
         panNo = fallbackPanRegex.find(text)?.groupValues?.get(1)?.trim() ?: ""
     }
     if (panNo.isEmpty()) {
-        panNo = "AR*****90G"
+        panNo = UNREAD_PAN_PLACEHOLDER
     }
     return panNo
 }

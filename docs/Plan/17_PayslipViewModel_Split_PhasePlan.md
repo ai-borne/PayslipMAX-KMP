@@ -1,0 +1,185 @@
+# PayslipViewModel Split — Phase Plan
+
+Status: drafted 2026-12-31 on branch `refactor/payslip-viewmodel-split` (from `main` at `ebb7f029`). Phase 0 done (baseline and this plan, no
+production code changed). **D1–D8 answered by the owner 2026-12-31; P1 done, P2 is next.** Source: item 4 of `15_TechDebt_Register_Nov2026.md`.
+One phase per session, in order. No phase starts until the previous Phase Summary is accepted.
+
+## The problem in plain words
+
+`PayslipViewModel` is one class that does everything: imports, app lock, purchases, theme, AI model download, corrections, support email.
+Its main file is under the 300-line limit, but 14 more files reach into its private state. A change to one feature can break another, and
+every scroll position or download tick redraws every screen that watches it.
+
+The fix: move one feature at a time into its own small class, as Backup & Restore already did (`ui/backup/BackupRestoreViewModel`). The user
+should see no difference, except for the bugs listed below that the owner chooses to fix.
+
+**Done means:** `PayslipViewModel` holds only the payslip list, the selected month and what is derived from them; no file outside it can write its
+state; there are no `PayslipViewModel*Extensions.kt` files; every collaborator comes from Koin; register item 4 is struck off.
+
+## Facts measured in Phase 0
+
+| Fact | Value |
+|---|---|
+| Main file | `PayslipViewModel.kt`, 276 lines |
+| Files that extend it | 13 `PayslipViewModel*.kt` (846 lines) + `SubscriptionAccess.kt` (33) |
+| Constructor | 12 arguments; Koin supplies 3, the other 9 are built by default arguments outside Koin |
+| State | one `PayslipUiState` with 37 fields from about 8 features |
+| Settings writes | 7 separate "read the row, copy it, save it" sites |
+
+**Instance scope matters.** `PayslipViewModel` is a Koin `factory`. Android builds a new one whenever the activity is recreated (a dark-mode switch
+does this; rotation does not) and never clears the old one. iOS builds one and hands it to every separate screen tree.
+
+### Bugs and gaps found while reading
+
+B1–B6 were run against today's code with a throwaway test (not committed), except where a row says otherwise. B7–B9 come from reading and searching.
+
+| # | What happens today | Proof | Phase |
+|---|---|---|---|
+| B1 | **Security.** "Forgot PIN" saves the chosen PDF *before* checking whose it is. A stranger's payslip is refused, but has already replaced the stored payslip for that month | wrong PAN: still locked, stored basic pay changed to the stranger's | P1 (D1) |
+| B2 | **Security.** If no PAN is typed in Settings, *any* readable payslip PDF removes the PIN. By reading: so does a PDF whose PAN could not be read | blank profile PAN + other officer's PDF: unlocked | P1 (D1) |
+| B3 | Every saved correction starts one more reader that decrypts all payslips, and none stops | readers: 1, then 4 after three saves | P7 |
+| B4 | The selected month is a stored *copy*, so it goes stale. After a re-parse, Dashboard, Tax Planner and Retirement keep the old figures; after a Replace, they can show a month that no longer exists | list 200, selected 100; list `01/2023`, selected `08/2024` | P7 |
+| B5 | Failed imports are never reported to Crashlytics from the real import dialog. Only the older `importPayslip` reports, and only a developer sandbox button calls it | real path 0 reports, old path 1 | P13 (D2) |
+| B6 | Two settings saved at the same moment can lose one of them | theme lost, telemetry kept. Shown under a test scheduler only; **not** reproduced in the running app | P5 |
+| B7 | `uiState.error` is written in 4 places and shown nowhere: if "Delete all data" fails, the user is told nothing. A failed re-parse is shown, but with the raw error text | no reader in production code; `ReparseAllCard` prints `e.message` | P10 (D3) |
+| B8 | The app asks for the PIN only when a new view model is built (app start). `lockApp()` has no production caller, so returning from the background does not lock | no caller in Kotlin or Swift | none (D4) |
+| B9 | The parser accepts masked PANs (`AB****90C`), and the PIN reset compares text exactly. An officer who typed the full PAN in Settings may be unable to reset their own PIN | by reading (`ParserUtils.kt:90-94`, `resetPinWithPdf`); P1 proves it with a test first | P1 (D1) |
+
+## Design rules for every slice
+
+1. **One owner per piece of state.** The payslip list and selection live in one `PayslipStore`; the settings row in one `AppSettingsStore`. View models
+   read them and never keep a copy. This is what keeps Dashboard, Tax Planner, Retirement, Insights and Pay Audit on the same month.
+2. **The selection is a month id (`dateStr`), not a payslip object.** The payslip is looked up in the current list, so it cannot go stale.
+3. **One decrypting reader.** `getAllPayslips()` decrypts every payslip for each collector, so slices read `PayslipStore`, never the repository flow.
+4. **Scope.** State shared by several screens is a Koin `single`, because on iOS each pushed screen is a separate tree and a `factory` would give each its own
+   copy. A model used by one screen is a `factory`, and that screen must end its scope.
+5. **New bindings go in module functions** (like `part2Module()`), not in the `appModule` value, whose singles are shared between tests.
+6. **Constructor injection only.** No new default argument that calls a `provide*()`.
+7. **Move, then delete.** Each phase deletes the old function, state field and file. No forwarding copies are left.
+8. **Screens** take the new model as a parameter defaulting to `koinInject()`, as `DataManagementSection` does with `backup`.
+9. Project rules hold throughout: 300 lines a file, copy in `AppStrings*`, tokens in `Theme.kt`, no payslip value, name or PAN in a log or report.
+
+### Traps to pin with a test before moving anything
+
+| Trap | Why it bites | Phase |
+|---|---|---|
+| Telemetry opt-out | `GemmaInstallTelemetry` keeps the opt-out in the *instance*, default on. If settings and the model download get different instances, the opt-out silently stops working | P5, P6 |
+| Lock on a recreated activity | It locks only because a new view model is built. A `single` lock model would stay unlocked, so `MainActivity.onCreate` must arm it explicitly | P12 |
+| Model download start | It starts in `init`, even behind the lock screen. A model created by the banner would start late | P6 |
+| iOS edge-swipe | `MainViewController` reads `isEditModeActive` to stop a swipe losing an edit, and `isAppLocked` for navigation | P8, P12 |
+| Splash screen | `MainActivity` holds the splash until `isLoading` is false | P7 |
+| Month shown right after an import | Today it appears at once. With a month id, the new month may not be in the list yet; keep showing the previous one until it is, never "latest" | P7, P13 |
+| Developer override | It lives in memory inside `SubscriptionManager`. Two managers would disagree about Premium | P11 |
+
+## Phases
+
+Lowest risk first, except where a later slice needs an earlier one. P1 is first because it is a security fix. Every phase ends shippable, so the
+work can pause after any of them. P1–P8 remove the security, stale-month and reader bugs; P9–P14 finish the clean-up.
+
+Every phase follows the same steps:
+
+1. Commit A: characterization tests, green on the **old** code. No production file changes.
+2. Commit B: tests for the new class, seen red first; the move; the old code deleted. Tests move with their reason, none are dropped.
+3. Break the new code on purpose in the places that matter and see a test fail; revert.
+4. Run the gate below, then a security check of the diff. Write the Phase Summary and tick the progress table.
+
+| Phase | Slice | New home | Risk | Needs |
+|---|---|---|---|---|
+| P1 | PIN reset fix (B1, B2, B9) | stays in place | Medium | D1 |
+| P2 | Remove code nothing uses | deleted | Very low | D5 |
+| P3 | Support report email | `IssueReporter` (plain class, no state) | Low | — |
+| P4 | Representation letters | `RepresentationViewModel` | Low | — |
+| P5 | Settings: theme, telemetry, profile | `AppSettingsStore` (shared) + `PreferencesViewModel` | Medium | — |
+| P6 | AI model download and banner | `ModelDownloadViewModel` | Medium | P5 |
+| P7 | Payslip list and selected month (B3, B4) | `PayslipStore`, `AuditHistoryUpdater` | **High** | D6 |
+| P8 | Correction editing | `CorrectionSessionViewModel` | Medium | P7 |
+| P9 | History view state and scroll positions | `HistoryViewModel`, `TabScrollMemory` | Low | P7 |
+| P10 | Re-parse, delete all, seed (B7) | `DataToolsViewModel` | Medium | P7, D3 |
+| P11 | Premium: access, price, buy, restore | `SubscriptionViewModel` | **High** (money) | P5 |
+| P12 | App lock, PIN and integrity gate | `AppGateViewModel` | **High** (security) | P1, P5 |
+| P13 | Import (B5) | `ImportViewModel` | **High** (main flow) | P7, D2 |
+| P14 | Close-out | — | Low | all |
+
+### What each phase must show
+
+- **P1.** Old behaviour recorded first (B1 and B2 as failing tests). Done: a refused PDF writes nothing; the owner's D1 rule holds for a blank or unreadable PAN; a masked PAN
+  matches the full one (B9); a right PDF still resets the PIN. Needs a "parse without saving" call on `PayslipRepository`.
+- **P2.** Remove `clearError`, `resetImportSuccess`, `setLocalAiEnabled`, `checkGemmaSupport`, `financialInsights`, `unlockApp`, and the fields only they serve. `lockApp`
+  stays until P12 (D4: no lock on return from the background in this work), `importPayslip` for P13, `error` for P10. The `useLocalAi` database column **stays** (it is in the backup format). Done: no reader is lost (search shown), tests that
+  only covered removed code are listed by name.
+- **P3.** The 12 existing support tests move unchanged in intent. Done: PAN, account number and email still never reach the report; the purchase ID still does.
+- **P4.** Add the missing tests first (saving a letter has none). Done: an edited letter is saved, and the iOS swipe guard for an open letter still works.
+- **P5.** `AppSettingsStore.update { }` is the only way to change the row and does one change at a time (B6). All 7 writers use it now, even those whose slices move later. Done:
+  concurrent changes both survive; the opt-out reaches the *same* telemetry instance the download uses; the theme still applies on every iOS screen.
+- **P6.** Done: the download starts at launch behind the lock, telemetry off sends nothing, banner dismiss and resume are unchanged, and there is still one installer.
+- **P7.** Tests first for every reader of the selected month, then the store. Done: one reader after any number of saves; re-parse and Replace update every screen; delete picks the next month
+  as today; import shows the new month with no flicker. `testSelectPayslip` selects payslips that are not in the list, so it must be rewritten and named in the summary.
+- **P8.** Add the missing `deleteDraftCorrection` test. Done: two-step Back on Android, swipe guard on iOS, the ledger refreshed after a save, and a failed refresh never fails the save.
+- **P9.** Done: the newest year opens by itself, a year the user closed stays closed, and each tab returns to its scroll position.
+- **P10.** Done: failures follow D3, no exception text reaches the screen or a log (re-parse shows `e.message` today), and `clearAllData` keeps settings and Premium.
+- **P11.** Done: buy, restore, expiry, offline start, late price and the developer override behave as today on all screens that ask for access. Premium is never granted by a failed call.
+- **P12.** Done: a cold start and a recreated activity both start locked, a wrong PIN stays locked, no back gesture reveals content, and a tampered install stays blocked.
+- **P13.** One import path instead of two. Done: PDF bytes and password are dropped on success and dismiss, failures follow D2 with type, fixed code and size only, and the rating prompt rules are unchanged.
+- **P14.** Remove any leftovers, split the large tests, correct `AI_INSIGHTS_PIPELINE.md` (it names `onUploadPayslip()`, which does not exist), update the
+  `CLAUDE.md` architecture lines if needed, and strike item 4 off the register.
+
+### Gate for every phase
+
+- `./gradlew check -x iosX64Test -x iosSimulatorArm64Test`, `iosSimulatorArm64Test`, `:composeApp:linkDebugFrameworkIosSimulatorArm64`.
+- `./gradlew :composeApp:minifyReleaseWithR8 -PallowPlaceholderGemmaModel=true` (new Koin bindings; green debug tests do not prove release).
+- `check_tech_debt_limits.py --strict` on all tracked `.kt` files; test counts compared with the baseline, and any drop explained by name.
+- `AppKoinModulesTest` and `AppModuleGraphTest` cover each new binding, with a test for its scope (`single` or `factory`) and the reason.
+- Pixel walk for P1, P6, P7, P8, P11, P12 and P13. One iPhone walk after P13, before any release. The parser is not touched, so the corpus must stay 139/139.
+
+## Navigation, state and storage
+
+- No new screens, routes or arguments. Tab re-tap, back and the lock screen stay as they are, each covered above.
+- Process death is unchanged: the selected month and a half-made edit are lost, as today. No saved-state design is added.
+- No database, backup-format or schema change. No new dependency. New fakes go in `shared-test-fixtures`.
+
+## Baseline (2026-12-31, commit `ebb7f029`)
+
+All green. The first run reused cached test results, so all six test suites were forced to run again (`--rerun`); the counts are from that run.
+
+| Suite | Tests | Failed | Skipped |
+|---|---|---|---|
+| shared JVM, debug / release | 1992 / 1992 | 0 | 0 / 1 |
+| composeApp JVM, debug / release | 1731 / 1705 | 0 | 0 |
+| iOS simulator, shared / composeApp | 1833 / 1011 | 0 | 0 |
+
+- The one skip is the known `GemmaModelPathsAndroidTest` debug-only case, in the release variant. The corpus tests are green on all 139 fixtures.
+- `check` (lint, ktlint) exit 0; `minifyReleaseWithR8` ran, exit 0; debt audit 0 violations over 1,533 `.kt` files; 119 script tests pass.
+- The iOS framework link was up to date (inputs unchanged since the last link), not rebuilt. No device walk: no phone was connected, and nothing changed.
+
+## P1 notes (2026-12-31)
+
+- The check is `PanOwnership` in `shared/.../domain/`; `PayslipRepository.parsePayslip` reads a PDF without saving it, `savePayslip` stores it.
+- **Trap found:** when the parser reads no PAN it stores the placeholder `AR*****90G`, not a blank. With `*` as "any character", two unread PANs would match, so
+  the placeholder (now `UNREAD_PAN_PLACEHOLDER`, one constant) counts as no PAN. An officer whose real masked PAN is exactly that cannot use "Forgot PIN".
+- Choices D1 left open, all on the strict side: a PAN must have the PAN shape (a stray word is no PAN); two PANs must share five readable characters, which is what the PCDA(O)
+  mask leaves; and a typed PAN that is not a real one counts as not typed.
+- If no PAN is typed and the stored payslips name two officers, the reset is refused. Typing the PAN in Settings avoids this.
+- Gate green; each suite is 8 tests above the baseline, none dropped. Pixel walk on a separate test app with made-up payslips: all three refusals, the owner's reset, and
+  a masked PDF against a typed full PAN. iPhone: unit tests and framework link only, until the walk after P13.
+- Seen on the walk, not new: after a reset that replaces a stored month, Dashboard shows the old figures until a restart. That is B4, fixed in P7.
+
+## Owner decisions (closed)
+
+The owner accepted every recommendation as written, 2026-12-31.
+
+| # | Question | Decision |
+|---|---|---|
+| D1 | Fix the PIN reset (B1, B2, B9) first? With no PAN in Settings, what should prove ownership? | **Yes, first.** Compare with the PAN on the payslips already stored, treating `*` as "any character". If there is no PAN to compare with, refuse. The cost: someone who forgets the PIN with nothing to compare must reinstall and restore a backup |
+| D2 | Report failed imports from the real dialog (B5)? Type, fixed code and file size only, and never with telemetry off | **Yes**; otherwise parser failures on users' phones stay invisible |
+| D3 | Tell the user when delete-all fails, and replace the raw re-parse error (B7)? | **Yes**, one fixed line for each in Settings |
+| D4 | Should the app lock again when it comes back from the background (B8)? | **Not in this work.** Keep today's behaviour and plan it as its own small feature |
+| D5 | Delete the code nothing uses (P2)? | **Yes**; git keeps the history |
+| D6 | After a dark-mode switch, keep the chosen month instead of jumping to the latest? It follows naturally from the shared store | **Yes** |
+| D7 | Skip the usual on/off launch flag? A flag would mean keeping both the old and new code | **Skip it.** Each phase is a separate commit that can be undone |
+| D8 | One pull request per phase, or one at the end? | **One per phase**, merged only when the owner says so; no store release until the iPhone walk |
+
+## Progress
+
+- [x] P0 baseline and plan (2026-12-31)
+- [x] P1 PIN reset fix (2026-12-31)
+- [ ] P2 · [ ] P3 · [ ] P4 · [ ] P5 · [ ] P6 · [ ] P7 · [ ] P8 · [ ] P9 · [ ] P10 · [ ] P11 · [ ] P12 · [ ] P13 · [ ] P14

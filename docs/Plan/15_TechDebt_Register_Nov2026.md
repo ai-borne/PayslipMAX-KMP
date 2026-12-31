@@ -92,7 +92,7 @@ Steps: (a) a JVM test builds a PDF in-test with PDFBox, runs `extractTokenized`,
 | 18 | `-keep class com.google.ai.edge.litertlm.** { *; }` — doc 05 §7 proposed narrowing; never done | Low | High (release-only, device-only Tier 6 crash, invisible to corpus) | only with a release-build Tier 6 device smoke; otherwise record "accepted" |
 | 2 | Page-2 earnings spill-over: both extractors scan one table page (`AndroidTokenExtractor.kt:28`, `IosTokenExtractor.kt:31`); doc estimates ~10% of months | High (silent missing pay) | **High** (changes token input for every document; phantom filters tuned to one page) | **Owner decision 2026-11-07: kept last.** A previous attempt failed and parsing works today. Start only when explicitly reopened, with spill fixtures measured from the local corpus first. |
 
-- [ ] 17 · - [ ] 4 · - [ ] 18 · - [ ] 2
+- [ ] 17 · - [ ] 4 (planned 2026-12-31: `17_PayslipViewModel_Split_PhasePlan.md`) · - [ ] 18 · - [ ] 2
 
 ## Phase 6 — Carry-over from Phase 1 (found while writing the tests; production changes, so not done in a tests-only phase)
 
