@@ -1,7 +1,7 @@
 # PayslipViewModel Split — Phase Plan
 
 Status: drafted 2026-12-31 on branch `refactor/payslip-viewmodel-split` (from `main` at `ebb7f029`). Phase 0 done (baseline and this plan, no
-production code changed). **D1–D8 answered by the owner 2026-12-31; P1 and P1b done, P2 is next.** Source: item 4 of `15_TechDebt_Register_Nov2026.md`.
+production code changed). **D1–D8 answered by the owner 2026-12-31; P1 and P1b done, P1c (faster checks) in progress, then P2.** Source: item 4 of `15_TechDebt_Register_Nov2026.md`.
 One phase per session, in order. No phase starts until the previous Phase Summary is accepted.
 
 ## The problem in plain words
@@ -87,6 +87,7 @@ Every phase follows the same steps:
 |---|---|---|---|---|
 | P1 | PIN reset fix (B1, B2, B9) | stays in place | Medium | D1 |
 | P1b | An unread PAN is stored blank | stays in place | Medium | P1 |
+| P1c | Faster CI and git hooks | CI and scripts | Medium | — |
 | P2 | Remove code nothing uses | deleted | Very low | D5 |
 | P3 | Support report email | `IssueReporter` (plain class, no state) | Low | — |
 | P4 | Representation letters | `RepresentationViewModel` | Low | — |
@@ -182,6 +183,59 @@ All green. The first run reused cached test results, so all six test suites were
 - Pixel walk on a separate test app with made-up payslips, updated in place from the old version: the bug seen first, then all three refusals, the owner's reset, and both screens.
   iPhone: unit tests and framework link only, until the walk after P13.
 
+## P1c: faster checks
+
+Added after P1b, on the owner's request (2026-12-31): CI and both git hooks should each finish in under 5 minutes, **without weakening any check**.
+No app code changes. One change per commit.
+
+### Before (measured 2026-12-31, commit `5e9cc507`)
+
+**GitHub CI**, median of the last 10 green runs: **27 min 29 s** from start to finish (range 21 to 40 min).
+
+| Job | Median | Where the time goes |
+|---|---|---|
+| Android and common (Linux) | 1642 s | `check` 1200 s, release build 284 s |
+| iOS (macOS) | 860 s | framework link 600 s, tests 238 s |
+| iOS, waiting for a runner | 3 to 603 s | GitHub's side, not ours |
+| All other jobs | under 20 s | |
+
+No Gradle cache was ever restored or saved: `setup-gradle@v3` uses a cache service GitHub has switched off (`Cache service responded with 400`).
+Nothing cached `~/.konan` either. So every job started from nothing.
+
+**Hooks on the owner's Mac** (10 cores, 16 GB). "Clean" is after `clean` with the build cache off; "small change" is one added line in `shared`.
+
+| Stage | Clean | Small change |
+|---|---|---|
+| Debt audit, schema, secret scan | 2 s | 2 s |
+| ktlint | 41 s | 11 s |
+| `shared` debug tests | 53 s | 38 s |
+| `composeApp` debug tests | 196 s | 185 s |
+| iOS framework link | 30 s | 26 s |
+| **Pre-commit, all of the above** | **323 s** | **262 s** |
+| `check` (release tests, lint) | 212 s | 202 s |
+| Release build and R8 checks | 66 s | 194 s |
+| iOS tests | 143 s | 126 s |
+| Swift tests | 71 s | 62 s |
+| Claim Guide, secret scan of the push | 1 s | 3 s |
+| **Pre-push, after that commit** | **493 s** | **587 s** |
+
+The owner saw 1215 s for a docs-only push in P1b; that run was not profiled.
+
+One test was most of the `composeApp` time: the first test in `SecurityWindowTest` to show `MainActivity` took 139 s of the suite's 181 s,
+in the debug and the release variant alike.
+
+### Test counts before
+
+| Suite | Tests | Skipped |
+|---|---|---|
+| `shared` JVM debug / release | 2007 / 2007 | 0 / 1 (debug-only case) |
+| `composeApp` JVM debug / release | 1745 / 1719 | 0 |
+| iOS simulator `shared` / `composeApp` | 1848 / 1021 | 0 |
+| Swift XCTest | 41 | 0 |
+| Script tests / web prototype | 119 / 11 | 0 |
+
+`iosX64Test` is compiled and linked on an Apple silicon Mac but Gradle does not run it.
+
 ## Owner decisions (closed)
 
 The owner accepted every recommendation as written, 2026-12-31.
@@ -202,4 +256,5 @@ The owner accepted every recommendation as written, 2026-12-31.
 - [x] P0 baseline and plan (2026-12-31)
 - [x] P1 PIN reset fix (2026-12-31)
 - [x] P1b an unread PAN is stored blank (2026-12-31)
+- [ ] P1c faster checks
 - [ ] P2 · [ ] P3 · [ ] P4 · [ ] P5 · [ ] P6 · [ ] P7 · [ ] P8 · [ ] P9 · [ ] P10 · [ ] P11 · [ ] P12 · [ ] P13 · [ ] P14
