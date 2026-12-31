@@ -214,7 +214,7 @@ class IosTokenCaptureTest {
 
     companion object {
         private const val FAKE_ACCOUNT = "16/000/000000X"
-        private const val FAKE_PAN = "AR*****90G"
+        private const val FAKE_PAN = "XX*****00X"
         private const val FAKE_EMAIL = "user@example.com"
         private const val FAKE_NAME_WORD = "Officer"
         private val accountRegex = Regex("""\b\d{2,}/\d{2,}/\d{5,}[A-Z]?\b""")

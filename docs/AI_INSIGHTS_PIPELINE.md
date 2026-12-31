@@ -426,7 +426,7 @@ shared/src/androidUnitTest/resources/corpus_ios_tokens/
 139 fixtures (listed in `corpus/index.json`) covering Mar 2015 – Apr 2026, including the Nov/Dec transition and Mar 2025 boundary, plus the matching 139 committed iOS token dumps above. De-identified by `CorpusScrubber`:
 - Name → `Officer Officer Officer`
 - Account → `16/000/000000X`
-- PAN → `AR*****90G`
+- PAN → `XX*****00X`
 - Email → scrubbed
 - Numbers untouched
 
@@ -497,7 +497,7 @@ The 52-fixture corpus starts at Jan 2022; `CorpusCaptureTest` defaults `minYear`
 | Corrections at rest | Same `CryptoHelper` → `PayslipCorrectionEntity` (DB v9) |
 | Auto-Backup disabled | `allowBackup="false"` in AndroidManifest — prevents restoring DB without hardware-bound key |
 | Self-healing decryption | Falls back to legacy key on `BAD_DECRYPT`; clears corrupt data rather than bricking |
-| Committed fixtures | `CorpusScrubber` strips all PII before commit; only `AR*****90G` / `16/000/000000X` placeholders remain |
+| Committed fixtures | `CorpusScrubber` strips all PII before commit; only `XX*****00X` / `16/000/000000X` placeholders remain |
 | PDF password | Removed hardcoded default from UI (`ImportPayslipDialog`, `SettingsScreen`) — field starts empty |
 | Opt-in capture | System-property-gated (`-Dpayslip.localCorpus`); never writes real PII to committed resources |
 | Debug diagnostics | `ParserDebugCollector` (Stage 1–5 dumps: tokens, grid rows, column bands, field classification, reconciliation) is opt-in and never wired into the production parse call — used only from local/test tooling |

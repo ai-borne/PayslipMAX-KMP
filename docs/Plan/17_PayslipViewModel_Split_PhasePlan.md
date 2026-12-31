@@ -154,7 +154,7 @@ All green. The first run reused cached test results, so all six test suites were
 ## P1 notes (2026-12-31)
 
 - The check is `PanOwnership` in `shared/.../domain/`; `PayslipRepository.parsePayslip` reads a PDF without saving it, `savePayslip` stores it.
-- **Trap found:** when the parser reads no PAN it stores the placeholder `AR*****90G`, not a blank. With `*` as "any character", two unread PANs would match, so
+- **Trap found:** when the parser reads no PAN it stores the placeholder `XX*****00X`, not a blank. With `*` as "any character", two unread PANs would match, so
   the placeholder (now `UNREAD_PAN_PLACEHOLDER`, one constant) counts as no PAN. An officer whose real masked PAN is exactly that cannot use "Forgot PIN".
 - Choices D1 left open, all on the strict side: a PAN must have the PAN shape (a stray word is no PAN); two PANs must share five readable characters, which is what the PCDA(O)
   mask leaves; and a typed PAN that is not a real one counts as not typed.

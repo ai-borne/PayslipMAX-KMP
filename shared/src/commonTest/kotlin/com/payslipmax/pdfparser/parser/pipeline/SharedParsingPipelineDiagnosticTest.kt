@@ -32,7 +32,7 @@ class SharedParsingPipelineDiagnosticTest {
         val fullText =
             """
             01/2024  STATEMENT OF ACCOUNT FOR 01/2024
-            Name: Officer Officer Officer A/C No - 16/000/000000X PAN No: AR*****90G
+            Name: Officer Officer Officer A/C No - 16/000/000000X PAN No: XX*****00X
             BPAY 140500 DSOP 40000
             kuula Aaya Gross Pay 140500 kuula kTaOtI Total Deductions 40000
             Net Remittance : Rs.1,00,500
@@ -54,7 +54,7 @@ class SharedParsingPipelineDiagnosticTest {
         val fullText =
             """
             01/2024  STATEMENT OF ACCOUNT FOR 01/2024
-            Name: Officer Officer Officer A/C No - 16/000/000000X PAN No: AR*****90G
+            Name: Officer Officer Officer A/C No - 16/000/000000X PAN No: XX*****00X
             BPAY 140500 DSOP 40000
             kuula Aaya Gross Pay 268870 kuula kTaOtI Total Deductions 40000
             Net Remittance : Rs.2,28,870

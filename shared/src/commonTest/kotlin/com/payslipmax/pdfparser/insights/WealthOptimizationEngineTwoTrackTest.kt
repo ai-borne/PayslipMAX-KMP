@@ -111,7 +111,7 @@ class WealthOptimizationEngineTwoTrackTest {
                 monthNum = 4,
                 monthName = "April",
                 dateStr = "04/2026",
-                officer = Officer("Officer", "16/000/000000X", "AR*****90G"),
+                officer = Officer("Officer", "16/000/000000X", "XX*****00X"),
                 earnings =
                     Earnings(
                         basicPay = 149000.0,

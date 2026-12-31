@@ -24,7 +24,7 @@ class PhantomRawEntriesTest {
         monthNum = 1,
         monthName = "Jan",
         dateStr = "01-Jan-2024",
-        officer = Officer(name = "Officer", accountNo = "16/000/000000X", pan = "AR*****90G"),
+        officer = Officer(name = "Officer", accountNo = "16/000/000000X", pan = "XX*****00X"),
         earnings = Earnings(),
         deductions = Deductions(),
         ledgerBalances = LedgerBalances(),

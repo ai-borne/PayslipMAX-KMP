@@ -142,7 +142,7 @@ is the first ribbon); Round 3 paywall "content free, automation Premium" (now as
   Android `allowBackup="false"`, and `.pcda` backups (v4) encrypted with a user password that already carry PDFs.
 
 - The payslip's `Officer` holds only name, CDA A/c and a masked PAN: no Pers No, rank or arm. When no PAN is
-  found, `ParserUtils.extractPanNumber` returns a placeholder `"AR*****90G"`, which must never reach a slip.
+  found, `ParserUtils.extractPanNumber` returns a placeholder `"XX*****00X"`, which must never reach a slip.
 - ACCLVE's narrative is arithmetic (previous balance − LTC encashment + this year's accumulation, max 300), and
   ENCASH needs a year-wise break-up of accumulation over the whole service; Leave Bank parses both figures.
 

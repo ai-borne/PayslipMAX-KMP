@@ -16,7 +16,7 @@ import com.payslipmax.pdfparser.parser.parseOfficer
  */
 object CorpusScrubber {
     const val FAKE_ACCOUNT = "16/000/000000X"
-    const val FAKE_PAN = "AR*****90G"
+    const val FAKE_PAN = "XX*****00X"
     const val FAKE_EMAIL = "user@example.com"
     private const val FAKE_NAME_WORD = "Officer"
     private const val FAKE_ID_SERIAL = "000000X"
