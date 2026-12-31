@@ -67,11 +67,13 @@ private fun OfficerInfoContent(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Text(
-                text = "${AppStrings.panInfoLabel}: $displayPan",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            if (displayPan.isNotBlank()) {
+                Text(
+                    text = "${AppStrings.panInfoLabel}: $displayPan",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
 }

@@ -1,7 +1,7 @@
 # PayslipViewModel Split — Phase Plan
 
 Status: drafted 2026-12-31 on branch `refactor/payslip-viewmodel-split` (from `main` at `ebb7f029`). Phase 0 done (baseline and this plan, no
-production code changed). **D1–D8 answered by the owner 2026-12-31; P1 done, P2 is next.** Source: item 4 of `15_TechDebt_Register_Nov2026.md`.
+production code changed). **D1–D8 answered by the owner 2026-12-31; P1 and P1b done, P2 is next.** Source: item 4 of `15_TechDebt_Register_Nov2026.md`.
 One phase per session, in order. No phase starts until the previous Phase Summary is accepted.
 
 ## The problem in plain words
@@ -86,6 +86,7 @@ Every phase follows the same steps:
 | Phase | Slice | New home | Risk | Needs |
 |---|---|---|---|---|
 | P1 | PIN reset fix (B1, B2, B9) | stays in place | Medium | D1 |
+| P1b | An unread PAN is stored blank | stays in place | Medium | P1 |
 | P2 | Remove code nothing uses | deleted | Very low | D5 |
 | P3 | Support report email | `IssueReporter` (plain class, no state) | Low | — |
 | P4 | Representation letters | `RepresentationViewModel` | Low | — |
@@ -104,6 +105,8 @@ Every phase follows the same steps:
 
 - **P1.** Old behaviour recorded first (B1 and B2 as failing tests). Done: a refused PDF writes nothing; the owner's D1 rule holds for a blank or unreadable PAN; a masked PAN
   matches the full one (B9); a right PDF still resets the PIN. Needs a "parse without saving" call on `PayslipRepository`.
+- **P1b.** Added after P1. Done: an unread PAN is blank everywhere; a printed PAN is always accepted as read; old stored rows and backups open as "not read"; the old value is
+  gone from tests, fixtures and docs; corpus 139/139 and the parser controls of register 15 are green.
 - **P2.** Remove `clearError`, `resetImportSuccess`, `setLocalAiEnabled`, `checkGemmaSupport`, `financialInsights`, `unlockApp`, and the fields only they serve. `lockApp`
   stays until P12 (D4: no lock on return from the background in this work), `importPayslip` for P13, `error` for P10. The `useLocalAi` database column **stays** (it is in the backup format). Done: no reader is lost (search shown), tests that
   only covered removed code are listed by name.
@@ -154,14 +157,30 @@ All green. The first run reused cached test results, so all six test suites were
 ## P1 notes (2026-12-31)
 
 - The check is `PanOwnership` in `shared/.../domain/`; `PayslipRepository.parsePayslip` reads a PDF without saving it, `savePayslip` stores it.
-- **Trap found:** when the parser reads no PAN it stores the placeholder `AR*****90G`, not a blank. With `*` as "any character", two unread PANs would match, so
-  the placeholder (now `UNREAD_PAN_PLACEHOLDER`, one constant) counts as no PAN. An officer whose real masked PAN is exactly that cannot use "Forgot PIN".
+- **Trap found:** when the parser read no PAN it stored a fixed stand-in, not a blank. With `*` as "any character", two unread PANs would match, so P1 counted
+  the stand-in as no PAN. An officer whose real masked PAN is exactly that could not use "Forgot PIN". Fixed in P1b.
 - Choices D1 left open, all on the strict side: a PAN must have the PAN shape (a stray word is no PAN); two PANs must share five readable characters, which is what the PCDA(O)
   mask leaves; and a typed PAN that is not a real one counts as not typed.
 - If no PAN is typed and the stored payslips name two officers, the reset is refused. Typing the PAN in Settings avoids this.
 - Gate green; each suite is 8 tests above the baseline, none dropped. Pixel walk on a separate test app with made-up payslips: all three refusals, the owner's reset, and
   a masked PDF against a typed full PAN. iPhone: unit tests and framework link only, until the walk after P13.
 - Seen on the walk, not new: after a reset that replaces a stored month, Dashboard shows the old figures until a restart. That is B4, fixed in P7.
+
+## P1b notes (2026-12-31)
+
+- The stand-in was not safely made up: it can be an officer's real masked PAN. The parser now leaves an unread PAN blank, and a PAN printed on a PDF read just now is always real.
+- **Old rows.** Payslips and backups saved up to 1.6.5 hold the stand-in, and there it cannot be told apart from an unread PAN. `EncryptedPayslipEntity.toDomain`, which every
+  stored or restored payslip passes through, opens it as blank. So it is never shown, never proves ownership, and never travels in a new backup. A restore writes the cleaned row.
+- **Re-parse** ("Re-parse All Payslips") also cleans the stored rows, but it cannot help the one officer whose PAN it is: their printed PAN is stored as read and still opens as
+  "not read". For that officer, typing the full PAN in Settings is the way to see it and to use "Forgot PIN". It must be typed before the PIN is forgotten.
+- `LEGACY_UNREAD_PAN` is the one place that still holds the value, because the app must recognise it. Remove it only when no phone or backup from 1.6.5 or earlier is left.
+- **What the stand-in was hiding:** only 30 of the 139 corpus payslips have a readable PAN, and those are Nov 2023 to Apr 2026. "Forgot PIN" with an older month says the PAN could
+  not be read. That is the safe answer, not a new fault; the text already asks for another month. The other 109 "expected" files now say blank.
+- Readers of `officer.pan`: Dashboard and the payslip screen hide the line when it is blank. Letters print no PAN, the redactor overwrites it, the audit ledger never holds it, and
+  backup keeps the blank. The developer's sample data now has no PAN, so it cannot count as evidence of ownership.
+- The swap to `XX*****00X` was scripted: 293 places in 138 files, every other byte checked equal, no number changed. No golden backup holds the old value. Git history still does.
+- Pixel walk on a separate test app with made-up payslips, updated in place from the old version: the bug seen first, then all three refusals, the owner's reset, and both screens.
+  iPhone: unit tests and framework link only, until the walk after P13.
 
 ## Owner decisions (closed)
 
@@ -182,4 +201,5 @@ The owner accepted every recommendation as written, 2026-12-31.
 
 - [x] P0 baseline and plan (2026-12-31)
 - [x] P1 PIN reset fix (2026-12-31)
+- [x] P1b an unread PAN is stored blank (2026-12-31)
 - [ ] P2 · [ ] P3 · [ ] P4 · [ ] P5 · [ ] P6 · [ ] P7 · [ ] P8 · [ ] P9 · [ ] P10 · [ ] P11 · [ ] P12 · [ ] P13 · [ ] P14

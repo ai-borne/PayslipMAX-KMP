@@ -7,6 +7,7 @@ import com.payslipmax.pdfparser.crypto.PasswordKey
 import com.payslipmax.pdfparser.crypto.SealKey
 import com.payslipmax.pdfparser.crypto.getLegacyFallbackKey
 import com.payslipmax.pdfparser.domain.ParsedPayslip
+import com.payslipmax.pdfparser.domain.withoutLegacyUnreadPan
 import com.payslipmax.pdfparser.logging.Logger
 import com.payslipmax.pdfparser.repository.backup.BackupJson
 import kotlinx.serialization.json.Json
@@ -86,5 +87,5 @@ fun EncryptedPayslipEntity.toDomain(key: SealKey): ParsedPayslip {
             }
         }
     val jsonString = decryptedBytes.decodeToString()
-    return BackupJson.decode(ParsedPayslip.serializer(), jsonString)
+    return BackupJson.decode(ParsedPayslip.serializer(), jsonString).withoutLegacyUnreadPan()
 }

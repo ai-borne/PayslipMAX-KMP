@@ -8,7 +8,7 @@ object MockDataSeeder {
             Officer(
                 name = "Officer Officer Officer",
                 accountNo = "16/000/000000X",
-                pan = "AR*****90G",
+                pan = "",
             )
         val payslips = mutableListOf<EncryptedPayslipEntity>()
         var dsopBalance = 1200000.0 // Starting DSOP balance in Jan 2022

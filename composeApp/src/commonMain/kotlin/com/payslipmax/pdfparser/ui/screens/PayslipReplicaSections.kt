@@ -138,7 +138,7 @@ private fun MetadataSection(
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Text(text = "${AppStrings.replicaCdaPrefix}$cda", style = MaterialTheme.typography.bodyMedium)
-                Text(text = "${AppStrings.replicaPanPrefix}$pan", style = MaterialTheme.typography.bodyMedium)
+                if (pan.isNotBlank()) Text(text = "${AppStrings.replicaPanPrefix}$pan", style = MaterialTheme.typography.bodyMedium)
             }
         }
     }

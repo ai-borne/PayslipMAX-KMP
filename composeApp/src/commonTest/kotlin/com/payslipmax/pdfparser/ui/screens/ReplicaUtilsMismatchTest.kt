@@ -23,7 +23,7 @@ class ReplicaUtilsMismatchTest {
         monthNum = 1,
         monthName = "January",
         dateStr = "01/2025",
-        officer = Officer("Officer Officer", "16/000/000000X", "AR*****90G"),
+        officer = Officer("Officer Officer", "16/000/000000X", "XX*****00X"),
         earnings = Earnings(),
         deductions = Deductions(),
         ledgerBalances = LedgerBalances(),
@@ -117,7 +117,7 @@ class ReplicaUtilsMismatchTest {
                 monthNum = 3,
                 monthName = "March",
                 dateStr = "03/2025",
-                officer = Officer("Officer Officer", "16/000/000000X", "AR*****90G"),
+                officer = Officer("Officer Officer", "16/000/000000X", "XX*****00X"),
                 earnings =
                     Earnings(
                         basicPay = 144700.0,

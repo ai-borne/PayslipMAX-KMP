@@ -1,7 +1,14 @@
 package com.payslipmax.pdfparser.domain
 
-/** What the parser stores when it finds no PAN on a payslip. It is nobody's PAN, so it proves nothing. */
-const val UNREAD_PAN_PLACEHOLDER = "AR*****90G"
+/**
+ * What versions up to 1.6.5 stored when they read no PAN; the parser now leaves it blank. An officer's real masked PAN can look exactly like this,
+ * so a stored payslip or a backup that holds it cannot say which it is. Only for recognising those old rows, never a value to fill in.
+ */
+const val LEGACY_UNREAD_PAN = "AR*****90G"
+
+/** A payslip from storage or a backup, with the old stand-in read as "no PAN". Not for a PDF read just now: there the value was really printed. */
+internal fun ParsedPayslip.withoutLegacyUnreadPan(): ParsedPayslip =
+    if (officer.pan == LEGACY_UNREAD_PAN) copy(officer = officer.copy(pan = "")) else this
 
 enum class PanCheck { MATCH, MISMATCH, PDF_PAN_UNREADABLE, NO_KNOWN_PAN }
 
@@ -15,7 +22,7 @@ object PanOwnership {
     /** The mask on a PCDA(O) payslip leaves five characters readable; fewer in common would let strangers match. */
     private const val MIN_SHARED_CHARACTERS = 5
 
-    fun isUsable(pan: String): Boolean = normalise(pan).let { it != UNREAD_PAN_PLACEHOLDER && PAN_SHAPE.matches(it) }
+    fun isUsable(pan: String): Boolean = PAN_SHAPE.matches(normalise(pan))
 
     /** The PDF must match every usable PAN in [knownPans]: if they name two officers, the app cannot tell which one is asking. */
     fun check(

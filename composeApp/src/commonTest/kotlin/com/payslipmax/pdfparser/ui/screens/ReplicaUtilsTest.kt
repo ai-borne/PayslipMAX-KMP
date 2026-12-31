@@ -16,7 +16,7 @@ class ReplicaUtilsTest {
                 monthNum = 12,
                 monthName = "December",
                 dateStr = "12/2025",
-                officer = Officer("Officer Officer", "16/000/000000X", "AR*****90G"),
+                officer = Officer("Officer Officer", "16/000/000000X", "XX*****00X"),
                 // The parser books a matched field to earnings XOR rawEarnings, never both (see
                 // ReconciliationSolver.route) — this raw-only fixture models a key the parser could
                 // not standardize, not a duplicate of a structured field.
@@ -49,7 +49,7 @@ class ReplicaUtilsTest {
                 monthNum = 1,
                 monthName = "January",
                 dateStr = "01/2024",
-                officer = Officer("Officer Officer", "16/000/000000X", "AR*****90G"),
+                officer = Officer("Officer Officer", "16/000/000000X", "XX*****00X"),
                 earnings = Earnings(basicPay = 140500.0, dearnessAllowance = 71760.0),
                 deductions = Deductions(dsopSubscription = 40000.0, licenseFee = 878.0),
                 ledgerBalances = LedgerBalances(),
@@ -84,7 +84,7 @@ class ReplicaUtilsTest {
                 monthNum = 1,
                 monthName = "January",
                 dateStr = "01/2024",
-                officer = Officer("Officer Officer", "16/000/000000X", "AR*****90G"),
+                officer = Officer("Officer Officer", "16/000/000000X", "XX*****00X"),
                 earnings = Earnings(),
                 deductions = Deductions(),
                 ledgerBalances = LedgerBalances(),
@@ -137,7 +137,7 @@ class ReplicaUtilsTest {
                 monthNum = 1,
                 monthName = "January",
                 dateStr = "01/2024",
-                officer = Officer("Officer Officer", "16/000/000000X", "AR*****90G"),
+                officer = Officer("Officer Officer", "16/000/000000X", "XX*****00X"),
                 earnings = Earnings(basicPay = 140500.0),
                 deductions = Deductions(incomeTax = 25000.0),
                 ledgerBalances = LedgerBalances(),
@@ -169,7 +169,7 @@ class ReplicaUtilsTest {
                 monthNum = 1,
                 monthName = "January",
                 dateStr = "01/2024",
-                officer = Officer("Officer Officer", "16/000/000000X", "AR*****90G"),
+                officer = Officer("Officer Officer", "16/000/000000X", "XX*****00X"),
                 earnings = Earnings(basicPay = 100000.0),
                 deductions = Deductions(incomeTax = 400.0),
                 ledgerBalances = LedgerBalances(),
@@ -195,7 +195,7 @@ class ReplicaUtilsTest {
                 monthNum = 1,
                 monthName = "January",
                 dateStr = "01/2024",
-                officer = Officer("Officer Officer", "16/000/000000X", "AR*****90G"),
+                officer = Officer("Officer Officer", "16/000/000000X", "XX*****00X"),
                 earnings =
                     Earnings(
                         basicPay = 144700.0,
@@ -236,7 +236,7 @@ class ReplicaUtilsTest {
                 monthNum = 2,
                 monthName = "February",
                 dateStr = "02/2024",
-                officer = Officer("Officer Officer", "16/000/000000X", "AR*****90G"),
+                officer = Officer("Officer Officer", "16/000/000000X", "XX*****00X"),
                 earnings =
                     Earnings(
                         basicPay = 153500.0,

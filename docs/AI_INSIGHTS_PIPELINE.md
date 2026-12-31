@@ -426,7 +426,7 @@ shared/src/androidUnitTest/resources/corpus_ios_tokens/
 139 fixtures (listed in `corpus/index.json`) covering Mar 2015 – Apr 2026, including the Nov/Dec transition and Mar 2025 boundary, plus the matching 139 committed iOS token dumps above. De-identified by `CorpusScrubber`:
 - Name → `Officer Officer Officer`
 - Account → `16/000/000000X`
-- PAN → `AR*****90G`
+- PAN → `XX*****00X` (the "expected" file says blank for the 109 months whose page has no readable PAN; the parser never fills one in)
 - Email → scrubbed
 - Numbers untouched
 
@@ -497,7 +497,7 @@ The 52-fixture corpus starts at Jan 2022; `CorpusCaptureTest` defaults `minYear`
 | Corrections at rest | Same `CryptoHelper` → `PayslipCorrectionEntity` (DB v9) |
 | Auto-Backup disabled | `allowBackup="false"` in AndroidManifest — prevents restoring DB without hardware-bound key |
 | Self-healing decryption | Falls back to legacy key on `BAD_DECRYPT`; clears corrupt data rather than bricking |
-| Committed fixtures | `CorpusScrubber` strips all PII before commit; only `AR*****90G` / `16/000/000000X` placeholders remain |
+| Committed fixtures | `CorpusScrubber` strips all PII before commit; only `XX*****00X` / `16/000/000000X` placeholders remain |
 | PDF password | Removed hardcoded default from UI (`ImportPayslipDialog`, `SettingsScreen`) — field starts empty |
 | Opt-in capture | System-property-gated (`-Dpayslip.localCorpus`); never writes real PII to committed resources |
 | Debug diagnostics | `ParserDebugCollector` (Stage 1–5 dumps: tokens, grid rows, column bands, field classification, reconciliation) is opt-in and never wired into the production parse call — used only from local/test tooling |
@@ -788,6 +788,9 @@ Selected fixes with enough context to explain *why* the current design looks the
   - **Parser impact**: none. Stage 7.6 is unchanged; the corpus gate is unchanged (139 fixtures, 137 passing + 2 documented quarantines).
   - **Verification**: unit and Robolectric suites per phase; the release APK walked on a Pixel 9 (R8 keeps both `$$serializer` classes);
     the owner's iPhone walk on a PDFKit-parsed December statement.
+- **An unread PAN is stored blank (Dec 2026, `docs/Plan/17`, P1b).** `ParserUtils.extractPanNumber` used to fill in a fixed masked PAN when it read none; that can be an officer's
+  real one, so it was shown to others and blocked its owner's "Forgot PIN". It now returns blank. Rows and backups from 1.6.5 or earlier open as "not read" in
+  `EncryptedPayslipEntity.toDomain` (`LEGACY_UNREAD_PAN`). Corpus: `officer.pan` is blank in the 109 "expected" files whose page has no readable PAN; no other field changed.
 
 ---
 

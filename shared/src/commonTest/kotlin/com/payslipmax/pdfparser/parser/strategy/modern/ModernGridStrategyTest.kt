@@ -28,7 +28,7 @@ class ModernGridStrategyTest {
             val fullText =
                 """
                 04/2026 STATEMENT OF ACCOUNT FOR 04/2026
-                Name: Officer Officer Officer A/C No: 16/000/000000X PAN No: AR*****90G
+                Name: Officer Officer Officer A/C No: 16/000/000000X PAN No: XX*****00X
                 BPAY (12A) 149000 DA 98700
                 kuula Aaya Gross Pay 247700 kuula kTaOtI Total Deductions 0
                 Net Remittance : Rs.2,47,700

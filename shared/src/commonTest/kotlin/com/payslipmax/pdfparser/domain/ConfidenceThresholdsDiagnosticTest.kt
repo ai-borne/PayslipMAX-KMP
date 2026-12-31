@@ -13,7 +13,7 @@ class ConfidenceThresholdsDiagnosticTest {
             monthNum = 1,
             monthName = "January",
             dateStr = "01/2024",
-            officer = Officer("Officer Officer", "16/000/000000X", "AR*****90G"),
+            officer = Officer("Officer Officer", "16/000/000000X", "XX*****00X"),
             earnings = Earnings(),
             deductions = Deductions(),
             ledgerBalances = LedgerBalances(),
