@@ -1,7 +1,7 @@
 # PayslipViewModel Split — Phase Plan
 
 Status: drafted 2026-12-31 on branch `refactor/payslip-viewmodel-split` (from `main` at `ebb7f029`). Phase 0 done (baseline and this plan, no
-production code changed). **P1 waits for the owner's answers to D1–D8.** Source: item 4 of `15_TechDebt_Register_Nov2026.md`.
+production code changed). **D1–D8 answered by the owner 2026-12-31; P1 is next.** Source: item 4 of `15_TechDebt_Register_Nov2026.md`.
 One phase per session, in order. No phase starts until the previous Phase Summary is accepted.
 
 ## The problem in plain words
@@ -105,7 +105,7 @@ Every phase follows the same steps:
 - **P1.** Old behaviour recorded first (B1 and B2 as failing tests). Done: a refused PDF writes nothing; the owner's D1 rule holds for a blank or unreadable PAN; a masked PAN
   matches the full one (B9); a right PDF still resets the PIN. Needs a "parse without saving" call on `PayslipRepository`.
 - **P2.** Remove `clearError`, `resetImportSuccess`, `setLocalAiEnabled`, `checkGemmaSupport`, `financialInsights`, `unlockApp`, and the fields only they serve. `lockApp`
-  waits for D4, `importPayslip` for P13, `error` for P10. The `useLocalAi` database column **stays** (it is in the backup format). Done: no reader is lost (search shown), tests that
+  stays until P12 (D4: no lock on return from the background in this work), `importPayslip` for P13, `error` for P10. The `useLocalAi` database column **stays** (it is in the backup format). Done: no reader is lost (search shown), tests that
   only covered removed code are listed by name.
 - **P3.** The 12 existing support tests move unchanged in intent. Done: PAN, account number and email still never reach the report; the purchase ID still does.
 - **P4.** Add the missing tests first (saving a letter has none). Done: an edited letter is saved, and the iOS swipe guard for an open letter still works.
@@ -151,9 +151,11 @@ All green. The first run reused cached test results, so all six test suites were
 - `check` (lint, ktlint) exit 0; `minifyReleaseWithR8` ran, exit 0; debt audit 0 violations over 1,533 `.kt` files; 119 script tests pass.
 - The iOS framework link was up to date (inputs unchanged since the last link), not rebuilt. No device walk: no phone was connected, and nothing changed.
 
-## Owner decisions (all open)
+## Owner decisions (closed)
 
-| # | Question | Recommendation |
+The owner accepted every recommendation as written, 2026-12-31.
+
+| # | Question | Decision |
 |---|---|---|
 | D1 | Fix the PIN reset (B1, B2, B9) first? With no PAN in Settings, what should prove ownership? | **Yes, first.** Compare with the PAN on the payslips already stored, treating `*` as "any character". If there is no PAN to compare with, refuse. The cost: someone who forgets the PIN with nothing to compare must reinstall and restore a backup |
 | D2 | Report failed imports from the real dialog (B5)? Type, fixed code and file size only, and never with telemetry off | **Yes**; otherwise parser failures on users' phones stay invisible |
