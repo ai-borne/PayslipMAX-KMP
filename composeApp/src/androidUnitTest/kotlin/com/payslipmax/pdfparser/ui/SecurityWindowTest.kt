@@ -47,11 +47,13 @@ class SecurityWindowTest {
         assertEquals(shouldApplyFlagSecure(isDebugBuild()), isSecureSet)
     }
 
+    // No visible() in the two focus tests: they read window flags only. visible() puts the loading spinner on screen, and
+    // Robolectric then draws its endless frames for over two minutes before returning.
     @Test
     fun whenWindowLosesFocus_flagSecureIsAddedToProtectRecents() {
         val controller = Robolectric.buildActivity(MainActivity::class.java)
         val activity = controller.get()
-        controller.create().start().resume().visible()
+        controller.create().start().resume()
 
         activity.onWindowFocusChanged(false)
 
@@ -67,7 +69,7 @@ class SecurityWindowTest {
     fun whenWindowGainsFocus_flagSecureIsClearedToAllowScreenshots() {
         val controller = Robolectric.buildActivity(MainActivity::class.java)
         val activity = controller.get()
-        controller.create().start().resume().visible()
+        controller.create().start().resume()
 
         activity.onWindowFocusChanged(false)
         activity.onWindowFocusChanged(true)

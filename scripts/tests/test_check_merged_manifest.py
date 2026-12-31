@@ -250,16 +250,22 @@ class WiringTest(unittest.TestCase):
         with open(os.path.join(ROOT, *parts), encoding="utf-8") as fh:
             return fh.read()
 
+    def check_release_gate(self):
+        """The `check-release` line of scripts/gates.sh: the R8 gate, then this guard, the second only if the first passed."""
+        gates = self.read("scripts", "gates.sh")
+        line = next(line for line in gates.splitlines() if line.strip().startswith("check-release)"))
+        self.assertIn("python3 scripts/check_r8_guide.py && python3 scripts/check_merged_manifest.py ;;", line)
+
     def test_ci_runs_it_after_assemble_release_and_the_r8_gate(self):
+        self.check_release_gate()
         ci = self.read(".github", "workflows", "ci.yml")
-        self.assertIn("scripts/check_merged_manifest.py", ci, "ci.yml must run the merged-manifest guard")
-        self.assertLess(ci.index("assembleRelease"), ci.index("scripts/check_merged_manifest.py"))
-        self.assertLess(ci.index("scripts/check_r8_guide.py"), ci.index("scripts/check_merged_manifest.py"))
+        job = ci[ci.index("  kmp-release-ci:") : ci.index("  part2-flag-on-ci:")]
+        self.assertLess(job.index("run: scripts/gates.sh assemble-release"), job.index("run: scripts/gates.sh check-release"))
 
     def test_the_push_gate_runs_it_after_the_release_build_and_the_r8_gate_in_one_chain(self):
+        self.check_release_gate()
         push = self.read("scripts", "git-pre-push.sh")
-        chain = next(line for line in push.splitlines() if line.startswith("./gradlew") and "assembleRelease" in line)
-        self.assertRegex(chain, r"assembleRelease.*&& python3 scripts/check_r8_guide\.py && python3 scripts/check_merged_manifest\.py")
+        self.assertIn('"$GATES" assemble-release -q 2>&1 && "$GATES" check-release\n', push)
 
 
 if __name__ == "__main__":

@@ -1,7 +1,7 @@
 # PayslipViewModel Split — Phase Plan
 
 Status: drafted 2026-12-31 on branch `refactor/payslip-viewmodel-split` (from `main` at `ebb7f029`). Phase 0 done (baseline and this plan, no
-production code changed). **D1–D8 answered by the owner 2026-12-31; P1 and P1b done, P2 is next.** Source: item 4 of `15_TechDebt_Register_Nov2026.md`.
+production code changed). **D1–D8 answered by the owner 2026-12-31; P1 and P1b done, P1c (faster checks) done, P2 is next.** Source: item 4 of `15_TechDebt_Register_Nov2026.md`.
 One phase per session, in order. No phase starts until the previous Phase Summary is accepted.
 
 ## The problem in plain words
@@ -87,6 +87,7 @@ Every phase follows the same steps:
 |---|---|---|---|---|
 | P1 | PIN reset fix (B1, B2, B9) | stays in place | Medium | D1 |
 | P1b | An unread PAN is stored blank | stays in place | Medium | P1 |
+| P1c | Faster CI and git hooks | CI and scripts | Medium | — |
 | P2 | Remove code nothing uses | deleted | Very low | D5 |
 | P3 | Support report email | `IssueReporter` (plain class, no state) | Low | — |
 | P4 | Representation letters | `RepresentationViewModel` | Low | — |
@@ -182,6 +183,129 @@ All green. The first run reused cached test results, so all six test suites were
 - Pixel walk on a separate test app with made-up payslips, updated in place from the old version: the bug seen first, then all three refusals, the owner's reset, and both screens.
   iPhone: unit tests and framework link only, until the walk after P13.
 
+## P1c: faster checks
+
+Added after P1b, on the owner's request (2026-12-31): CI and both git hooks should each finish in under 5 minutes, **without weakening any check**.
+No app code changes. One change per commit.
+
+### Before (measured 2026-12-31, commit `5e9cc507`)
+
+**GitHub CI**, median of the last 10 green runs: **27 min 29 s** from start to finish (range 21 to 40 min).
+
+| Job | Median | Where the time goes |
+|---|---|---|
+| Android and common (Linux) | 1642 s | `check` 1200 s, release build 284 s |
+| iOS (macOS) | 860 s | framework link 600 s, tests 238 s |
+| iOS, waiting for a runner | 3 to 603 s | GitHub's side, not ours |
+| All other jobs | under 20 s | |
+
+No Gradle cache was ever restored or saved: `setup-gradle@v3` uses a cache service GitHub has switched off (`Cache service responded with 400`).
+Nothing cached `~/.konan` either. So every job started from nothing.
+
+**Hooks on the owner's Mac** (10 cores, 16 GB). "Clean" is after `clean` with the build cache off; "small change" is one added line in `shared`.
+
+| Stage | Clean | Small change |
+|---|---|---|
+| Debt audit, schema, secret scan | 2 s | 2 s |
+| ktlint | 41 s | 11 s |
+| `shared` debug tests | 53 s | 38 s |
+| `composeApp` debug tests | 196 s | 185 s |
+| iOS framework link | 30 s | 26 s |
+| **Pre-commit, all of the above** | **323 s** | **262 s** |
+| `check` (release tests, lint) | 212 s | 202 s |
+| Release build and R8 checks | 66 s | 194 s |
+| iOS tests | 143 s | 126 s |
+| Swift tests | 71 s | 62 s |
+| Claim Guide, secret scan of the push | 1 s | 3 s |
+| **Pre-push, after that commit** | **493 s** | **587 s** |
+
+The owner saw 1215 s for a docs-only push in P1b; that run was not profiled.
+
+One test was most of the `composeApp` time: the first test in `SecurityWindowTest` to show `MainActivity` took 139 s of the suite's 181 s,
+in the debug and the release variant alike.
+
+### Test counts before
+
+| Suite | Tests | Skipped |
+|---|---|---|
+| `shared` JVM debug / release | 2007 / 2007 | 0 / 1 (debug-only case) |
+| `composeApp` JVM debug / release | 1745 / 1719 | 0 |
+| iOS simulator `shared` / `composeApp` | 1848 / 1021 | 0 |
+| Swift XCTest | 41 | 0 |
+| Script tests / web prototype | 119 / 11 | 0 |
+
+`iosX64Test` is compiled and linked on an Apple silicon Mac but Gradle does not run it.
+
+### What changed, one commit each
+
+| Commit | Change | Time before → after |
+|---|---|---|
+| Test fix | `SecurityWindowTest` no longer calls `visible()`; the same five tests and assertions | `composeApp` tests: debug 182 → 43 s, release 197 → 41 s |
+| `scripts/gates.sh` | CI and both hooks run the same commands from one place | no change (not a speed step) |
+| Pre-push order | Quick checks first; the secret scan moved to the front, before `adb` can swallow the pushed refs it reads | the scan now fails in seconds, not last; see the table below |
+| CI caches | `setup-gradle` v5.0.2 and a `~/.konan` cache; only `main` writes | Android job 1642 → 364 s warm, iOS job 860 → 319 s warm |
+| CI jobs | `check` split into lint, debug tests and release tests; release build and the two iOS steps on their own | longest job warm: 364 → 226 s |
+
+### After
+
+| | Before | After |
+|---|---|---|
+| Pre-commit, clean | 323 s | **162 s** |
+| Pre-commit, small change | 262 s | **163 s** |
+| Pre-push, small change | 587 s | **396 s (over target)** |
+| Pre-push, clean | about 815 s (sum of the stages above) | **605 s (over target)** |
+| Pre-push, documents only | 1215 s seen in P1b, not profiled | **a few seconds** (shortcut below; 189 to 193 s without it) |
+| CI, longest job, warm cache | 1642 s | **226 s** |
+| CI, cold cache (this pull request) | 1649 s median, start to finish | 721 s on the first run; later runs about 1140 s with macOS runner queues |
+
+**Not under 5 minutes, and why.**
+
+- **Pre-push after a code change.** R8 (about 100 s), the iOS test builds and tests (about 140 s), the Swift tests (about 70 s) and `check`
+  (about 80 s) run one after another. Running R8 beside the iOS linker ran out of memory at 4 GB, and at 6 GB it swapped and took longer.
+  The iOS tests assert timings, so they keep the Mac to themselves.
+- **CI from start to finish.** GitHub often makes a macOS job wait 5 to 16 minutes, and several times gave none at all ("The job was not acquired by
+  Runner"). With runners free and a warm cache the jobs fit inside 5 minutes; no complete warm run has yet been that quick end to end.
+  Warm times come from temporary branches; `main` gets its cache on the first run after this merges.
+
+### Proof that nothing was dropped
+
+- `lint` + `unit-debug` + `unit-release` list the same 597 Gradle tasks as `check` (dry run): none missing, none extra.
+- CI counts are unchanged: 3752 debug + 3726 release = 7478 JVM tests (1 skipped, as before) and 2869 iOS tests. Swift 41, web 11.
+- Script tests went 119 → 136. New: `test_gate_wiring.py` (the refs are read and scanned first; a documents-only push still scans and runs the
+  quick checks; iOS timing tests run after the heavy builds; only `main` writes a cache; `lint` leaves out exactly what the unit gates run; CI
+  runs every gate) and `test_prepush_choices.py` (the emulator-only and documents-only rules, against a fake `adb` and a throwaway repo). Two wiring tests in
+  `test_check_merged_manifest.py` keep their names and now follow the call through `gates.sh`.
+- Each break below was made on a throwaway local branch and rejected:
+
+| Break | Rejected by |
+|---|---|
+| Fake token in a source file / in a pushed commit | secret scan (pre-commit) / (pre-push) |
+| 310-line file; badly formatted file | debt audit; ktlint |
+| Edited shipped Room schema | schema check, both hooks |
+| Failing `shared` test; failing `composeApp` test | pre-commit unit tests |
+| Changed corpus figure; failing release-only test; `minSdk` lint error | pre-push `check` |
+| Edited rule card without rebuilding | Claim Guide gate |
+| New permission | release manifest gate |
+| Unused serializable Guide model | R8 gate |
+| Failing iOS test; failing Swift test | iOS test stage; XCTest stage |
+| Unresolved name in `iosMain` | `ios-link` gate run alone (in the hook, ktlint hits it first and words it as a style failure, as before) |
+| `MainActivity` without `addFlags` / `clearFlags` | the matching `SecurityWindowTest` |
+
+The device smoke was not broken on purpose: no phone was attached and its script did not change.
+
+### Owner decisions for P1c (2026-12-31)
+
+- The two targets still missed are accepted; no check is weakened. Look at CI again after a week on `main`.
+- Three green CI runs in a row, not counting runs where GitHub gave no macOS machine (no step ran).
+- **Documents-only shortcut:** a push whose every file is `CLAUDE.md` or a `.md` under `docs/` (not `docs/Plan/rule_cards/`) runs only the secret
+  scan, schema and Claim Guide checks. A new branch, a rewritten history or any other file runs everything, and CI always does.
+- **Minified smoke:** emulator only. With only a phone attached the hook says it did not run.
+- Two iOS jobs stay; revisit after a week if runners keep failing. The owner merges the pull request.
+- After merge: replace both installed hooks, keeping a backup of the pre-commit hook (it has a local `--no-parallel` edit).
+
+Also noted: caches take about 4 of GitHub's 10 GB (estimate), and a release build rewrites the Crashlytics mapping ID every time, so R8 and
+release tests redo work even with no change.
+
 ## Owner decisions (closed)
 
 The owner accepted every recommendation as written, 2026-12-31.
@@ -202,4 +326,5 @@ The owner accepted every recommendation as written, 2026-12-31.
 - [x] P0 baseline and plan (2026-12-31)
 - [x] P1 PIN reset fix (2026-12-31)
 - [x] P1b an unread PAN is stored blank (2026-12-31)
+- [x] P1c faster checks (2026-12-31; pre-push after a code change and CI's macOS queue stay over 5 minutes)
 - [ ] P2 · [ ] P3 · [ ] P4 · [ ] P5 · [ ] P6 · [ ] P7 · [ ] P8 · [ ] P9 · [ ] P10 · [ ] P11 · [ ] P12 · [ ] P13 · [ ] P14

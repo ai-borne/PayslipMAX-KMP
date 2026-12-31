@@ -51,6 +51,10 @@ framework link check. All must pass for a commit to go through. `scripts/git-pre
 same script) is the exhaustive counterpart run on every push: the full Android + common gate (both build
 variants, full corpus regression, lint), the full iOS unit test suite, and a gitleaks scan over the pushed
 commit range.
+A push that changes only `CLAUDE.md` or `docs/**/*.md` (not `docs/Plan/rule_cards/`) runs just the secret scan,
+schema and Guide checks (`scripts/push_scope.sh`). The minified smoke runs only on an emulator, never a phone.
+What each gate runs lives in `scripts/gates.sh`, which CI and both hooks call: add or change a check there.
+`check` in CI is split into `lint` + `unit-debug` + `unit-release` jobs; only runs on `main` write CI caches.
 
 ### Web prototype (`web-prototype/`)
 
