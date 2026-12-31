@@ -1,7 +1,7 @@
 # PayslipViewModel Split — Phase Plan
 
 Status: drafted 2026-12-31 on branch `refactor/payslip-viewmodel-split` (from `main` at `ebb7f029`). Phase 0 done (baseline and this plan, no
-production code changed). **D1–D8 answered by the owner 2026-12-31; P1 is next.** Source: item 4 of `15_TechDebt_Register_Nov2026.md`.
+production code changed). **D1–D8 answered by the owner 2026-12-31; P1 done, P2 is next.** Source: item 4 of `15_TechDebt_Register_Nov2026.md`.
 One phase per session, in order. No phase starts until the previous Phase Summary is accepted.
 
 ## The problem in plain words
@@ -151,6 +151,18 @@ All green. The first run reused cached test results, so all six test suites were
 - `check` (lint, ktlint) exit 0; `minifyReleaseWithR8` ran, exit 0; debt audit 0 violations over 1,533 `.kt` files; 119 script tests pass.
 - The iOS framework link was up to date (inputs unchanged since the last link), not rebuilt. No device walk: no phone was connected, and nothing changed.
 
+## P1 notes (2026-12-31)
+
+- The check is `PanOwnership` in `shared/.../domain/`; `PayslipRepository.parsePayslip` reads a PDF without saving it, `savePayslip` stores it.
+- **Trap found:** when the parser reads no PAN it stores the placeholder `AR*****90G`, not a blank. With `*` as "any character", two unread PANs would match, so
+  the placeholder (now `UNREAD_PAN_PLACEHOLDER`, one constant) counts as no PAN. An officer whose real masked PAN is exactly that cannot use "Forgot PIN".
+- Choices D1 left open, all on the strict side: a PAN must have the PAN shape (a stray word is no PAN); two PANs must share five readable characters, which is what the PCDA(O)
+  mask leaves; and a typed PAN that is not a real one counts as not typed.
+- If no PAN is typed and the stored payslips name two officers, the reset is refused. Typing the PAN in Settings avoids this.
+- Gate green; each suite is 8 tests above the baseline, none dropped. Pixel walk on a separate test app with made-up payslips: all three refusals, the owner's reset, and
+  a masked PDF against a typed full PAN. iPhone: unit tests and framework link only, until the walk after P13.
+- Seen on the walk, not new: after a reset that replaces a stored month, Dashboard shows the old figures until a restart. That is B4, fixed in P7.
+
 ## Owner decisions (closed)
 
 The owner accepted every recommendation as written, 2026-12-31.
@@ -169,4 +181,5 @@ The owner accepted every recommendation as written, 2026-12-31.
 ## Progress
 
 - [x] P0 baseline and plan (2026-12-31)
-- [ ] P1 · [ ] P2 · [ ] P3 · [ ] P4 · [ ] P5 · [ ] P6 · [ ] P7 · [ ] P8 · [ ] P9 · [ ] P10 · [ ] P11 · [ ] P12 · [ ] P13 · [ ] P14
+- [x] P1 PIN reset fix (2026-12-31)
+- [ ] P2 · [ ] P3 · [ ] P4 · [ ] P5 · [ ] P6 · [ ] P7 · [ ] P8 · [ ] P9 · [ ] P10 · [ ] P11 · [ ] P12 · [ ] P13 · [ ] P14

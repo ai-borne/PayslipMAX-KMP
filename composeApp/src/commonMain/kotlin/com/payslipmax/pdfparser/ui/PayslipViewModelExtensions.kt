@@ -1,6 +1,8 @@
 package com.payslipmax.pdfparser.ui
 
 import androidx.lifecycle.viewModelScope
+import com.payslipmax.pdfparser.domain.PanCheck
+import com.payslipmax.pdfparser.domain.PanOwnership
 import com.payslipmax.pdfparser.ui.screens.sanitizeProfileInputs
 import com.payslipmax.pdfparser.ui.theme.AppStrings
 import kotlinx.coroutines.flow.update
@@ -163,35 +165,36 @@ fun PayslipViewModel.resetImportSuccess() {
 fun PayslipViewModel.resetPinWithPdf(
     pdfBytes: ByteArray,
     password: String,
-    filename: String,
     onResult: (Result<Unit>) -> Unit,
 ) {
     viewModelScope.launch {
         _uiState.update { it.copy(isLoading = true, error = null) }
-        val result = repository.importPayslip(pdfBytes, password, filename)
-        if (result.isSuccess) {
-            val parsed = result.getOrNull()
-            if (parsed != null) {
-                val expectedPan = _uiState.value.profilePanNumber.trim()
-                val parsedPan = parsed.officer.pan.trim()
-                if (expectedPan.isNotEmpty() && parsedPan.isNotEmpty() &&
-                    !parsedPan.equals(expectedPan, ignoreCase = true)
-                ) {
-                    _uiState.update { it.copy(isLoading = false) }
-                    onResult(Result.failure(Exception("PDF does not match the active user profile")))
-                    return@launch
-                }
-                val current = repository.getSettings() ?: com.payslipmax.pdfparser.database.AppSettingsEntity()
-                repository.saveSettings(current.copy(isLockEnabled = false, appPinHash = ""))
-                _uiState.update { it.copy(isAppLocked = false, isLockEnabled = false, appPinHash = "", isLoading = false) }
-                onResult(Result.success(Unit))
-            } else {
-                _uiState.update { it.copy(isLoading = false) }
-                onResult(Result.failure(Exception("Failed to parse payslip content")))
-            }
-        } else {
-            _uiState.update { it.copy(isLoading = false) }
-            onResult(Result.failure(result.exceptionOrNull() ?: Exception("Decryption failed. Invalid PDF password.")))
-        }
+        val result = resetPinIfOwner(pdfBytes, password)
+        _uiState.update { it.copy(isLoading = false) }
+        onResult(result)
     }
+}
+
+/** Decision D1 (docs/Plan/17): the PAN typed in Settings proves ownership, else the stored payslips do. Nothing is saved before that proof. */
+private suspend fun PayslipViewModel.resetPinIfOwner(
+    pdfBytes: ByteArray,
+    password: String,
+): Result<Unit> {
+    val parsed = repository.parsePayslip(pdfBytes, password).getOrElse { return Result.failure(it) }
+    val state = _uiState.value
+    val knownPans = if (PanOwnership.isUsable(state.profilePanNumber)) listOf(state.profilePanNumber) else state.payslips.map { it.officer.pan }
+    val refusal =
+        when (PanOwnership.check(parsed.officer.pan, knownPans)) {
+            PanCheck.MATCH -> null
+            PanCheck.MISMATCH -> AppStrings.lockScreenResetErrorMismatch
+            PanCheck.PDF_PAN_UNREADABLE -> AppStrings.lockScreenResetErrorPdfPanUnread
+            PanCheck.NO_KNOWN_PAN -> AppStrings.lockScreenResetErrorNoKnownPan
+        }
+    if (refusal != null) return Result.failure(Exception(refusal))
+
+    repository.savePayslip(parsed, pdfBytes)
+    val current = repository.getSettings() ?: com.payslipmax.pdfparser.database.AppSettingsEntity()
+    repository.saveSettings(current.copy(isLockEnabled = false, appPinHash = ""))
+    _uiState.update { it.copy(isAppLocked = false, isLockEnabled = false, appPinHash = "") }
+    return Result.success(Unit)
 }

@@ -2,10 +2,12 @@ package com.payslipmax.pdfparser.ui
 
 import com.payslipmax.pdfparser.domain.Officer
 import com.payslipmax.pdfparser.domain.ParsedPayslip
+import com.payslipmax.pdfparser.domain.UNREAD_PAN_PLACEHOLDER
 import com.payslipmax.pdfparser.repository.PayslipRepository
 import com.payslipmax.pdfparser.testing.FakePayslipDao
 import com.payslipmax.pdfparser.testing.FakePdfParser
 import com.payslipmax.pdfparser.testing.SyntheticLeaveAccumulation
+import com.payslipmax.pdfparser.ui.theme.AppStrings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
@@ -65,10 +67,16 @@ class PayslipViewModelPinResetTest {
     private fun TestScope.resetWith(parse: Result<ParsedPayslip>): Result<Unit> {
         fakeParser.result = parse
         var result: Result<Unit>? = null
-        viewModel.resetPinWithPdf(RESET_PDF, "pw", "reset.pdf") { result = it }
+        viewModel.resetPinWithPdf(RESET_PDF, "pw") { result = it }
         runCurrent()
         return assertNotNull(result)
     }
+
+    /** The dialog shows this text as it is, so each refusal must say what the officer can do about it. */
+    private fun assertRefused(
+        message: String,
+        result: Result<Unit>,
+    ) = assertEquals(message, result.exceptionOrNull()?.message)
 
     private suspend fun assertStored(
         name: String?,
@@ -118,51 +126,77 @@ class PayslipViewModelPinResetTest {
             assertStored("Owner", STORED_PDF)
         }
 
-    /** Bug B1 as it is today; the fix turns this round. */
+    /** B1: the check comes before the save, so a stranger's payslip never replaces the owner's. */
     @Test
-    fun todayARefusedPdfStillReplacesTheStoredPayslip() =
+    fun aRefusedPdfWritesNothing() =
         runTest {
             store(payslip(PAN, "Owner"))
             lock(profilePan = PAN)
 
-            assertTrue(resetWith(Result.success(payslip(OTHER_PAN, "Stranger"))).isFailure)
+            assertRefused(AppStrings.lockScreenResetErrorMismatch, resetWith(Result.success(payslip(OTHER_PAN, "Stranger"))))
 
             assertStillLocked()
-            assertStored("Stranger", RESET_PDF)
+            assertStored("Owner", STORED_PDF)
         }
 
-    /** Bug B2 as it is today; the fix turns this round. */
+    /** B2: with no PAN typed in Settings, the stored payslips say who the owner is. */
     @Test
-    fun todayAnyPdfRemovesThePinWhenNoPanIsTyped() =
+    fun withNoTypedPanAStrangersPdfIsRefused() =
         runTest {
-            store(payslip(PAN, "Owner"))
+            store(payslip(MASKED_PAN, "Owner"))
             lock(profilePan = "")
 
-            assertTrue(resetWith(Result.success(payslip(OTHER_PAN, "Stranger"))).isSuccess)
-
-            assertUnlocked()
-        }
-
-    /** The other half of B2: a PDF whose PAN is blank passes the check too. */
-    @Test
-    fun todayAPdfWithNoPanRemovesThePin() =
-        runTest {
-            lock(profilePan = PAN)
-
-            assertTrue(resetWith(Result.success(payslip("", "Stranger"))).isSuccess)
-
-            assertUnlocked()
-        }
-
-    /** Bug B9 as it is today; the fix turns this round. */
-    @Test
-    fun todayAMaskedPanRefusesTheOwner() =
-        runTest {
-            lock(profilePan = PAN)
-
-            assertTrue(resetWith(Result.success(payslip(MASKED_PAN, "Owner"))).isFailure)
+            assertRefused(AppStrings.lockScreenResetErrorMismatch, resetWith(Result.success(payslip(OTHER_PAN, "Stranger"))))
 
             assertStillLocked()
+            assertStored("Owner", STORED_PDF)
+        }
+
+    @Test
+    fun withNoTypedPanTheOwnersPdfStillResets() =
+        runTest {
+            store(payslip(MASKED_PAN, "Owner"))
+            lock(profilePan = "")
+
+            assertTrue(resetWith(Result.success(payslip(MASKED_PAN, "Owner"))).isSuccess)
+
+            assertUnlocked()
+        }
+
+    /** D1: nothing to compare with is a refusal, not a pass. */
+    @Test
+    fun withNoPanAnywhereEveryPdfIsRefused() =
+        runTest {
+            lock(profilePan = "")
+
+            assertRefused(AppStrings.lockScreenResetErrorNoKnownPan, resetWith(Result.success(payslip(PAN, "Stranger"))))
+
+            assertStillLocked()
+            assertStored(null, null)
+        }
+
+    /** B2, second half. The placeholder is what the parser really stores for a PAN it could not read, and it is full of stars. */
+    @Test
+    fun aPdfWithNoReadablePanIsRefused() =
+        runTest {
+            lock(profilePan = "ARCPE1290G")
+
+            for (unread in listOf("", UNREAD_PAN_PLACEHOLDER)) {
+                assertRefused(AppStrings.lockScreenResetErrorPdfPanUnread, resetWith(Result.success(payslip(unread, "Stranger"))))
+                assertStillLocked()
+            }
+            assertStored(null, null)
+        }
+
+    /** B9: payslips print a masked PAN, Settings holds the full one. */
+    @Test
+    fun aMaskedPanMatchesTheFullOne() =
+        runTest {
+            lock(profilePan = PAN)
+
+            assertTrue(resetWith(Result.success(payslip(MASKED_PAN, "Owner"))).isSuccess)
+
+            assertUnlocked()
         }
 
     private companion object {

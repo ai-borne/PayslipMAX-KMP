@@ -100,8 +100,8 @@ fun App(
             LockScreen(
                 onUnlock = { pin -> viewModel.verifyPin(pin) },
                 onPickPdf = onPickPdf,
-                onResetPin = { bytes, pwd, name, onResult ->
-                    viewModel.resetPinWithPdf(bytes, pwd, name, onResult)
+                onResetPin = { bytes, pwd, _, onResult ->
+                    viewModel.resetPinWithPdf(bytes, pwd, onResult)
                 },
             )
         } else {

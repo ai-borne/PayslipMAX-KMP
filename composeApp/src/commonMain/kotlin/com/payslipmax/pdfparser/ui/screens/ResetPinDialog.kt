@@ -111,14 +111,7 @@ private fun handleReset(
         if (result.isSuccess) {
             onDismiss()
         } else {
-            val msg = result.exceptionOrNull()?.message
-            val errorMsg =
-                if (msg?.contains("PAN", ignoreCase = true) == true) {
-                    AppStrings.lockScreenResetErrorMismatch
-                } else {
-                    msg ?: "Failed to reset passcode."
-                }
-            setResetError(errorMsg)
+            setResetError(result.exceptionOrNull()?.message ?: "Failed to reset passcode.")
         }
     }
 }

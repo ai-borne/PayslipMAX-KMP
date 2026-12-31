@@ -60,17 +60,23 @@ class PayslipRepository(
         filename: String,
     ): Result<ParsedPayslip> =
         withContext(dispatcher) {
-            val parseResult = pdfParser.decryptAndParse(pdfBytes, password)
-            if (parseResult.isFailure) {
-                return@withContext parseResult
-            }
-            val payslip = parseResult.getOrThrow()
-
-            // Save to offline Room DB
-            payslipDao.insertPayslip(payslip.toEncryptedEntity())
-            payslipDao.insertPayslipPdf(PayslipPdfEntity(payslip.dateStr, pdfBytes))
-            Result.success(payslip)
+            parsePayslip(pdfBytes, password).onSuccess { savePayslip(it, pdfBytes) }
         }
+
+    /** Decrypts and parses a PDF without storing anything, for a caller that must decide first whether it may be kept. */
+    suspend fun parsePayslip(
+        pdfBytes: ByteArray,
+        password: String,
+    ): Result<ParsedPayslip> = withContext(dispatcher) { pdfParser.decryptAndParse(pdfBytes, password) }
+
+    /** Stores a parsed payslip and its PDF, replacing what was stored for that month. */
+    suspend fun savePayslip(
+        payslip: ParsedPayslip,
+        pdfBytes: ByteArray,
+    ) = withContext(dispatcher) {
+        payslipDao.insertPayslip(payslip.toEncryptedEntity())
+        payslipDao.insertPayslipPdf(PayslipPdfEntity(payslip.dateStr, pdfBytes))
+    }
 
     /**
      * Retrieves the raw PDF bytes for a specific payslip.
