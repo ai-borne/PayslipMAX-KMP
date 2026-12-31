@@ -1,6 +1,7 @@
 """CI and the git hooks share scripts/gates.sh (plan 17 P1c). These fail if the pre-push order, a gate or the CI cache rule is broken."""
 
 import os
+import re
 import unittest
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
@@ -9,6 +10,32 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 def read(*parts):
     with open(os.path.join(ROOT, *parts), encoding="utf-8") as fh:
         return fh.read()
+
+
+UNIT_TASKS = {"unit-debug": "testDebugUnitTest", "unit-release": "testReleaseUnitTest"}
+
+
+def gate_body(name):
+    gates = read("scripts", "gates.sh")
+    start = gates.index(f"    {name})")
+    return gates[start : gates.index(";;", start)]
+
+
+class CheckIsSplitWithoutLossTest(unittest.TestCase):
+    """CI runs `check` as `lint` plus the two unit gates: everything `lint` leaves out must be run by another gate."""
+
+    def test_lint_is_check_without_exactly_the_tasks_the_unit_gates_run(self):
+        excluded = re.search(r'^NO_UNIT_TESTS="(.*)"$', read("scripts", "gates.sh"), re.M).group(1)
+        self.assertEqual(excluded.split(), [word for task in UNIT_TASKS.values() for word in ("-x", task)])
+        self.assertIn("./gradlew check $NO_IOS_TESTS $NO_UNIT_TESTS", gate_body("lint"))
+        for gate, task in UNIT_TASKS.items():
+            self.assertIn(f"./gradlew {task} ", gate_body(gate))
+
+    def test_ci_runs_each_gate(self):
+        ci = read(".github", "workflows", "ci.yml")
+        for gate in ("tool-tests", "audit", "schema", "guide", "lint", "unit-debug", "unit-release",
+                     "assemble-release", "check-release", "ios-link", "ios-test"):
+            self.assertRegex(ci, rf"(?m)^        run: scripts/gates\.sh {gate}( -q)?$", gate)
 
 
 class PrePushTest(unittest.TestCase):

@@ -259,7 +259,7 @@ class WiringTest(unittest.TestCase):
     def test_ci_runs_it_after_assemble_release_and_the_r8_gate(self):
         self.check_release_gate()
         ci = self.read(".github", "workflows", "ci.yml")
-        job = ci[ci.index("  kmp-android-common-ci:") : ci.index("  part2-flag-on-ci:")]
+        job = ci[ci.index("  kmp-release-ci:") : ci.index("  part2-flag-on-ci:")]
         self.assertLess(job.index("run: scripts/gates.sh assemble-release"), job.index("run: scripts/gates.sh check-release"))
 
     def test_the_push_gate_runs_it_after_the_release_build_and_the_r8_gate_in_one_chain(self):

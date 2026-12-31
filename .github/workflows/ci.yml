@@ -107,8 +107,9 @@ jobs:
       - name: Verify Production Build
         run: npm run build
 
-  kmp-android-common-ci:
-    name: 🤖 KMP Android & Common CI
+  # kmp-static-ci, kmp-unit-debug-ci and kmp-unit-release-ci together run everything in `./gradlew check` (see scripts/gates.sh).
+  kmp-static-ci:
+    name: 🧹 Lint, Style & Repo Checks
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Code
@@ -128,25 +129,33 @@ jobs:
       - name: Check Room Schema Immutability
         run: scripts/gates.sh schema
 
-      - name: Run Lint, Code Style & Tests (Android + Common)
-        run: ./gradlew check -x iosX64Test -x iosSimulatorArm64Test
-
       - name: Claim Guide Data Tools (compile rules, stable IDs, stale-bundle guard, tool tests)
         # CI has no copyrighted source text, so copycheck is reported SKIPPED (it runs on the owner's machine).
         run: scripts/gates.sh guide
 
-      - name: Verify R8 Release Minification & Rules
-        # assembleRelease (not just minifyReleaseWithR8): the Guide bundle is an asset, which only lands in the APK.
-        run: scripts/gates.sh assemble-release
+      - name: Android Lint, ktlint, File Sizes (check without the unit tests)
+        run: scripts/gates.sh lint
 
-      - name: Verify the Claim Guide Survives R8 and the Release Manifest
-        # Both check the release build the previous step assembled (manifest: scripts/merged_manifest_baseline.json).
-        run: scripts/gates.sh check-release
+  kmp-unit-debug-ci:
+    name: 🧪 Unit Tests (Debug)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up JDK and Gradle
+        uses: ./.github/actions/setup-kmp
+
+      - name: Run Unit Tests (Debug, Android + Common)
+        run: scripts/gates.sh unit-debug
 
       - name: Publish Test Report
         uses: mikepenz/action-junit-report@v4
         if: always()
         with:
+          check_name: JUnit Debug Tests
           report_paths: '**/build/test-results/**/*.xml'
           token: ${{ secrets.GITHUB_TOKEN }}
 
@@ -154,10 +163,61 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: kmp-android-test-reports
+          name: kmp-debug-test-reports
           path: |
             **/build/reports/tests/
             **/build/test-results/
+
+  kmp-unit-release-ci:
+    name: 🧪 Unit Tests (Release)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up JDK and Gradle
+        uses: ./.github/actions/setup-kmp
+
+      - name: Run Unit Tests (Release, Android + Common)
+        run: scripts/gates.sh unit-release
+
+      - name: Publish Test Report
+        uses: mikepenz/action-junit-report@v4
+        if: always()
+        with:
+          check_name: JUnit Release Tests
+          report_paths: '**/build/test-results/**/*.xml'
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Upload Test Reports
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kmp-release-test-reports
+          path: |
+            **/build/reports/tests/
+            **/build/test-results/
+
+  kmp-release-ci:
+    name: 📦 Release Build & R8 Checks
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up JDK and Gradle
+        uses: ./.github/actions/setup-kmp
+
+      - name: Verify R8 Release Minification & Rules
+        run: scripts/gates.sh assemble-release
+
+      - name: Verify the Claim Guide Survives R8 and the Release Manifest
+        # Both check the release build the previous step assembled (manifest: scripts/merged_manifest_baseline.json).
+        run: scripts/gates.sh check-release
 
   part2-flag-on-ci:
     name: 🚩 Part II Flag-ON Tests
@@ -174,8 +234,8 @@ jobs:
         # Every other gate runs with the flag off and misses a test that quietly assumes Part II is off.
         run: python3 scripts/run_flag_on_tests.py
 
-  kmp-ios-ci:
-    name: 🍎 KMP iOS CI
+  kmp-ios-link-ci:
+    name: 🍎 iOS Framework Link
     runs-on: macos-latest
     steps:
       - name: Checkout Code
@@ -186,8 +246,20 @@ jobs:
         with:
           konan: 'true'
 
-      - name: Verify iOS Framework Links (Fail-Fast, mirrors Xcode build phase)
+      - name: Verify iOS Framework Links (mirrors Xcode build phase)
         run: scripts/gates.sh ios-link -q
+
+  kmp-ios-test-ci:
+    name: 🍎 iOS Unit Tests
+    runs-on: macos-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Set up JDK and Gradle
+        uses: ./.github/actions/setup-kmp
+        with:
+          konan: 'true'
 
       - name: Run iOS Unit Tests
         run: scripts/gates.sh ios-test
@@ -196,10 +268,11 @@ jobs:
         uses: mikepenz/action-junit-report@v4
         if: always()
         with:
+          check_name: JUnit iOS Tests
           report_paths: '**/build/test-results/**/*.xml'
           token: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Upload iOS Test Reports
+      - name: Upload Test Reports
         if: failure()
         uses: actions/upload-artifact@v4
         with:
