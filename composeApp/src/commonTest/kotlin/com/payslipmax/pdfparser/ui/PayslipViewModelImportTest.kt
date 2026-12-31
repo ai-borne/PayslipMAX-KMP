@@ -60,7 +60,6 @@ class PayslipViewModelImportTest {
             viewModel.importPayslip("dummyBytes".encodeToByteArray(), "", "payslip.pdf")
 
             val state = viewModel.uiState.value
-            assertTrue(state.importSuccess)
             assertEquals(importedPayslip, state.selectedPayslip)
             assertTrue(state.payslips.any { it.dateStr == "03/2017" }, "uiState.payslips must contain imported payslip immediately")
 

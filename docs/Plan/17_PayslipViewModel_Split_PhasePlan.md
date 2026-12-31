@@ -1,7 +1,7 @@
 # PayslipViewModel Split — Phase Plan
 
 Status: drafted 2026-12-31 on branch `refactor/payslip-viewmodel-split` (from `main` at `ebb7f029`). Phase 0 done (baseline and this plan, no
-production code changed). **D1–D8 answered by the owner 2026-12-31; P1 and P1b done, P1c (faster checks) done, P2 is next.** Source: item 4 of `15_TechDebt_Register_Nov2026.md`.
+production code changed). **D1–D8 answered by the owner 2026-12-31; P1 and P1b done, P1c (faster checks) done, P2 done, P3 is next.** Source: item 4 of `15_TechDebt_Register_Nov2026.md`.
 One phase per session, in order. No phase starts until the previous Phase Summary is accepted.
 
 ## The problem in plain words
@@ -306,6 +306,23 @@ The device smoke was not broken on purpose: no phone was attached and its script
 Also noted: caches take about 4 of GitHub's 10 GB (estimate), and a release build rewrites the Crashlytics mapping ID every time, so R8 and
 release tests redo work even with no change.
 
+## P2 notes (2026-12-31)
+
+- Removed: `clearError`, `resetImportSuccess`, `setLocalAiEnabled`, the view model's `checkGemmaSupport`, `financialInsights`, `unlockApp`, and the state fields `importSuccess`,
+  `useLocalAi`, `isGemmaSupported`, `gemmaSupportReason`. A search of every tracked file found no reader outside tests, and Swift never touches the view model.
+- **Start-up is unchanged.** The removed call only read memory and free space and wrote two fields nobody read. `PayslipViewModelStartupTest` now pins the other `init` steps.
+  `DeviceCapabilityManager.checkGemmaSupport` in `shared` is a different function, is live, and stays.
+- **`importSuccess` could go now.** `importUiState` proves the same on the file-picker path. `importPayslip` never sets `importUiState`, so its two tests now start with another month
+  selected: the list observer keeps that month, so only a finished import can select the new one. P13 has one field less to move.
+- `importError` stays for P13: `importPayslip` still writes it, though only tests read it. The `useLocalAi` column and backup key are untouched, and a test shows other settings changes keep the stored value.
+- Tests removed because they only covered removed code: `PayslipViewModelGemmaNoticeTest` (`enablingLocalAiPersistsThePreferenceOnly`, `disablingLocalAiPersistsThePreferenceOnly`) and
+  `PayslipViewModelTest.testClearErrorAndResetImportSuccess`. Four were added, so each suite that runs them is one higher.
+- Gate green: JVM 3753 debug and 3727 release (1 skipped, as before), iOS 2870, Swift 41, script tests 136. Twelve deliberate breaks, in start-up, unlock, import and settings,
+  each failed a test. No phone walk: nothing the user sees changed.
+- **Left for the owner to decide, not deleted.** With the property gone, no screen reads the `FinancialInsightEntity` rows. They are still written by each audit and read back only to keep
+  a row's date and archived flag. `getAllFinancialInsights` has one caller outside tests, the debug seeder; the repository's `deleteFinancialInsight` and the DAO's single
+  `insertFinancialInsight` have none. Dropping the table would need a database migration. Also unused: three `gemmaAiSettingRow*` texts in `GemmaModelStrings.kt`.
+
 ## Owner decisions (closed)
 
 The owner accepted every recommendation as written, 2026-12-31.
@@ -327,4 +344,5 @@ The owner accepted every recommendation as written, 2026-12-31.
 - [x] P1 PIN reset fix (2026-12-31)
 - [x] P1b an unread PAN is stored blank (2026-12-31)
 - [x] P1c faster checks (2026-12-31; pre-push after a code change and CI's macOS queue stay over 5 minutes)
-- [ ] P2 · [ ] P3 · [ ] P4 · [ ] P5 · [ ] P6 · [ ] P7 · [ ] P8 · [ ] P9 · [ ] P10 · [ ] P11 · [ ] P12 · [ ] P13 · [ ] P14
+- [x] P2 unused code removed (2026-12-31)
+- [ ] P3 · [ ] P4 · [ ] P5 · [ ] P6 · [ ] P7 · [ ] P8 · [ ] P9 · [ ] P10 · [ ] P11 · [ ] P12 · [ ] P13 · [ ] P14

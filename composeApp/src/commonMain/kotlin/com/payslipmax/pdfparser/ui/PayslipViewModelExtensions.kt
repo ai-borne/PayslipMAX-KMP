@@ -109,10 +109,6 @@ fun PayslipViewModel.lockApp() {
     }
 }
 
-fun PayslipViewModel.unlockApp() {
-    _uiState.update { it.copy(isAppLocked = false) }
-}
-
 fun PayslipViewModel.updateProfileOverrides(
     name: String,
     cda: String,
@@ -152,14 +148,6 @@ fun PayslipViewModel.applyCorrection(
             )
         }
     }
-}
-
-fun PayslipViewModel.clearError() {
-    _uiState.update { it.copy(error = null, importError = null) }
-}
-
-fun PayslipViewModel.resetImportSuccess() {
-    _uiState.update { it.copy(importSuccess = false) }
 }
 
 fun PayslipViewModel.resetPinWithPdf(

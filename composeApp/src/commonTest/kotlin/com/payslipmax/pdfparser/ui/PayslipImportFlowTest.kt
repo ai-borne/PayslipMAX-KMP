@@ -90,7 +90,6 @@ class PayslipImportFlowTest {
             val state = viewModel.uiState.value.importUiState
             assertTrue(state is ImportUiState.Success)
             assertEquals(mock, state.payslip)
-            assertTrue(viewModel.uiState.value.importSuccess)
             assertNull(viewModel.pendingImportPdfBytes)
         }
 
@@ -160,7 +159,6 @@ class PayslipImportFlowTest {
             val state = viewModel.uiState.value.importUiState
             assertTrue(state is ImportUiState.Success)
             assertEquals(mock, state.payslip)
-            assertTrue(viewModel.uiState.value.importSuccess)
             // Cybersecurity: Cached PDF bytes wiped from memory
             assertNull(viewModel.pendingImportPdfBytes)
         }
