@@ -51,6 +51,8 @@ framework link check. All must pass for a commit to go through. `scripts/git-pre
 same script) is the exhaustive counterpart run on every push: the full Android + common gate (both build
 variants, full corpus regression, lint), the full iOS unit test suite, and a gitleaks scan over the pushed
 commit range.
+What each gate runs lives in `scripts/gates.sh`, which CI and both hooks call: add or change a check there.
+`check` in CI is split into `lint` + `unit-debug` + `unit-release` jobs; only runs on `main` write CI caches.
 
 ### Web prototype (`web-prototype/`)
 
