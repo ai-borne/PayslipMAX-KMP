@@ -7,8 +7,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.runComposeUiTest
 import com.payslipmax.pdfparser.crypto.ContextHolder
 import com.payslipmax.pdfparser.database.toEncryptedEntity
+import com.payslipmax.pdfparser.domain.LEGACY_UNREAD_PAN
 import com.payslipmax.pdfparser.domain.Officer
-import com.payslipmax.pdfparser.domain.UNREAD_PAN_PLACEHOLDER
 import com.payslipmax.pdfparser.onboarding.AndroidOnboardingStorage
 import com.payslipmax.pdfparser.repository.PayslipRepository
 import com.payslipmax.pdfparser.testing.FakePayslipDao
@@ -84,31 +84,31 @@ class BlankPanUiTest {
     }
 
     @Test
-    fun dashboardWithNoPanShowsAnEmptyPanLine() =
+    fun dashboardWithNoPanHidesThePanLine() =
         runComposeUiTest {
             store(pan = "")
             showDashboard()
-            assertPanLine("")
+            assertPanLine(null)
         }
 
     @Test
-    fun payslipWithNoPanShowsAnEmptyPanLine() =
+    fun payslipWithNoPanHidesThePanLine() =
         runComposeUiTest {
             store(pan = "")
             showPayslip()
-            assertPanLine("")
+            assertPanLine(null)
         }
 
     @Test
-    fun bothScreensShowTheOldStandIn() {
+    fun neitherScreenShowsTheOldStandIn() {
         runComposeUiTest {
-            store(pan = UNREAD_PAN_PLACEHOLDER)
+            store(pan = LEGACY_UNREAD_PAN)
             showDashboard()
-            assertPanLine(UNREAD_PAN_PLACEHOLDER)
+            assertPanLine(null)
         }
         runComposeUiTest {
             showPayslip()
-            assertPanLine(UNREAD_PAN_PLACEHOLDER)
+            assertPanLine(null)
         }
     }
 

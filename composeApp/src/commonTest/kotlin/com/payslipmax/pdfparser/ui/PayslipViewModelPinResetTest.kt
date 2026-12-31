@@ -1,8 +1,8 @@
 package com.payslipmax.pdfparser.ui
 
+import com.payslipmax.pdfparser.domain.LEGACY_UNREAD_PAN
 import com.payslipmax.pdfparser.domain.Officer
 import com.payslipmax.pdfparser.domain.ParsedPayslip
-import com.payslipmax.pdfparser.domain.UNREAD_PAN_PLACEHOLDER
 import com.payslipmax.pdfparser.repository.PayslipRepository
 import com.payslipmax.pdfparser.testing.FakePayslipDao
 import com.payslipmax.pdfparser.testing.FakePdfParser
@@ -175,17 +175,41 @@ class PayslipViewModelPinResetTest {
             assertStored(null, null)
         }
 
-    /** B2, second half. The placeholder is what the parser really stores for a PAN it could not read, and it is full of stars. */
+    /** B2, second half. The parser leaves a PAN it could not read blank. */
     @Test
     fun aPdfWithNoReadablePanIsRefused() =
         runTest {
-            lock(profilePan = "ARCPE1290G")
+            lock(profilePan = PAN)
 
-            for (unread in listOf("", UNREAD_PAN_PLACEHOLDER)) {
-                assertRefused(AppStrings.lockScreenResetErrorPdfPanUnread, resetWith(Result.success(payslip(unread, "Stranger"))))
-                assertStillLocked()
-            }
+            assertRefused(AppStrings.lockScreenResetErrorPdfPanUnread, resetWith(Result.success(payslip(pan = "", "Stranger"))))
+
+            assertStillLocked()
             assertStored(null, null)
+        }
+
+    /** P1b: the old stand-in is one officer's real masked PAN. Printed on a PDF read just now, it is theirs, and the PAN they typed proves it. */
+    @Test
+    fun theOfficerWhosePanLooksLikeTheOldStandInCanReset() =
+        runTest {
+            store(payslip(LEGACY_UNREAD_PAN, "Owner"))
+            lock(profilePan = LEGACY_UNREAD_PAN.replace("*****", "CPE12"))
+
+            assertTrue(resetWith(Result.success(payslip(LEGACY_UNREAD_PAN, "Owner"))).isSuccess)
+
+            assertUnlocked()
+        }
+
+    /** P1b: in a stored payslip the same value may only mean "not read", so it must not let that officer's PDF open a stranger's phone. */
+    @Test
+    fun aStoredOldStandInProvesNothing() =
+        runTest {
+            store(payslip(LEGACY_UNREAD_PAN, "Owner"))
+            lock(profilePan = "")
+
+            assertRefused(AppStrings.lockScreenResetErrorNoKnownPan, resetWith(Result.success(payslip(LEGACY_UNREAD_PAN, "Stranger"))))
+
+            assertStillLocked()
+            assertStored("Owner", STORED_PDF)
         }
 
     /** B9: payslips print a masked PAN, Settings holds the full one. */

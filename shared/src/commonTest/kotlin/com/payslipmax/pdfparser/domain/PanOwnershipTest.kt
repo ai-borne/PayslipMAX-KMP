@@ -38,7 +38,7 @@ class PanOwnershipTest {
 
     @Test
     fun aPdfWithoutARealPanIsUnreadable() {
-        for (pdf in listOf("", "   ", UNREAD_PAN_PLACEHOLDER, "Principal", "ABCPE1234", "ABCPE1234FX", "AB1234567C")) {
+        for (pdf in listOf("", "   ", "Principal", "ABCPE1234", "ABCPE1234FX", "AB1234567C")) {
             assertEquals(PanCheck.PDF_PAN_UNREADABLE, check(pdf, FULL), pdf)
         }
     }
@@ -47,7 +47,7 @@ class PanOwnershipTest {
     fun withoutAKnownPanNothingCanMatch() {
         assertEquals(PanCheck.NO_KNOWN_PAN, check(FULL))
         assertEquals(PanCheck.NO_KNOWN_PAN, check(FULL, "", "Principal"))
-        assertEquals(PanCheck.NO_KNOWN_PAN, check(UNREAD_PAN_PLACEHOLDER, UNREAD_PAN_PLACEHOLDER))
+        assertEquals(PanCheck.NO_KNOWN_PAN, check("", ""))
     }
 
     @Test
@@ -58,16 +58,25 @@ class PanOwnershipTest {
 
     @Test
     fun storedMonthsWithoutAPanAreIgnored() {
-        assertEquals(PanCheck.MATCH, check(MASKED, UNREAD_PAN_PLACEHOLDER, MASKED, ""))
+        assertEquals(PanCheck.MATCH, check(MASKED, "", MASKED, ""))
     }
 
-    /** Ties the placeholder to the parser: if the two drift apart, two unreadable payslips would match each other. */
+    /** A PAN the parser cannot read must stay blank: any value in its place could be some officer's real masked PAN. */
     @Test
-    fun theParsersFallbackPanIsNeverUsable() {
+    fun aPanTheParserCannotReadIsBlankAndNeverUsable() {
         val unread = parseOfficer("STATEMENT OF ACCOUNT FOR 04/2026", 4, 2026).pan
-        assertEquals(UNREAD_PAN_PLACEHOLDER, unread)
+        assertEquals("", unread)
         assertFalse(PanOwnership.isUsable(unread))
         assertTrue(PanOwnership.isUsable(MASKED))
+    }
+
+    /** The old stand-in is some officer's real masked PAN, so when a PDF prints it, it is that officer's and proves what any PAN proves. */
+    @Test
+    fun aPrintedPanEqualToTheOldStandInIsRead() {
+        val printed = parseOfficer("PAN No: $LEGACY_UNREAD_PAN", 4, 2026).pan
+        assertEquals(LEGACY_UNREAD_PAN, printed)
+        assertEquals(PanCheck.MATCH, check(printed, LEGACY_UNREAD_PAN.replace("*****", "CPE12")))
+        assertEquals(PanCheck.MISMATCH, check(printed, FULL))
     }
 
     private companion object {

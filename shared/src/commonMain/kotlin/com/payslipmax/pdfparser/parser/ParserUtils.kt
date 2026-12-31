@@ -86,15 +86,13 @@ private fun extractAccountNumber(text: String): String {
     return accountNo
 }
 
+/** The printed PAN, or blank when none is read: a made-up value could be some officer's real masked PAN. */
 private fun extractPanNumber(text: String): String {
     val panRegex = Regex("(?:PAN No|sqaayaI Kata saM#yaa/PAN No)\\s*:\\s*([A-Za-z*0-9]{8,})", RegexOption.IGNORE_CASE)
     var panNo = panRegex.find(text)?.groupValues?.get(1)?.trim() ?: ""
     if (panNo.isEmpty()) {
         val fallbackPanRegex = Regex("([A-Z]{2}[*\\d]{7}[A-Z])", RegexOption.IGNORE_CASE)
         panNo = fallbackPanRegex.find(text)?.groupValues?.get(1)?.trim() ?: ""
-    }
-    if (panNo.isEmpty()) {
-        panNo = UNREAD_PAN_PLACEHOLDER
     }
     return panNo
 }
