@@ -19,6 +19,7 @@ case "$gate" in
     schema) python3 scripts/check_schema_immutability.py ;;
     guide) python3 docs/Plan/rule_cards/tools/refresh.py --check --allow-no-sources ;;
     ktlint) ./gradlew ktlintCheck "$@" ;;
+    check) ./gradlew check $NO_IOS_TESTS "$@" ;;
     lint) ./gradlew check $NO_IOS_TESTS $NO_UNIT_TESTS "$@" ;;
     unit-debug) ./gradlew testDebugUnitTest "$@" ;;
     unit-release) ./gradlew testReleaseUnitTest "$@" ;;
@@ -30,12 +31,6 @@ case "$gate" in
     ios-link) ./gradlew :composeApp:linkDebugFrameworkIosSimulatorArm64 "$@" ;;
     ios-test) ./gradlew iosSimulatorArm64Test "$@" ;;
     ios-test-all) ./gradlew iosX64Test iosSimulatorArm64Test "$@" ;;
-    # Pre-push only: everything that compiles, in one Gradle run so that independent work runs side by side. No iOS test runs
-    # here: the iOS timing tests need the Mac to themselves and run afterwards (ios-test-all), with their binaries already linked.
-    prepush-build)
-        ./gradlew check :composeApp:assembleRelease linkDebugTestIosX64 linkDebugTestIosSimulatorArm64 \
-            :composeApp:linkDebugFrameworkIosSimulatorArm64 $NO_IOS_TESTS $PLACEHOLDER_MODEL "$@"
-        ;;
     *)
         echo "Unknown gate: '$gate' (see scripts/gates.sh)" >&2
         exit 2

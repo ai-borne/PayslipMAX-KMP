@@ -9,97 +9,32 @@
 # docs/Plan/07_iOS_Native_Test_Coverage_Gap.md), a Room schema immutability check, and a gitleaks
 # scan over the actual commit range being pushed. No staged-file gating — by push time the cost of
 # a full run is worth paying once, unlike pre-commit's fast/scoped checks.
+# What each gate runs is in scripts/gates.sh, shared with CI and pre-commit.
+#
+# Order: the quick checks first, so they fail fast. The secret scan must stay first: it reads the pushed refs from
+# stdin, which a later command (`adb shell`, in the device smoke) would swallow, leaving nothing to scan.
+# The iOS tests run on their own, after everything heavy, because they assert timings.
 #
 # git invokes this with no args; it supplies "<local ref> <local sha1> <remote ref> <remote sha1>"
 # lines on stdin, one per ref being pushed.
 
-# What each gate runs is in scripts/gates.sh, shared with CI and pre-commit.
 GATES="$(git rev-parse --show-toplevel)/scripts/gates.sh"
 . "$(git rev-parse --show-toplevel)/scripts/gate_env.sh"
-
 zero="0000000000000000000000000000000000000000"
 start_time=$(date +%s)
 
+stage() {
+    echo ""
+    echo "$1"
+    stage_start=$(date +%s)
+}
+stage_done() {
+    echo "   ✅ done in $(($(date +%s) - stage_start))s"
+}
+
 echo "🚦 Running exhaustive pre-push checks..."
 
-echo ""
-echo "1/7 🤖 Full Android + common gate (./gradlew check -x iosX64Test -x iosSimulatorArm64Test)..."
-stage_start=$(date +%s)
-./gradlew check -x iosX64Test -x iosSimulatorArm64Test -q 2>&1
-if [ $? -ne 0 ]; then
-    echo "❌ Push rejected: Android/common check failed (debug+release variants, corpus regression, lint, ktlint, checkFileSizes)."
-    exit 1
-fi
-echo "   ✅ done in $(($(date +%s) - stage_start))s"
-
-echo ""
-echo "2/7 📚 Claim Guide data tools (compile rules, stable IDs, stale-bundle guard)..."
-stage_start=$(date +%s)
-"$GATES" guide 2>&1
-if [ $? -ne 0 ]; then
-    echo "❌ Push rejected: rule-card data checks failed (run docs/Plan/rule_cards/tools/refresh.py and commit the result)."
-    exit 1
-fi
-echo "   ✅ done in $(($(date +%s) - stage_start))s"
-
-echo ""
-echo "3/7 🧩 Release build + Claim Guide R8 gate + release manifest (assembleRelease, check_r8_guide.py, check_merged_manifest.py)..."
-stage_start=$(date +%s)
-"$GATES" assemble-release -q 2>&1 && "$GATES" check-release
-if [ $? -ne 0 ]; then
-    echo "❌ Push rejected: release build failed, R8 removed a Guide model or changed the bundle, or the release manifest differs from scripts/merged_manifest_baseline.json."
-    exit 1
-fi
-# R8 Check 2 needs a device (owner decision 2026-10-07: no CI emulator). Runs only when one is attached.
-if [ "$(adb devices 2>/dev/null | grep -c 'device$')" -gt 0 ]; then
-    scripts/run_guide_minified_smoke.sh
-    if [ $? -ne 0 ]; then
-        echo "❌ Push rejected: the minified Guide smoke failed on the attached device (see output above)."
-        exit 1
-    fi
-else
-    echo "   ⚠️  No Android device attached: minified Guide smoke skipped (run scripts/run_guide_minified_smoke.sh at phase exit)."
-fi
-echo "   ✅ done in $(($(date +%s) - stage_start))s"
-
-echo ""
-echo "4/7 🍎 Full iOS unit test suite (./gradlew iosX64Test iosSimulatorArm64Test)..."
-stage_start=$(date +%s)
-"$GATES" ios-test-all -q 2>&1
-if [ $? -ne 0 ]; then
-    echo "❌ Push rejected: iOS unit tests failed (incl. ParserUtilsIosPerfTest timing assertions)."
-    exit 1
-fi
-echo "   ✅ done in $(($(date +%s) - stage_start))s"
-
-echo ""
-echo "5/7 📱 Native iOS XCTest suite (PayslipMaxTests)..."
-stage_start=$(date +%s)
-SIM_ID=$(xcrun simctl list devices available | grep -m1 -E '^ *iPhone .*\(' | grep -oE '[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}')
-if [ -z "$SIM_ID" ]; then
-    echo "❌ Push rejected: no available iPhone simulator found (xcrun simctl list devices available)."
-    exit 1
-fi
-xcodebuild test -project iosApp/iosApp.xcodeproj -scheme iosApp -destination "id=$SIM_ID" -only-testing:PayslipMaxTests -quiet
-if [ $? -ne 0 ]; then
-    echo "❌ Push rejected: native iOS XCTest suite failed (PayslipMaxTests)."
-    exit 1
-fi
-echo "   ✅ done in $(($(date +%s) - stage_start))s"
-
-echo ""
-echo "6/7 🔐 Checking Room schema immutability..."
-stage_start=$(date +%s)
-"$GATES" schema
-if [ $? -ne 0 ]; then
-    echo "❌ Push rejected: a shipped Room schema JSON was modified or deleted."
-    exit 1
-fi
-echo "   ✅ done in $(($(date +%s) - stage_start))s"
-
-echo ""
-echo "7/7 🔒 Scanning pushed commit range for secrets (gitleaks)..."
-stage_start=$(date +%s)
+stage "1/7 🔒 Scanning pushed commit range for secrets (gitleaks)..."
 if command -v gitleaks >/dev/null 2>&1; then
     while read -r local_ref local_sha remote_ref remote_sha; do
         if [ "$local_sha" = "$zero" ]; then
@@ -121,9 +56,73 @@ if command -v gitleaks >/dev/null 2>&1; then
             exit 1
         fi
     done
-    echo "   ✅ done in $(($(date +%s) - stage_start))s"
+    stage_done
 else
     echo "   ⚠️  gitleaks not installed — skipping local secret scan (CI will still catch it). Install: brew install gitleaks"
+fi
+
+stage "2/7 🔐 Room schema immutability and 📚 Claim Guide data tools..."
+"$GATES" schema
+if [ $? -ne 0 ]; then
+    echo "❌ Push rejected: a shipped Room schema JSON was modified or deleted."
+    exit 1
+fi
+"$GATES" guide 2>&1
+if [ $? -ne 0 ]; then
+    echo "❌ Push rejected: rule-card data checks failed (run docs/Plan/rule_cards/tools/refresh.py and commit the result)."
+    exit 1
+fi
+stage_done
+
+# Keep these two as separate Gradle runs: R8 running beside lint or the iOS linker runs out of memory (plan 17 P1c).
+stage "3/7 🤖 Full Android + common gate (check)..."
+"$GATES" check -q 2>&1
+if [ $? -ne 0 ]; then
+    echo "❌ Push rejected: Android/common check failed (debug+release variants, corpus regression, lint, ktlint, checkFileSizes)."
+    exit 1
+fi
+stage_done
+
+stage "4/7 🧩 Release build + Claim Guide R8 gate + release manifest..."
+"$GATES" assemble-release -q 2>&1 && "$GATES" check-release
+if [ $? -ne 0 ]; then
+    echo "❌ Push rejected: release build failed, R8 removed a Guide model or changed the bundle, or the release manifest differs from scripts/merged_manifest_baseline.json."
+    exit 1
+fi
+stage_done
+
+stage "5/7 🍎 Full iOS unit test suite..."
+"$GATES" ios-test-all -q 2>&1
+if [ $? -ne 0 ]; then
+    echo "❌ Push rejected: iOS unit tests failed (incl. ParserUtilsIosPerfTest timing assertions)."
+    exit 1
+fi
+stage_done
+
+stage "6/7 📱 Native iOS XCTest suite (PayslipMaxTests)..."
+SIM_ID=$(xcrun simctl list devices available | grep -m1 -E '^ *iPhone .*\(' | grep -oE '[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}')
+if [ -z "$SIM_ID" ]; then
+    echo "❌ Push rejected: no available iPhone simulator found (xcrun simctl list devices available)."
+    exit 1
+fi
+xcodebuild test -project iosApp/iosApp.xcodeproj -scheme iosApp -destination "id=$SIM_ID" -only-testing:PayslipMaxTests -quiet
+if [ $? -ne 0 ]; then
+    echo "❌ Push rejected: native iOS XCTest suite failed (PayslipMaxTests)."
+    exit 1
+fi
+stage_done
+
+# R8 Check 2 needs a device (owner decision 2026-10-07: no CI emulator). Runs only when one is attached.
+stage "7/7 🧩 Minified smoke on an attached Android device..."
+if [ "$(adb devices 2>/dev/null | grep -c 'device$')" -gt 0 ]; then
+    scripts/run_guide_minified_smoke.sh
+    if [ $? -ne 0 ]; then
+        echo "❌ Push rejected: the minified Guide smoke failed on the attached device (see output above)."
+        exit 1
+    fi
+    stage_done
+else
+    echo "   ⚠️  No Android device attached: minified Guide smoke skipped (run scripts/run_guide_minified_smoke.sh at phase exit)."
 fi
 
 echo ""
