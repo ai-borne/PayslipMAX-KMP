@@ -14,8 +14,10 @@ import com.payslipmax.pdfparser.ui.applyCorrection
 import com.payslipmax.pdfparser.ui.cancelEditingSession
 import com.payslipmax.pdfparser.ui.deleteDraftCorrection
 import com.payslipmax.pdfparser.ui.saveEditingSession
+import com.payslipmax.pdfparser.ui.settings.PreferencesViewModel
 import com.payslipmax.pdfparser.ui.startEditingSession
 import com.payslipmax.pdfparser.ui.updateDraftCorrection
+import org.koin.compose.koinInject
 
 /**
  * Self-contained History payslip detail: resolves its own payslip from
@@ -34,8 +36,10 @@ fun PayslipReplicaDetailScreen(
     onOpenPdf: (pdfBytes: ByteArray, filename: String) -> Unit = { _, _ -> },
     onNavigateTo: (Screen) -> Unit = {},
     modifier: Modifier = Modifier,
+    preferences: PreferencesViewModel = koinInject(),
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    val profile by preferences.uiState.collectAsState()
     val payslip = uiState.payslips.find { it.dateStr == uiState.historyDetailPayslipId }
 
     if (payslip == null) {
@@ -65,9 +69,9 @@ fun PayslipReplicaDetailScreen(
         },
         onSaveSession = { viewModel.saveEditingSession(payslip.dateStr) },
         onCancelSession = { viewModel.cancelEditingSession() },
-        profileName = uiState.profileName,
-        profileCda = uiState.profileCdaNumber,
-        profilePan = uiState.profilePanNumber,
+        profileName = profile.profileName,
+        profileCda = profile.profileCdaNumber,
+        profilePan = profile.profilePanNumber,
         leaveSection = payslipLeaveTable(payslip)?.let { table -> { PayslipLeaveSection(viewModel, table, uiState.isEditModeActive, onNavigateTo) } },
     )
 }

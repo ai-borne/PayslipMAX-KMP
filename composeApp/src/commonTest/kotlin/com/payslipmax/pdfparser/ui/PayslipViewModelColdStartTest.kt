@@ -5,10 +5,15 @@ import com.payslipmax.pdfparser.billing.BillingManager
 import com.payslipmax.pdfparser.billing.FakeBillingManager
 import com.payslipmax.pdfparser.crypto.CryptoHelper
 import com.payslipmax.pdfparser.database.AppSettingsEntity
+import com.payslipmax.pdfparser.database.toEncryptedEntity
+import com.payslipmax.pdfparser.domain.Officer
+import com.payslipmax.pdfparser.repository.AppSettingsStore
 import com.payslipmax.pdfparser.repository.PayslipRepository
 import com.payslipmax.pdfparser.testing.FakePayslipDao
 import com.payslipmax.pdfparser.testing.FakePdfParser
 import com.payslipmax.pdfparser.testing.SlowSettingsDao
+import com.payslipmax.pdfparser.testing.SyntheticLeaveAccumulation
+import com.payslipmax.pdfparser.ui.theme.AppStrings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
@@ -35,6 +40,7 @@ class PayslipViewModelColdStartTest {
     private val main = StandardTestDispatcher()
     private val stored = FakePayslipDao()
     private val slowDao = SlowSettingsDao(stored)
+    private val parser = FakePdfParser()
     private val built = mutableListOf<PayslipViewModel>()
 
     @BeforeTest
@@ -48,7 +54,7 @@ class PayslipViewModelColdStartTest {
     }
 
     private fun startApp(billing: BillingManager = FakeBillingManager()) =
-        PayslipViewModel(repository = PayslipRepository(slowDao, FakePdfParser(), main), billingManager = billing).also(built::add)
+        PayslipViewModel(repository = PayslipRepository(slowDao, parser, main), settingsStore = AppSettingsStore(slowDao), billingManager = billing).also(built::add)
 
     private suspend fun storePin() = stored.insertSettings(AppSettingsEntity(isLockEnabled = true, appPinHash = CryptoHelper.sha256(PIN)))
 
@@ -99,6 +105,30 @@ class PayslipViewModelColdStartTest {
             assertFalse(viewModel.uiState.value.isAppLocked, "already unlocked")
         }
 
+    /**
+     * D1 (docs/Plan/17): with a PAN typed in Settings only that PAN counts. Asked before the settings have been read, "not read yet" must not
+     * pass for "no PAN typed", or the PDF would be compared with the stored payslips and another officer's PDF could remove the PIN.
+     */
+    @Test
+    fun forgotPinAskedBeforeTheSettingsAreReadStillGoesByTheTypedPan() =
+        runTest {
+            val strangers = SyntheticLeaveAccumulation.payslip(2026, 4).copy(officer = Officer("Stranger", "ACC", OTHER_PAN))
+            stored.insertSettings(AppSettingsEntity(isLockEnabled = true, appPinHash = CryptoHelper.sha256(PIN), profilePanNumber = TYPED_PAN))
+            stored.insertPayslip(strangers.toEncryptedEntity())
+            parser.result = Result.success(strangers)
+            val viewModel = startApp()
+            runCurrent()
+            assertFalse(viewModel.uiState.value.isLockEnabled, "premise: the settings have not been read yet")
+
+            var result: Result<Unit>? = null
+            viewModel.resetPinWithPdf(byteArrayOf(1), "pw") { result = it }
+            advanceUntilIdle()
+
+            assertEquals(AppStrings.lockScreenResetErrorMismatch, result?.exceptionOrNull()?.message)
+            assertTrue(viewModel.uiState.value.isAppLocked)
+            assertEquals(CryptoHelper.sha256(PIN), stored.getSettings()?.appPinHash)
+        }
+
     /** The store repeats its answer at every launch. Writing the same value again would be a needless database write each time. */
     @Test
     fun premiumIsWrittenOnlyWhenItChanges() =
@@ -120,5 +150,7 @@ class PayslipViewModelColdStartTest {
 
     private companion object {
         const val PIN = "1234"
+        const val TYPED_PAN = "ABCPE1234F"
+        const val OTHER_PAN = "XYZPQ9876K"
     }
 }

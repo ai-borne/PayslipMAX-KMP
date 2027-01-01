@@ -15,11 +15,13 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.runComposeUiTest
 import com.payslipmax.pdfparser.billing.FakeBillingManager
 import com.payslipmax.pdfparser.crypto.ContextHolder
+import com.payslipmax.pdfparser.repository.AppSettingsStore
 import com.payslipmax.pdfparser.repository.PayslipRepository
 import com.payslipmax.pdfparser.testing.FakePayslipDao
 import com.payslipmax.pdfparser.testing.FakePdfParser
 import com.payslipmax.pdfparser.testing.WithTestKoin
 import com.payslipmax.pdfparser.testing.backupViewModelTestModule
+import com.payslipmax.pdfparser.testing.preferencesTestModule
 import com.payslipmax.pdfparser.testing.supportTestModules
 import com.payslipmax.pdfparser.ui.PayslipViewModel
 import com.payslipmax.pdfparser.ui.theme.AppStringsSupport
@@ -63,8 +65,9 @@ class ReportIssueFromSettingsUiTest {
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
         ContextHolder.context = RuntimeEnvironment.getApplication()
+        val dao = FakePayslipDao()
         viewModel =
-            PayslipViewModel(PayslipRepository(FakePayslipDao(), FakePdfParser(), testDispatcher))
+            PayslipViewModel(PayslipRepository(dao, FakePdfParser(), testDispatcher), AppSettingsStore(dao))
         testDispatcher.scheduler.runCurrent()
     }
 
@@ -76,7 +79,7 @@ class ReportIssueFromSettingsUiTest {
 
     private fun ComposeUiTest.showSettings() {
         val support = supportTestModules(emailSender = { to, subject, body -> sent += SentEmail(to, subject, body) }, billingManager = billing)
-        setContent { WithTestKoin(backupViewModelTestModule(testDispatcher), *support) { SettingsScreen(viewModel = viewModel, onNavigateTo = {}) } }
+        setContent { WithTestKoin(preferencesTestModule(), backupViewModelTestModule(testDispatcher), *support) { SettingsScreen(viewModel = viewModel, onNavigateTo = {}) } }
         testDispatcher.scheduler.runCurrent()
     }
 

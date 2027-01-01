@@ -13,13 +13,16 @@ import com.payslipmax.pdfparser.Screen
 import com.payslipmax.pdfparser.database.RepresentationDraftEntity
 import com.payslipmax.pdfparser.nav.AppNavState
 import com.payslipmax.pdfparser.onboarding.OnboardingManager
+import com.payslipmax.pdfparser.repository.AppSettingsStore
 import com.payslipmax.pdfparser.repository.PayslipRepository
 import com.payslipmax.pdfparser.testing.FakeOnboardingStorage
 import com.payslipmax.pdfparser.testing.FakePayslipDao
 import com.payslipmax.pdfparser.testing.FakePdfParser
+import com.payslipmax.pdfparser.testing.preferencesTestModule
 import com.payslipmax.pdfparser.ui.FakeFinancialIntelligenceRepository
 import com.payslipmax.pdfparser.ui.PayslipViewModel
 import com.payslipmax.pdfparser.ui.representation.RepresentationViewModel
+import com.payslipmax.pdfparser.ui.settings.testPreferences
 import com.payslipmax.pdfparser.ui.theme.AppStrings
 import com.payslipmax.pdfparser.ui.theme.AppStringsPremium
 import kotlinx.coroutines.Dispatchers
@@ -64,10 +67,10 @@ class RepresentationBackTest {
     fun setUp() {
         Dispatchers.setMain(main)
         runBlocking { dao.insertRepresentationDraft(letter) }
-        viewModel = PayslipViewModel(PayslipRepository(dao, FakePdfParser(), Dispatchers.Unconfined))
+        viewModel = PayslipViewModel(PayslipRepository(dao, FakePdfParser(), Dispatchers.Unconfined), AppSettingsStore(dao))
         representationViewModel = RepresentationViewModel(FakeFinancialIntelligenceRepository(dao))
         // Neither test hands the screen its letters: it asks Koin, as in the app. PayslipApplication has started Koin by now.
-        loadKoinModules(module { single { representationViewModel } })
+        loadKoinModules(listOf(module { single { representationViewModel } }, preferencesTestModule { testPreferences(dao) }))
     }
 
     @AfterTest

@@ -3,7 +3,6 @@ package com.payslipmax.pdfparser.ui
 import androidx.lifecycle.viewModelScope
 import com.payslipmax.pdfparser.domain.PanCheck
 import com.payslipmax.pdfparser.domain.PanOwnership
-import com.payslipmax.pdfparser.ui.screens.sanitizeProfileInputs
 import com.payslipmax.pdfparser.ui.theme.AppStrings
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -34,12 +33,8 @@ fun PayslipViewModel.clearAllData() {
 }
 
 fun PayslipViewModel.setPremiumEnabled(enabled: Boolean) {
-    viewModelScope.launch {
-        val current = repository.getSettings() ?: com.payslipmax.pdfparser.database.AppSettingsEntity()
-        if (current.isPremiumEnabled != enabled) {
-            repository.saveSettings(current.copy(isPremiumEnabled = enabled))
-        }
-    }
+    // The store repeats its answer at every launch; an unchanged row is not written again (AppSettingsStore.update).
+    viewModelScope.launch { settingsStore.update { it.copy(isPremiumEnabled = enabled) } }
 }
 
 fun PayslipViewModel.observeSubscriptionLifecycle() {
@@ -76,21 +71,15 @@ fun PayslipViewModel.restorePurchases(onResult: ((com.payslipmax.pdfparser.billi
     }
 }
 
-fun PayslipViewModel.setAppTheme(theme: String) {
-    viewModelScope.launch {
-        val current = repository.getSettings() ?: com.payslipmax.pdfparser.database.AppSettingsEntity()
-        repository.saveSettings(current.copy(appTheme = theme))
-    }
-}
-
 fun PayslipViewModel.setLockEnabled(
     enabled: Boolean,
     pin: String = "",
 ) {
     viewModelScope.launch {
-        val current = repository.getSettings() ?: com.payslipmax.pdfparser.database.AppSettingsEntity()
-        val pinHash = if (pin.isNotEmpty()) com.payslipmax.pdfparser.crypto.CryptoHelper.sha256(pin) else current.appPinHash
-        repository.saveSettings(current.copy(isLockEnabled = enabled, appPinHash = pinHash))
+        settingsStore.update {
+            val pinHash = if (pin.isNotEmpty()) com.payslipmax.pdfparser.crypto.CryptoHelper.sha256(pin) else it.appPinHash
+            it.copy(isLockEnabled = enabled, appPinHash = pinHash)
+        }
     }
 }
 
@@ -106,18 +95,6 @@ fun PayslipViewModel.verifyPin(pin: String): Boolean {
 fun PayslipViewModel.lockApp() {
     if (_uiState.value.isLockEnabled) {
         _uiState.update { it.copy(isAppLocked = true) }
-    }
-}
-
-fun PayslipViewModel.updateProfileOverrides(
-    name: String,
-    cda: String,
-    pan: String,
-) {
-    val (cleanName, cleanCda, cleanPan) = sanitizeProfileInputs(name, cda, pan)
-    viewModelScope.launch {
-        val current = repository.getSettings() ?: com.payslipmax.pdfparser.database.AppSettingsEntity()
-        repository.saveSettings(current.copy(profileName = cleanName, profileCdaNumber = cleanCda, profilePanNumber = cleanPan))
     }
 }
 
@@ -163,8 +140,9 @@ private suspend fun PayslipViewModel.resetPinIfOwner(
     password: String,
 ): Result<Unit> {
     val parsed = repository.parsePayslip(pdfBytes, password).getOrElse { return Result.failure(it) }
-    val state = _uiState.value
-    val knownPans = if (PanOwnership.isUsable(state.profilePanNumber)) listOf(state.profilePanNumber) else state.payslips.map { it.officer.pan }
+    // Asked of the database, never of a screen's state: "not read yet" must not pass for "no PAN typed".
+    val typedPan = settingsStore.current().profilePanNumber
+    val knownPans = if (PanOwnership.isUsable(typedPan)) listOf(typedPan) else _uiState.value.payslips.map { it.officer.pan }
     val refusal =
         when (PanOwnership.check(parsed.officer.pan, knownPans)) {
             PanCheck.MATCH -> null
@@ -175,8 +153,7 @@ private suspend fun PayslipViewModel.resetPinIfOwner(
     if (refusal != null) return Result.failure(Exception(refusal))
 
     repository.savePayslip(parsed, pdfBytes)
-    val current = repository.getSettings() ?: com.payslipmax.pdfparser.database.AppSettingsEntity()
-    repository.saveSettings(current.copy(isLockEnabled = false, appPinHash = ""))
+    settingsStore.update { it.copy(isLockEnabled = false, appPinHash = "") }
     _uiState.update { it.copy(isAppLocked = false, isLockEnabled = false, appPinHash = "") }
     return Result.success(Unit)
 }

@@ -6,6 +6,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.runComposeUiTest
 import com.payslipmax.pdfparser.crypto.ContextHolder
+import com.payslipmax.pdfparser.repository.AppSettingsStore
 import com.payslipmax.pdfparser.repository.PayslipRepository
 import com.payslipmax.pdfparser.testing.FakePayslipDao
 import com.payslipmax.pdfparser.testing.FakePdfParser
@@ -40,7 +41,8 @@ class PayslipUpgradeSheetUiTest {
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
         ContextHolder.context = RuntimeEnvironment.getApplication()
-        viewModel = PayslipViewModel(PayslipRepository(FakePayslipDao(), FakePdfParser(), testDispatcher))
+        val dao = FakePayslipDao()
+        viewModel = PayslipViewModel(PayslipRepository(dao, FakePdfParser(), testDispatcher), AppSettingsStore(dao))
         testDispatcher.scheduler.runCurrent()
     }
 

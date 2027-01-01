@@ -21,6 +21,7 @@ import com.payslipmax.pdfparser.ui.backup.BackupRestoreViewModel
 import com.payslipmax.pdfparser.ui.screens.friendoffer.FriendOfferRenewalNotice
 import com.payslipmax.pdfparser.ui.screens.friendoffer.FriendOfferSettingsEntry
 import com.payslipmax.pdfparser.ui.screens.guide.part2.orders.VaultSizeSettings
+import com.payslipmax.pdfparser.ui.settings.PreferencesViewModel
 import com.payslipmax.pdfparser.ui.support.IssueReporter
 import com.payslipmax.pdfparser.ui.theme.AppDimensions
 import com.payslipmax.pdfparser.ui.theme.AppStrings
@@ -34,17 +35,13 @@ fun AccountSubscriptionSection(
     onUpgradePrompt: () -> Unit,
     onNavigateTo: (Screen) -> Unit,
     friendOfferEntry: @Composable () -> Unit = { FriendOfferSettingsEntry() },
+    preferences: PreferencesViewModel = koinInject(),
 ) {
     val premiumPrice by viewModel.premiumPriceState.collectAsState()
 
     FriendOfferRenewalNotice(viewModel.billingManager.subscriptionState)
     SettingsCategoryCard {
-        ProfileOverridesCard(
-            viewModel = viewModel,
-            profileName = uiState.profileName,
-            profileCda = uiState.profileCdaNumber,
-            profilePan = uiState.profilePanNumber,
-        )
+        ProfileOverridesCard(preferences = preferences)
         if (!isFreeLaunchModePlatform()) {
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
             PremiumSettingsCardContentRow(
@@ -68,7 +65,9 @@ fun AccountSubscriptionSection(
 fun SecuritySection(
     viewModel: PayslipViewModel,
     uiState: PayslipUiState,
+    preferences: PreferencesViewModel = koinInject(),
 ) {
+    val choices by preferences.uiState.collectAsState()
     SettingsCategoryHeader(title = AppStrings.settingsSecurityPrivacyHeader)
     SettingsCategoryCard {
         PasscodeSettingsCard(
@@ -88,8 +87,8 @@ fun SecuritySection(
             subtitle = AppStrings.settingsTelemetryDesc,
             trailingContent = {
                 Switch(
-                    checked = uiState.isTelemetryEnabled,
-                    onCheckedChange = { viewModel.setTelemetryEnabled(it) },
+                    checked = choices.isTelemetryEnabled,
+                    onCheckedChange = { preferences.setTelemetryEnabled(it) },
                 )
             },
         )
@@ -97,15 +96,13 @@ fun SecuritySection(
 }
 
 @Composable
-fun PreferencesSection(
-    viewModel: PayslipViewModel,
-    uiState: PayslipUiState,
-) {
+fun PreferencesSection(preferences: PreferencesViewModel = koinInject()) {
+    val choices by preferences.uiState.collectAsState()
     SettingsCategoryHeader(title = AppStrings.settingsThemeLabel)
     SettingsCategoryCard {
         ThemeSelectionCard(
-            currentTheme = uiState.appTheme,
-            onThemeSelect = { viewModel.setAppTheme(it) },
+            currentTheme = choices.appTheme,
+            onThemeSelect = { preferences.setAppTheme(it) },
         )
     }
 }

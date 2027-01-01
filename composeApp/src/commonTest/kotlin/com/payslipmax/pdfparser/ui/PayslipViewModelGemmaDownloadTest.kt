@@ -2,6 +2,7 @@ package com.payslipmax.pdfparser.ui
 
 import com.payslipmax.pdfparser.insights.gemma.BaseModelInstallState
 import com.payslipmax.pdfparser.insights.gemma.GemmaBaseModelInstaller
+import com.payslipmax.pdfparser.repository.AppSettingsStore
 import com.payslipmax.pdfparser.repository.PayslipRepository
 import com.payslipmax.pdfparser.testing.FakePayslipDao
 import com.payslipmax.pdfparser.testing.FakePdfParser
@@ -51,10 +52,12 @@ class PayslipViewModelGemmaDownloadTest {
     @BeforeTest
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
-        val repository = PayslipRepository(FakePayslipDao(), FakePdfParser(), Dispatchers.Unconfined)
+        val dao = FakePayslipDao()
+        val repository = PayslipRepository(dao, FakePdfParser(), Dispatchers.Unconfined)
         viewModel =
             PayslipViewModel(
                 repository = repository,
+                settingsStore = AppSettingsStore(dao),
                 gemmaBaseModelInstaller = fakeInstaller,
             )
     }

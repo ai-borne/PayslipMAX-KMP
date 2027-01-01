@@ -16,8 +16,8 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
-import com.payslipmax.pdfparser.ui.*
 import com.payslipmax.pdfparser.ui.components.dismissKeyboardOnTapOutside
+import com.payslipmax.pdfparser.ui.settings.PreferencesViewModel
 import com.payslipmax.pdfparser.ui.theme.AppDimensions
 import com.payslipmax.pdfparser.ui.theme.AppStrings
 
@@ -49,14 +49,12 @@ fun sanitizeProfileInputs(
 
 @Composable
 fun ProfileOverridesCard(
-    viewModel: PayslipViewModel,
-    profileName: String,
-    profileCda: String,
-    profilePan: String,
+    preferences: PreferencesViewModel,
     modifier: Modifier = Modifier,
 ) {
     var showSheet by remember { mutableStateOf(false) }
-    val subtitleText = formatProfileSubtitle(profileName, profileCda)
+    val profile by preferences.uiState.collectAsState()
+    val subtitleText = formatProfileSubtitle(profile.profileName, profile.profileCdaNumber)
 
     SettingsRow(
         icon = "👤",
@@ -68,11 +66,11 @@ fun ProfileOverridesCard(
 
     if (showSheet) {
         ProfileOverridesBottomSheet(
-            profileName = profileName,
-            profileCda = profileCda,
-            profilePan = profilePan,
+            profileName = profile.profileName,
+            profileCda = profile.profileCdaNumber,
+            profilePan = profile.profilePanNumber,
             onSave = { name, cda, pan ->
-                viewModel.updateProfileOverrides(name, cda, pan)
+                preferences.updateProfileOverrides(name, cda, pan)
                 showSheet = false
             },
             onDismissRequest = { showSheet = false },

@@ -28,6 +28,7 @@ import com.payslipmax.pdfparser.ui.onSubmitImportPassword
 import com.payslipmax.pdfparser.ui.onToggleImportPasswordVisibility
 import com.payslipmax.pdfparser.ui.saveDashboardScrollPosition
 import com.payslipmax.pdfparser.ui.screens.importflow.ImportPayslipDialog
+import com.payslipmax.pdfparser.ui.settings.PreferencesViewModel
 import com.payslipmax.pdfparser.ui.startImport
 import com.payslipmax.pdfparser.ui.theme.AppDimensions
 import com.payslipmax.pdfparser.ui.theme.AppStrings
@@ -41,6 +42,7 @@ fun DashboardScreen(
     modifier: Modifier = Modifier,
     onboardingManager: OnboardingManager = koinInject(),
     suppressCoachmark: Boolean = false,
+    preferences: PreferencesViewModel = koinInject(),
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val payslips = uiState.payslips
@@ -54,6 +56,7 @@ fun DashboardScreen(
         payslips = payslips,
         selected = selected,
         viewModel = viewModel,
+        preferences = preferences,
         onUploadClick = {
             viewModel.startImport()
             showUploadDialog = true
@@ -101,6 +104,7 @@ private fun DashboardContent(
     payslips: List<ParsedPayslip>,
     selected: ParsedPayslip?,
     viewModel: PayslipViewModel,
+    preferences: PreferencesViewModel,
     onUploadClick: () -> Unit,
     showUploadDialog: Boolean,
     onboardingManager: OnboardingManager,
@@ -121,7 +125,7 @@ private fun DashboardContent(
         } else if (payslips.isEmpty()) {
             EmptyDashboardPlaceholder(Modifier.testTag("dashboard_empty"))
         } else {
-            PopulatedDashboard(payslips, selected, viewModel, Modifier.testTag("dashboard_populated"))
+            PopulatedDashboard(payslips, selected, viewModel, preferences, Modifier.testTag("dashboard_populated"))
         }
         DashboardUploadArea(
             onboardingManager = onboardingManager,
@@ -158,9 +162,11 @@ private fun PopulatedDashboard(
     payslips: List<ParsedPayslip>,
     selected: ParsedPayslip?,
     viewModel: PayslipViewModel,
+    preferences: PreferencesViewModel,
     modifier: Modifier = Modifier,
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    val profile by preferences.uiState.collectAsState()
     val scrollState = rememberDashboardScrollState(uiState, viewModel)
 
     Column(
@@ -174,17 +180,14 @@ private fun PopulatedDashboard(
         selected?.let { payslip ->
             OfficerInfoBar(
                 payslip = payslip,
-                profileName = uiState.profileName,
-                profileCda = uiState.profileCdaNumber,
-                profilePan = uiState.profilePanNumber,
+                profileName = profile.profileName,
+                profileCda = profile.profileCdaNumber,
+                profilePan = profile.profilePanNumber,
             )
             Spacer(modifier = Modifier.height(AppDimensions.SpacingMedium))
         }
 
-        YearMonthPickerRow(
-            viewModel = viewModel,
-            selected = selected,
-        )
+        YearMonthPickerRow(viewModel = viewModel, selected = selected)
         selected?.let {
             Spacer(modifier = Modifier.height(AppDimensions.SpacingLarge))
             StatsGridSection(payslip = it)

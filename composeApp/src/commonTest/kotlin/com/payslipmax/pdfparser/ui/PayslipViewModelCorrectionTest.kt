@@ -6,6 +6,7 @@ import com.payslipmax.pdfparser.domain.LedgerBalances
 import com.payslipmax.pdfparser.domain.Officer
 import com.payslipmax.pdfparser.domain.ParsedPayslip
 import com.payslipmax.pdfparser.domain.PayslipSummary
+import com.payslipmax.pdfparser.repository.AppSettingsStore
 import com.payslipmax.pdfparser.repository.PayslipRepository
 import com.payslipmax.pdfparser.testing.FakePayslipDao
 import com.payslipmax.pdfparser.testing.FakePdfParser
@@ -47,8 +48,9 @@ class PayslipViewModelCorrectionTest {
                     taxAndSavings = null,
                 ),
             )
-        repository = PayslipRepository(FakePayslipDao(), fakeParser, Dispatchers.Unconfined)
-        viewModel = PayslipViewModel(repository)
+        val dao = FakePayslipDao()
+        repository = PayslipRepository(dao, fakeParser, Dispatchers.Unconfined)
+        viewModel = PayslipViewModel(repository, AppSettingsStore(dao))
     }
 
     @AfterTest

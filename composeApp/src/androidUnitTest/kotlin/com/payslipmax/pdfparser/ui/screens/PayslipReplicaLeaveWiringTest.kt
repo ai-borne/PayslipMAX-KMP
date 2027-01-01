@@ -6,6 +6,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.runComposeUiTest
 import com.payslipmax.pdfparser.database.PayslipPdfEntity
 import com.payslipmax.pdfparser.database.toEncryptedEntity
+import com.payslipmax.pdfparser.repository.AppSettingsStore
 import com.payslipmax.pdfparser.repository.PayslipRepository
 import com.payslipmax.pdfparser.testing.FakePayslipDao
 import com.payslipmax.pdfparser.testing.FakePdfParser
@@ -14,6 +15,8 @@ import com.payslipmax.pdfparser.testing.SyntheticLeaveAccumulation.payslip
 import com.payslipmax.pdfparser.testing.SyntheticLeaveAccumulation.table
 import com.payslipmax.pdfparser.ui.PayslipViewModel
 import com.payslipmax.pdfparser.ui.selectHistoryDetailPayslip
+import com.payslipmax.pdfparser.ui.settings.PreferencesViewModel
+import com.payslipmax.pdfparser.ui.settings.testPreferences
 import com.payslipmax.pdfparser.ui.theme.AppStrings
 import com.payslipmax.pdfparser.ui.theme.LeaveBankStrings
 import kotlinx.coroutines.Dispatchers
@@ -45,6 +48,7 @@ class PayslipReplicaLeaveWiringTest {
     private val jul2025 = payslip(2025, 7, leave = null, file = "jul.pdf")
     private val pdfBytes = byteArrayOf(1, 2, 3)
     private lateinit var viewModel: PayslipViewModel
+    private lateinit var preferences: PreferencesViewModel
 
     @BeforeTest
     fun setUp() {
@@ -54,7 +58,8 @@ class PayslipReplicaLeaveWiringTest {
             listOf(dec2025, jul2025).forEach { dao.insertPayslip(it.toEncryptedEntity()) }
             dao.insertPayslipPdf(PayslipPdfEntity(dec2025.dateStr, pdfBytes))
         }
-        viewModel = PayslipViewModel(PayslipRepository(dao, FakePdfParser(), Dispatchers.Unconfined))
+        viewModel = PayslipViewModel(PayslipRepository(dao, FakePdfParser(), Dispatchers.Unconfined), AppSettingsStore(dao))
+        preferences = testPreferences(dao)
         testDispatcher.scheduler.runCurrent()
     }
 
@@ -71,7 +76,7 @@ class PayslipReplicaLeaveWiringTest {
     fun aDecemberPayslipShowsTheLeaveSectionExactlyWhenTheKillSwitchIsOn() =
         runComposeUiTest {
             viewModel.selectHistoryDetailPayslip(dec2025.dateStr)
-            setContent { PayslipReplicaDetailScreen(viewModel = viewModel, onBack = {}) }
+            setContent { PayslipReplicaDetailScreen(viewModel = viewModel, preferences = preferences, onBack = {}) }
             testDispatcher.scheduler.runCurrent()
 
             onNodeWithText(AppStrings.pdfCardTapHint).assertExists()
@@ -83,7 +88,7 @@ class PayslipReplicaLeaveWiringTest {
     fun aMonthWithoutATableNeverShowsTheLeaveSection() =
         runComposeUiTest {
             viewModel.selectHistoryDetailPayslip(jul2025.dateStr)
-            setContent { PayslipReplicaDetailScreen(viewModel = viewModel, onBack = {}) }
+            setContent { PayslipReplicaDetailScreen(viewModel = viewModel, preferences = preferences, onBack = {}) }
             testDispatcher.scheduler.runCurrent()
 
             onNodeWithText(AppStrings.pdfCardTapHint).assertExists()
@@ -95,7 +100,7 @@ class PayslipReplicaLeaveWiringTest {
         runComposeUiTest {
             val opened = mutableListOf<Pair<ByteArray, String>>()
             viewModel.selectHistoryDetailPayslip(dec2025.dateStr)
-            setContent { PayslipReplicaDetailScreen(viewModel = viewModel, onBack = {}, onOpenPdf = { bytes, name -> opened += bytes to name }) }
+            setContent { PayslipReplicaDetailScreen(viewModel = viewModel, preferences = preferences, onBack = {}, onOpenPdf = { bytes, name -> opened += bytes to name }) }
             testDispatcher.scheduler.runCurrent()
 
             onNodeWithText(AppStrings.pdfCardTapHint).performClick()

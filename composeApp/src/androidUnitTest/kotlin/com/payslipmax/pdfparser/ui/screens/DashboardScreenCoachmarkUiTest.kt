@@ -2,11 +2,14 @@ package com.payslipmax.pdfparser.ui.screens
 
 import androidx.compose.ui.test.*
 import com.payslipmax.pdfparser.onboarding.OnboardingManager
+import com.payslipmax.pdfparser.repository.AppSettingsStore
 import com.payslipmax.pdfparser.repository.PayslipRepository
 import com.payslipmax.pdfparser.testing.FakeOnboardingStorage
 import com.payslipmax.pdfparser.testing.FakePayslipDao
 import com.payslipmax.pdfparser.testing.FakePdfParser
 import com.payslipmax.pdfparser.ui.PayslipViewModel
+import com.payslipmax.pdfparser.ui.settings.PreferencesViewModel
+import com.payslipmax.pdfparser.ui.settings.testPreferences
 import com.payslipmax.pdfparser.ui.theme.AppStringsOnboarding
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -26,12 +29,15 @@ import kotlin.test.Test
 class DashboardScreenCoachmarkUiTest {
     private val testDispatcher = StandardTestDispatcher()
     private lateinit var viewModel: PayslipViewModel
+    private lateinit var preferences: PreferencesViewModel
 
     @BeforeTest
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
-        val repository = PayslipRepository(FakePayslipDao(), FakePdfParser(), testDispatcher)
-        viewModel = PayslipViewModel(repository)
+        val dao = FakePayslipDao()
+        val repository = PayslipRepository(dao, FakePdfParser(), testDispatcher)
+        viewModel = PayslipViewModel(repository, AppSettingsStore(dao))
+        preferences = testPreferences(dao)
     }
 
     @AfterTest
@@ -52,6 +58,7 @@ class DashboardScreenCoachmarkUiTest {
             setContent {
                 DashboardScreen(
                     viewModel = viewModel,
+                    preferences = preferences,
                     onPickPdf = {},
                     onboardingManager = OnboardingManager(FakeOnboardingStorage(hasCompletedOnboarding = true, hasSeenUploadCoachmark = false)),
                 )
@@ -72,6 +79,7 @@ class DashboardScreenCoachmarkUiTest {
             setContent {
                 DashboardScreen(
                     viewModel = viewModel,
+                    preferences = preferences,
                     onPickPdf = {},
                     onboardingManager = OnboardingManager(FakeOnboardingStorage(hasCompletedOnboarding = true, hasSeenUploadCoachmark = true)),
                 )

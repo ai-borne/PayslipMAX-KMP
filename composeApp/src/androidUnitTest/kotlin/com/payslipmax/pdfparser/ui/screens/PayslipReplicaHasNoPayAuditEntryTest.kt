@@ -10,11 +10,14 @@ import com.payslipmax.pdfparser.domain.LedgerBalances
 import com.payslipmax.pdfparser.domain.Officer
 import com.payslipmax.pdfparser.domain.ParsedPayslip
 import com.payslipmax.pdfparser.domain.PayslipSummary
+import com.payslipmax.pdfparser.repository.AppSettingsStore
 import com.payslipmax.pdfparser.repository.PayslipRepository
 import com.payslipmax.pdfparser.testing.FakePayslipDao
 import com.payslipmax.pdfparser.testing.FakePdfParser
 import com.payslipmax.pdfparser.ui.PayslipViewModel
 import com.payslipmax.pdfparser.ui.selectHistoryDetailPayslip
+import com.payslipmax.pdfparser.ui.settings.PreferencesViewModel
+import com.payslipmax.pdfparser.ui.settings.testPreferences
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.runBlocking
@@ -39,6 +42,7 @@ import kotlin.test.Test
 class PayslipReplicaHasNoPayAuditEntryTest {
     private val testDispatcher = StandardTestDispatcher()
     private lateinit var viewModel: PayslipViewModel
+    private lateinit var preferences: PreferencesViewModel
 
     private fun slip(month: Int) =
         ParsedPayslip(
@@ -57,7 +61,8 @@ class PayslipReplicaHasNoPayAuditEntryTest {
         val dao = FakePayslipDao()
         val repository = PayslipRepository(dao, FakePdfParser(), Dispatchers.Unconfined)
         runBlocking { listOf(7, 8).forEach { dao.insertPayslip(slip(it).toEncryptedEntity()) } }
-        viewModel = PayslipViewModel(repository)
+        viewModel = PayslipViewModel(repository, AppSettingsStore(dao))
+        preferences = testPreferences(dao)
         testDispatcher.scheduler.runCurrent()
     }
 
@@ -75,7 +80,7 @@ class PayslipReplicaHasNoPayAuditEntryTest {
         runComposeUiTest {
             viewModel.selectHistoryDetailPayslip("07/2024")
             testDispatcher.scheduler.runCurrent()
-            setContent { PayslipReplicaDetailScreen(viewModel = viewModel, onBack = {}) }
+            setContent { PayslipReplicaDetailScreen(viewModel = viewModel, preferences = preferences, onBack = {}) }
             testDispatcher.scheduler.runCurrent()
 
             onNodeWithText("Net Remittance (Take Home)").assertExists()

@@ -2,6 +2,7 @@ package com.payslipmax.pdfparser.ui
 
 import com.payslipmax.pdfparser.database.toEncryptedEntity
 import com.payslipmax.pdfparser.insights.LeaveBankCalculator
+import com.payslipmax.pdfparser.repository.AppSettingsStore
 import com.payslipmax.pdfparser.repository.PayslipRepository
 import com.payslipmax.pdfparser.testing.FakePayslipDao
 import com.payslipmax.pdfparser.testing.FakePdfParser
@@ -52,7 +53,7 @@ class PayslipViewModelLeaveBankTest {
         runTest {
             fakeDao.insertPayslip(payslip(2025, 12, table(OVER_CAP_DAYS)).toEncryptedEntity())
             fakeDao.insertPayslip(payslip(2026, 3, leave = null, basicPay = 160_000.0).toEncryptedEntity())
-            val viewModel = PayslipViewModel(repository)
+            val viewModel = PayslipViewModel(repository, AppSettingsStore(fakeDao))
             backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.leaveBankSummary.collect {} }
 
             val summary = viewModel.leaveBankSummary.value
@@ -65,7 +66,7 @@ class PayslipViewModelLeaveBankTest {
     fun importingANewerLeaveStatementReplacesTheBalance() =
         runTest {
             fakeDao.insertPayslip(payslip(2024, 12, table(282)).toEncryptedEntity())
-            val viewModel = PayslipViewModel(repository)
+            val viewModel = PayslipViewModel(repository, AppSettingsStore(fakeDao))
             backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.leaveBankSummary.collect {} }
             assertEquals(282, viewModel.leaveBankSummary.value?.balanceDays)
 
@@ -80,7 +81,7 @@ class PayslipViewModelLeaveBankTest {
         runTest {
             fakeDao.insertPayslip(payslip(2025, 12, table(OVER_CAP_DAYS)).toEncryptedEntity())
             fakeDao.insertPayslip(payslip(2026, 1, leave = null).toEncryptedEntity())
-            val viewModel = PayslipViewModel(repository)
+            val viewModel = PayslipViewModel(repository, AppSettingsStore(fakeDao))
             backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.leaveBankSummary.collect {} }
             assertEquals(OVER_CAP_DAYS, viewModel.leaveBankSummary.value?.balanceDays)
 

@@ -12,6 +12,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
 import com.payslipmax.pdfparser.App
 import com.payslipmax.pdfparser.onboarding.OnboardingManager
+import com.payslipmax.pdfparser.repository.AppSettingsStore
 import com.payslipmax.pdfparser.repository.PayslipRepository
 import com.payslipmax.pdfparser.subscription.DevOverride
 import com.payslipmax.pdfparser.testing.FakeCrashReporter
@@ -73,7 +74,7 @@ class GuideTabInAppTest {
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
         val dao = FakePayslipDao()
-        viewModel = PayslipViewModel(PayslipRepository(dao, FakePdfParser(), Dispatchers.Unconfined), FakeFinancialIntelligenceRepository(dao))
+        viewModel = PayslipViewModel(PayslipRepository(dao, FakePdfParser(), Dispatchers.Unconfined), AppSettingsStore(dao), FakeFinancialIntelligenceRepository(dao))
         composeRule.setContent {
             WithTestKoin(testAppModule(), guideModule) {
                 App(viewModel = viewModel, onPickPdf = {}, onOpenPdf = { _, _ -> }, guideNavState = guideNavState, onboardingManager = onboarding)

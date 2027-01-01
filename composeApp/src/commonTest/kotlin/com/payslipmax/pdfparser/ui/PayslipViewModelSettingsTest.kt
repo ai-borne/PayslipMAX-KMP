@@ -2,9 +2,12 @@ package com.payslipmax.pdfparser.ui
 
 import com.payslipmax.pdfparser.database.*
 import com.payslipmax.pdfparser.domain.*
+import com.payslipmax.pdfparser.repository.AppSettingsStore
 import com.payslipmax.pdfparser.repository.PayslipRepository
 import com.payslipmax.pdfparser.testing.FakePayslipDao
 import com.payslipmax.pdfparser.testing.FakePdfParser
+import com.payslipmax.pdfparser.ui.settings.PreferencesViewModel
+import com.payslipmax.pdfparser.ui.settings.testPreferences
 import com.payslipmax.pdfparser.ui.theme.AppStrings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -29,6 +32,7 @@ class PayslipViewModelSettingsTest {
     private lateinit var fakeParser: FakePdfParser
     private lateinit var repository: PayslipRepository
     private lateinit var viewModel: PayslipViewModel
+    private lateinit var preferences: PreferencesViewModel
 
     @BeforeTest
     fun setUp() {
@@ -36,7 +40,8 @@ class PayslipViewModelSettingsTest {
         fakeDao = FakePayslipDao()
         fakeParser = FakePdfParser()
         repository = PayslipRepository(fakeDao, fakeParser, Dispatchers.Unconfined)
-        viewModel = PayslipViewModel(repository)
+        viewModel = PayslipViewModel(repository, AppSettingsStore(fakeDao))
+        preferences = testPreferences(fakeDao)
     }
 
     @AfterTest
@@ -48,12 +53,12 @@ class PayslipViewModelSettingsTest {
     fun testSettingsChanges() =
         runTest {
             viewModel.setPremiumEnabled(true)
-            viewModel.setAppTheme("dark")
-            viewModel.updateProfileOverrides("Test Officer", "CDA123", "PAN123")
+            preferences.setAppTheme("dark")
+            preferences.updateProfileOverrides("Test Officer", "CDA123", "PAN123")
             runCurrent()
 
-            val state = viewModel.uiState.value
-            assertTrue(state.isPremiumEnabled)
+            assertTrue(viewModel.uiState.value.isPremiumEnabled)
+            val state = preferences.uiState.value
             assertEquals("dark", state.appTheme)
             assertEquals("Test Officer", state.profileName)
             assertEquals("CDA123", state.profileCdaNumber)
@@ -70,7 +75,7 @@ class PayslipViewModelSettingsTest {
             assertTrue(state.isLockEnabled)
             assertFalse(state.isAppLocked)
 
-            val coldViewModel = PayslipViewModel(repository)
+            val coldViewModel = PayslipViewModel(repository, AppSettingsStore(fakeDao))
             runCurrent()
             assertTrue(coldViewModel.uiState.value.isLockEnabled)
             assertTrue(coldViewModel.uiState.value.isAppLocked)
@@ -92,16 +97,16 @@ class PayslipViewModelSettingsTest {
     @Test
     fun aStoredLocalAiChoiceSurvivesEveryOtherSettingsChange() =
         runTest {
-            repository.saveSettings(AppSettingsEntity(useLocalAi = true))
+            fakeDao.insertSettings(AppSettingsEntity(useLocalAi = true))
 
-            viewModel.setAppTheme("dark")
-            viewModel.setTelemetryEnabled(false)
+            preferences.setAppTheme("dark")
+            preferences.setTelemetryEnabled(false)
             viewModel.setPremiumEnabled(true)
             viewModel.setLockEnabled(true, "1234")
-            viewModel.updateProfileOverrides("Test Officer", "CDA123", "PAN123")
+            preferences.updateProfileOverrides("Test Officer", "CDA123", "PAN123")
             runCurrent()
 
-            val stored = assertNotNull(repository.getSettings())
+            val stored = assertNotNull(fakeDao.getSettings())
             assertEquals("dark", stored.appTheme)
             assertTrue(stored.useLocalAi)
         }
@@ -135,7 +140,7 @@ class PayslipViewModelSettingsTest {
     fun testResetPinWithPdfSuccess() =
         runTest {
             viewModel.setLockEnabled(true, "1234")
-            viewModel.updateProfileOverrides("Test Officer", "CDA123", "ABCPE1234F")
+            preferences.updateProfileOverrides("Test Officer", "CDA123", "ABCPE1234F")
             runCurrent()
             viewModel.lockApp()
             runCurrent()
@@ -167,7 +172,7 @@ class PayslipViewModelSettingsTest {
     fun testResetPinWithPdfPanMismatch() =
         runTest {
             viewModel.setLockEnabled(true, "1234")
-            viewModel.updateProfileOverrides("Test Officer", "CDA123", "ABCPE1234F")
+            preferences.updateProfileOverrides("Test Officer", "CDA123", "ABCPE1234F")
             runCurrent()
             viewModel.lockApp()
             runCurrent()
@@ -194,28 +199,10 @@ class PayslipViewModelSettingsTest {
         }
 
     @Test
-    fun testProfileOverridesSanitizationIntegration() =
-        runTest {
-            viewModel.updateProfileOverrides("  Col K. Singh  ", " cda999 ", " pan1234x ")
-            runCurrent()
-
-            val state = viewModel.uiState.value
-            assertEquals("Col K. Singh", state.profileName)
-            assertEquals("CDA999", state.profileCdaNumber)
-            assertEquals("PAN1234X", state.profilePanNumber)
-
-            val persisted = repository.getSettings()
-            assertNotNull(persisted)
-            assertEquals("Col K. Singh", persisted.profileName)
-            assertEquals("CDA999", persisted.profileCdaNumber)
-            assertEquals("PAN1234X", persisted.profilePanNumber)
-        }
-
-    @Test
     fun testResetPinWithPdfUsingSanitizedPan() =
         runTest {
             viewModel.setLockEnabled(true, "1234")
-            viewModel.updateProfileOverrides("  Col K. Singh  ", " cda999 ", " abcpe1234f ")
+            preferences.updateProfileOverrides("  Col K. Singh  ", " cda999 ", " abcpe1234f ")
             runCurrent()
             viewModel.lockApp()
             runCurrent()
@@ -247,7 +234,7 @@ class PayslipViewModelSettingsTest {
     fun testResetPinWithPdfUntrimmedParsedPanMatchesSanitizedPan() =
         runTest {
             viewModel.setLockEnabled(true, "1234")
-            viewModel.updateProfileOverrides("Col K. Singh", "CDA999", "ABCPE1234F")
+            preferences.updateProfileOverrides("Col K. Singh", "CDA999", "ABCPE1234F")
             runCurrent()
             viewModel.lockApp()
             runCurrent()

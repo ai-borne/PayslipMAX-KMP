@@ -28,8 +28,7 @@ import com.payslipmax.pdfparser.ui.screens.guide.GuideNavStateSaver
 import com.payslipmax.pdfparser.ui.screens.guide.GuideTabRoute
 import com.payslipmax.pdfparser.ui.screens.guide.GuideWarmUp
 import com.payslipmax.pdfparser.ui.screens.guide.isGuideEnabled
-import com.payslipmax.pdfparser.ui.theme.PDFParserTheme
-import com.payslipmax.pdfparser.ui.theme.resolveDarkTheme
+import com.payslipmax.pdfparser.ui.settings.PreferredTheme
 import org.koin.compose.koinInject
 
 enum class Screen {
@@ -86,7 +85,7 @@ fun App(
     onboardingManager: OnboardingManager = koinInject(),
 ) {
     val uiState by viewModel.uiState.collectAsState()
-    PDFParserTheme(darkTheme = resolveDarkTheme(uiState.appTheme)) {
+    PreferredTheme {
         if (!uiState.appIntegrityStatus.isAllowedToRun) {
             com.payslipmax.pdfparser.ui.screens.SideloadBlockedScreen(
                 reason =

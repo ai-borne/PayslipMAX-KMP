@@ -4,8 +4,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.window.ComposeUIViewController
 import com.payslipmax.pdfparser.di.appKoinModules
@@ -22,8 +20,8 @@ import com.payslipmax.pdfparser.ui.screens.RetirementCalculatorsScreen
 import com.payslipmax.pdfparser.ui.screens.RetirementPlanningScreen
 import com.payslipmax.pdfparser.ui.screens.TaxPlanningScreen
 import com.payslipmax.pdfparser.ui.screens.guide.GuideCardRoute
-import com.payslipmax.pdfparser.ui.theme.PDFParserTheme
-import com.payslipmax.pdfparser.ui.theme.resolveDarkTheme
+import com.payslipmax.pdfparser.ui.settings.PreferencesViewModel
+import com.payslipmax.pdfparser.ui.settings.PreferredTheme
 import org.koin.core.context.startKoin
 import org.koin.mp.KoinPlatformTools
 import platform.UIKit.UIViewController
@@ -58,6 +56,9 @@ class IosNavHost(
     pushScreen: (screenName: String) -> Unit,
     requestPop: () -> Unit,
 ) {
+    // First: building it applies a stored telemetry opt-out. Shared by every screen tree below, so none starts in the wrong theme.
+    private val preferences: PreferencesViewModel =
+        KoinPlatformTools.defaultContext().get().get()
     private val viewModel: PayslipViewModel =
         KoinPlatformTools.defaultContext().get().get()
     private val navState = AppNavState()
@@ -143,15 +144,14 @@ class IosNavHost(
     /**
      * The single approved way to host Compose in a `UIViewController` on iOS: every VC is its own
      * independent Compose tree that does NOT inherit any provider (theme, etc.) from another VC, so
-     * this factory applies [PDFParserTheme] centrally. Routing all VC creation through here makes an
+     * this factory applies [PreferredTheme] centrally. Routing all VC creation through here makes an
      * un-themed screen — the Phase 4 regression where pushed detail screens rendered in the default
      * light theme — impossible to introduce by forgetting a wrapper. Enforced by the structural
      * guard in `check_tech_debt_limits.py` (no bare `ComposeUIViewController` elsewhere in iosMain).
      */
     private fun themedViewController(content: @Composable () -> Unit): UIViewController =
         ComposeUIViewController {
-            val uiState by viewModel.uiState.collectAsState()
-            PDFParserTheme(darkTheme = resolveDarkTheme(uiState.appTheme)) {
+            PreferredTheme(preferences) {
                 // Mirror Android's App Scaffold host: a Surface establishes both the themed background
                 // and the LocalContentColor baseline. Without it, content that inherits the content
                 // color (e.g. the ScreenBackHeader back arrow) falls back to Compose's default

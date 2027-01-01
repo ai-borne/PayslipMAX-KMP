@@ -12,11 +12,14 @@ import com.payslipmax.pdfparser.domain.PayslipSummary
 import com.payslipmax.pdfparser.onboarding.AndroidOnboardingStorage
 import com.payslipmax.pdfparser.rating.RatingPromptManager
 import com.payslipmax.pdfparser.rating.RatingPromptStorage
+import com.payslipmax.pdfparser.repository.AppSettingsStore
 import com.payslipmax.pdfparser.repository.PayslipRepository
 import com.payslipmax.pdfparser.testing.FakePayslipDao
 import com.payslipmax.pdfparser.testing.FakePdfParser
 import com.payslipmax.pdfparser.ui.PayslipViewModel
 import com.payslipmax.pdfparser.ui.onFilePicked
+import com.payslipmax.pdfparser.ui.settings.PreferencesViewModel
+import com.payslipmax.pdfparser.ui.settings.testPreferences
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.runBlocking
@@ -43,6 +46,7 @@ class DashboardScreenUiTest {
     private lateinit var fakeParser: FakePdfParser
     private lateinit var repository: PayslipRepository
     private lateinit var viewModel: PayslipViewModel
+    private lateinit var preferences: PreferencesViewModel
 
     @BeforeTest
     fun setUp() {
@@ -50,7 +54,8 @@ class DashboardScreenUiTest {
         fakeDao = FakePayslipDao()
         fakeParser = FakePdfParser()
         repository = PayslipRepository(fakeDao, fakeParser, testDispatcher)
-        viewModel = PayslipViewModel(repository)
+        viewModel = PayslipViewModel(repository, AppSettingsStore(fakeDao))
+        preferences = testPreferences(fakeDao)
         // These tests aren't exercising onboarding — pre-seed the coachmark as already-seen so
         // DashboardScreen's default OnboardingManager() doesn't render it over the assertions below.
         ContextHolder.context = RuntimeEnvironment.getApplication()
@@ -72,10 +77,7 @@ class DashboardScreenUiTest {
     fun testLoadingState() =
         runComposeUiTest {
             setContent {
-                DashboardScreen(
-                    viewModel = viewModel,
-                    onPickPdf = {},
-                )
+                DashboardScreen(viewModel = viewModel, preferences = preferences, onPickPdf = {})
             }
 
             // Verify the progress spinner (dashboard_loading tag) exists
@@ -93,10 +95,7 @@ class DashboardScreenUiTest {
             testDispatcher.scheduler.runCurrent()
 
             setContent {
-                DashboardScreen(
-                    viewModel = viewModel,
-                    onPickPdf = {},
-                )
+                DashboardScreen(viewModel = viewModel, preferences = preferences, onPickPdf = {})
             }
 
             // Verify the empty state placeholder (dashboard_empty tag) exists
@@ -129,10 +128,7 @@ class DashboardScreenUiTest {
             testDispatcher.scheduler.runCurrent()
 
             setContent {
-                DashboardScreen(
-                    viewModel = viewModel,
-                    onPickPdf = {},
-                )
+                DashboardScreen(viewModel = viewModel, preferences = preferences, onPickPdf = {})
             }
             testDispatcher.scheduler.runCurrent()
 
@@ -162,10 +158,7 @@ class DashboardScreenUiTest {
             testDispatcher.scheduler.runCurrent()
 
             setContent {
-                DashboardScreen(
-                    viewModel = viewModel,
-                    onPickPdf = {},
-                )
+                DashboardScreen(viewModel = viewModel, preferences = preferences, onPickPdf = {})
             }
             testDispatcher.scheduler.runCurrent()
 
@@ -207,10 +200,7 @@ class DashboardScreenUiTest {
             testDispatcher.scheduler.runCurrent()
 
             setContent {
-                DashboardScreen(
-                    viewModel = viewModel,
-                    onPickPdf = {},
-                )
+                DashboardScreen(viewModel = viewModel, preferences = preferences, onPickPdf = {})
             }
             testDispatcher.scheduler.runCurrent()
 
@@ -223,7 +213,7 @@ class DashboardScreenUiTest {
     fun testRatingPromptFiresAfterSuccessSettlesNotBefore() =
         runComposeUiTest {
             val storage = FakeRatingPromptStorage(cleanSuccessCount = RatingPromptManager.FIRST_PROMPT_THRESHOLD - 1)
-            val ratingViewModel = PayslipViewModel(repository, ratingPromptManager = RatingPromptManager(storage))
+            val ratingViewModel = PayslipViewModel(repository, AppSettingsStore(fakeDao), ratingPromptManager = RatingPromptManager(storage))
             var requestCount = 0
             ratingViewModel.reviewRequester = { requestCount++ }
             fakeParser.result =
@@ -245,10 +235,7 @@ class DashboardScreenUiTest {
             testDispatcher.scheduler.runCurrent()
 
             setContent {
-                DashboardScreen(
-                    viewModel = ratingViewModel,
-                    onPickPdf = {},
-                )
+                DashboardScreen(viewModel = ratingViewModel, preferences = preferences, onPickPdf = {})
             }
             testDispatcher.scheduler.runCurrent()
 

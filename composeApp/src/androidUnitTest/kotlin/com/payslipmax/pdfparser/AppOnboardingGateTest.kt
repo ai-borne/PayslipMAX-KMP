@@ -2,11 +2,14 @@ package com.payslipmax.pdfparser
 
 import androidx.compose.ui.test.*
 import com.payslipmax.pdfparser.onboarding.OnboardingManager
+import com.payslipmax.pdfparser.repository.AppSettingsStore
 import com.payslipmax.pdfparser.repository.PayslipRepository
 import com.payslipmax.pdfparser.testing.FakeOnboardingStorage
 import com.payslipmax.pdfparser.testing.FakePayslipDao
 import com.payslipmax.pdfparser.testing.FakePdfParser
+import com.payslipmax.pdfparser.testing.preferencesTestModule
 import com.payslipmax.pdfparser.ui.PayslipViewModel
+import com.payslipmax.pdfparser.ui.settings.testPreferences
 import com.payslipmax.pdfparser.ui.theme.AppStringsOnboarding
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -14,6 +17,7 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import org.junit.runner.RunWith
+import org.koin.core.context.loadKoinModules
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import kotlin.test.AfterTest
@@ -30,8 +34,11 @@ class AppOnboardingGateTest {
     @BeforeTest
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
-        val repository = PayslipRepository(FakePayslipDao(), FakePdfParser(), testDispatcher)
-        viewModel = PayslipViewModel(repository)
+        val dao = FakePayslipDao()
+        val repository = PayslipRepository(dao, FakePdfParser(), testDispatcher)
+        viewModel = PayslipViewModel(repository, AppSettingsStore(dao))
+        // App asks Koin for it, and the one PayslipApplication started would open the real database.
+        loadKoinModules(preferencesTestModule { testPreferences(dao) })
     }
 
     @AfterTest

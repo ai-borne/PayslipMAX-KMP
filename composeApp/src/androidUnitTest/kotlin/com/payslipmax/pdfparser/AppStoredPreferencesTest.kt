@@ -12,15 +12,19 @@ import com.payslipmax.pdfparser.database.AppSettingsEntity
 import com.payslipmax.pdfparser.database.toEncryptedEntity
 import com.payslipmax.pdfparser.domain.Officer
 import com.payslipmax.pdfparser.nav.AppNavState
+import com.payslipmax.pdfparser.repository.AppSettingsStore
 import com.payslipmax.pdfparser.repository.PayslipRepository
+import com.payslipmax.pdfparser.testing.FakeGemmaInstallTelemetry
 import com.payslipmax.pdfparser.testing.FakePayslipDao
 import com.payslipmax.pdfparser.testing.FakePdfParser
 import com.payslipmax.pdfparser.testing.SyntheticLeaveAccumulation
 import com.payslipmax.pdfparser.testing.WithTestKoin
+import com.payslipmax.pdfparser.testing.preferencesTestModule
 import com.payslipmax.pdfparser.testing.testAppModule
-import com.payslipmax.pdfparser.ui.FakeTelemetry
 import com.payslipmax.pdfparser.ui.PayslipViewModel
 import com.payslipmax.pdfparser.ui.selectHistoryDetailPayslip
+import com.payslipmax.pdfparser.ui.settings.PreferencesViewModel
+import com.payslipmax.pdfparser.ui.settings.testPreferences
 import com.payslipmax.pdfparser.ui.theme.AppStrings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -54,9 +58,10 @@ class AppStoredPreferencesTest {
 
     private val main = StandardTestDispatcher()
     private val dao = FakePayslipDao()
-    private val telemetry = FakeTelemetry()
+    private val telemetry = FakeGemmaInstallTelemetry()
     private val navState = AppNavState()
     private lateinit var viewModel: PayslipViewModel
+    private lateinit var preferences: PreferencesViewModel
 
     @BeforeTest
     fun setUp() = Dispatchers.setMain(main)
@@ -64,6 +69,7 @@ class AppStoredPreferencesTest {
     @AfterTest
     fun tearDown() {
         viewModel.viewModelScope.cancel()
+        preferences.viewModelScope.cancel()
         main.scheduler.runCurrent()
         Dispatchers.resetMain()
     }
@@ -74,9 +80,10 @@ class AppStoredPreferencesTest {
             dao.insertSettings(settings)
             dao.insertPayslip(payslip.toEncryptedEntity())
         }
-        viewModel = PayslipViewModel(PayslipRepository(dao, FakePdfParser(), Dispatchers.Unconfined), gemmaInstallTelemetry = telemetry)
+        viewModel = PayslipViewModel(PayslipRepository(dao, FakePdfParser(), Dispatchers.Unconfined), AppSettingsStore(dao))
+        preferences = testPreferences(dao, telemetry)
         composeRule.setContent {
-            WithTestKoin(testAppModule()) {
+            WithTestKoin(testAppModule(), preferencesTestModule { preferences }) {
                 App(viewModel = viewModel, onPickPdf = {}, onOpenPdf = { _, _ -> }, navState = navState)
             }
         }

@@ -2,6 +2,7 @@ package com.payslipmax.pdfparser.ui
 
 import com.payslipmax.pdfparser.domain.AppIntegrityStatus
 import com.payslipmax.pdfparser.domain.FakeAppIntegrityChecker
+import com.payslipmax.pdfparser.repository.AppSettingsStore
 import com.payslipmax.pdfparser.repository.PayslipRepository
 import com.payslipmax.pdfparser.testing.FakePayslipDao
 import com.payslipmax.pdfparser.testing.FakePdfParser
@@ -35,10 +36,12 @@ class PayslipViewModelIntegrityTest {
     fun viewModel_initializesWithValidIntegrityStatus() =
         runTest {
             val fakeChecker = FakeAppIntegrityChecker(AppIntegrityStatus.Valid)
-            val repository = PayslipRepository(FakePayslipDao(), FakePdfParser())
+            val dao = FakePayslipDao()
+            val repository = PayslipRepository(dao, FakePdfParser())
             val viewModel =
                 PayslipViewModel(
                     repository = repository,
+                    settingsStore = AppSettingsStore(dao),
                     appIntegrityChecker = fakeChecker,
                 )
 
@@ -53,10 +56,12 @@ class PayslipViewModelIntegrityTest {
         runTest {
             val sideloadReason = "APK installed from unknown web source"
             val fakeChecker = FakeAppIntegrityChecker(AppIntegrityStatus.Sideloaded(sideloadReason))
-            val repository = PayslipRepository(FakePayslipDao(), FakePdfParser())
+            val dao = FakePayslipDao()
+            val repository = PayslipRepository(dao, FakePdfParser())
             val viewModel =
                 PayslipViewModel(
                     repository = repository,
+                    settingsStore = AppSettingsStore(dao),
                     appIntegrityChecker = fakeChecker,
                 )
 

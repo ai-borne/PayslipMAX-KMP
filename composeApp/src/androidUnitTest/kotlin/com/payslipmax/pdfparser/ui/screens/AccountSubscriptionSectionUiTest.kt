@@ -7,10 +7,12 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.runComposeUiTest
 import com.payslipmax.pdfparser.crypto.ContextHolder
+import com.payslipmax.pdfparser.repository.AppSettingsStore
 import com.payslipmax.pdfparser.repository.PayslipRepository
 import com.payslipmax.pdfparser.testing.FakePayslipDao
 import com.payslipmax.pdfparser.testing.FakePdfParser
 import com.payslipmax.pdfparser.testing.WithTestKoin
+import com.payslipmax.pdfparser.testing.preferencesTestModule
 import com.payslipmax.pdfparser.ui.PayslipViewModel
 import com.payslipmax.pdfparser.ui.platform.FriendOfferStore
 import com.payslipmax.pdfparser.ui.screens.friendoffer.FriendOfferSettingsEntry
@@ -47,7 +49,8 @@ class AccountSubscriptionSectionUiTest {
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
         ContextHolder.context = RuntimeEnvironment.getApplication()
-        viewModel = PayslipViewModel(PayslipRepository(FakePayslipDao(), FakePdfParser(), testDispatcher))
+        val dao = FakePayslipDao()
+        viewModel = PayslipViewModel(PayslipRepository(dao, FakePdfParser(), testDispatcher), AppSettingsStore(dao))
         testDispatcher.scheduler.runCurrent()
     }
 
@@ -59,7 +62,7 @@ class AccountSubscriptionSectionUiTest {
 
     @Composable
     private fun Section(enabled: Boolean? = null) {
-        WithTestKoin {
+        WithTestKoin(preferencesTestModule()) {
             val state = viewModel.uiState.value
             if (enabled == null) {
                 AccountSubscriptionSection(viewModel = viewModel, uiState = state, onUpgradePrompt = {}, onNavigateTo = {})

@@ -169,14 +169,6 @@ class PayslipRepository(
      */
     suspend fun seedMockData() = com.payslipmax.pdfparser.database.MockDataSeeder.seedDatabase(payslipDao)
 
-    fun getSettingsFlow(): Flow<AppSettingsEntity?> = payslipDao.getSettingsFlow()
-
-    suspend fun getSettings(): AppSettingsEntity? = withContext(dispatcher) { payslipDao.getSettings() }
-
-    suspend fun saveSettings(settings: AppSettingsEntity) = withContext(dispatcher) { payslipDao.insertSettings(settings) }
-
-    suspend fun clearSettings() = withContext(dispatcher) { payslipDao.clearSettings() }
-
     /** Number of decryptable payslips currently stored — what a backup will actually contain. */
     suspend fun getStoredPayslipCount(): Int = withContext(dispatcher) { getAllPayslips().first().size }
 }

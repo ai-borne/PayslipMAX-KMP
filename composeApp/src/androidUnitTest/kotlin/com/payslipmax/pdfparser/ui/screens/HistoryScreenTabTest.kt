@@ -3,6 +3,7 @@ package com.payslipmax.pdfparser.ui.screens
 import androidx.compose.ui.test.*
 import com.payslipmax.pdfparser.database.toEncryptedEntity
 import com.payslipmax.pdfparser.domain.*
+import com.payslipmax.pdfparser.repository.AppSettingsStore
 import com.payslipmax.pdfparser.repository.PayslipRepository
 import com.payslipmax.pdfparser.testing.FakePayslipDao
 import com.payslipmax.pdfparser.testing.FakePdfParser
@@ -65,7 +66,7 @@ class HistoryScreenTabTest {
         fakeParser = FakePdfParser()
         repository = PayslipRepository(fakeDao, fakeParser, Dispatchers.Unconfined)
         financialRepository = FakeFinancialIntelligenceRepository(fakeDao)
-        viewModel = PayslipViewModel(repository, financialRepository)
+        viewModel = PayslipViewModel(repository, AppSettingsStore(fakeDao), financialRepository)
     }
 
     @AfterTest

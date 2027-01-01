@@ -1,5 +1,6 @@
 package com.payslipmax.pdfparser.di
 
+import com.payslipmax.pdfparser.repository.AppSettingsStore
 import com.payslipmax.pdfparser.repository.BackupFiles
 import com.payslipmax.pdfparser.repository.BackupTelemetry
 import com.payslipmax.pdfparser.repository.FinancialIntelligenceRepository
@@ -46,6 +47,7 @@ class GemmaInstallerDiWiringTest {
                     appModule,
                     module {
                         single { PayslipRepository(FakePayslipDao(), FakePdfParser(), Dispatchers.Unconfined) }
+                        single { AppSettingsStore(FakePayslipDao()) }
                         single<FinancialIntelligenceRepository> { FakeFinancialIntelligenceRepository() }
                         single { PayslipBackupService(FakePayslipDao(), Dispatchers.Unconfined) }
                         single<BackupFiles> { FakeBackupFiles() }

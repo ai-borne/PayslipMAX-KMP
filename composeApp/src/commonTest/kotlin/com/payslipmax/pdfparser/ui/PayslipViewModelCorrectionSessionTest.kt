@@ -1,6 +1,7 @@
 package com.payslipmax.pdfparser.ui
 
 import com.payslipmax.pdfparser.domain.*
+import com.payslipmax.pdfparser.repository.AppSettingsStore
 import com.payslipmax.pdfparser.repository.PayslipRepository
 import com.payslipmax.pdfparser.testing.FakePayslipDao
 import com.payslipmax.pdfparser.testing.FakePdfParser
@@ -43,8 +44,9 @@ class PayslipViewModelCorrectionSessionTest {
                     taxAndSavings = null,
                 ),
             )
-        repository = PayslipRepository(FakePayslipDao(), fakeParser, Dispatchers.Unconfined)
-        viewModel = PayslipViewModel(repository)
+        val dao = FakePayslipDao()
+        repository = PayslipRepository(dao, fakeParser, Dispatchers.Unconfined)
+        viewModel = PayslipViewModel(repository, AppSettingsStore(dao))
     }
 
     @AfterTest

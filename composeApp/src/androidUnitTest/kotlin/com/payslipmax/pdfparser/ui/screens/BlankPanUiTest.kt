@@ -10,14 +10,16 @@ import com.payslipmax.pdfparser.database.toEncryptedEntity
 import com.payslipmax.pdfparser.domain.LEGACY_UNREAD_PAN
 import com.payslipmax.pdfparser.domain.Officer
 import com.payslipmax.pdfparser.onboarding.AndroidOnboardingStorage
+import com.payslipmax.pdfparser.repository.AppSettingsStore
 import com.payslipmax.pdfparser.repository.PayslipRepository
 import com.payslipmax.pdfparser.testing.FakePayslipDao
 import com.payslipmax.pdfparser.testing.FakePdfParser
 import com.payslipmax.pdfparser.testing.SyntheticLeaveAccumulation
 import com.payslipmax.pdfparser.ui.PayslipViewModel
 import com.payslipmax.pdfparser.ui.selectHistoryDetailPayslip
+import com.payslipmax.pdfparser.ui.settings.PreferencesViewModel
+import com.payslipmax.pdfparser.ui.settings.testPreferences
 import com.payslipmax.pdfparser.ui.theme.AppStrings
-import com.payslipmax.pdfparser.ui.updateProfileOverrides
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.runBlocking
@@ -40,6 +42,7 @@ class BlankPanUiTest {
     private val testDispatcher = StandardTestDispatcher()
     private val dao = FakePayslipDao()
     private lateinit var viewModel: PayslipViewModel
+    private lateinit var preferences: PreferencesViewModel
 
     @BeforeTest
     fun setUp() {
@@ -61,19 +64,20 @@ class BlankPanUiTest {
     private fun store(pan: String) {
         val payslip = SyntheticLeaveAccumulation.payslip(2024, 8).copy(officer = Officer("Test Officer", CDA, pan))
         runBlocking { dao.insertPayslip(payslip.toEncryptedEntity()) }
-        viewModel = PayslipViewModel(PayslipRepository(dao, FakePdfParser(), Dispatchers.Unconfined))
+        viewModel = PayslipViewModel(PayslipRepository(dao, FakePdfParser(), Dispatchers.Unconfined), AppSettingsStore(dao))
+        preferences = testPreferences(dao)
         testDispatcher.scheduler.runCurrent()
     }
 
     private fun ComposeUiTest.showDashboard() {
-        setContent { DashboardScreen(viewModel = viewModel, onPickPdf = {}) }
+        setContent { DashboardScreen(viewModel = viewModel, preferences = preferences, onPickPdf = {}) }
         testDispatcher.scheduler.runCurrent()
         onNodeWithText("${AppStrings.cdaInfoLabel}: $CDA").assertExists()
     }
 
     private fun ComposeUiTest.showPayslip() {
         viewModel.selectHistoryDetailPayslip("08/2024")
-        setContent { PayslipReplicaDetailScreen(viewModel = viewModel, onBack = {}) }
+        setContent { PayslipReplicaDetailScreen(viewModel = viewModel, preferences = preferences, onBack = {}) }
         testDispatcher.scheduler.runCurrent()
         onNodeWithText("${AppStrings.replicaCdaPrefix}$CDA").assertExists()
     }
@@ -120,7 +124,7 @@ class BlankPanUiTest {
             assertPanLine("AB*****34F")
         }
         runComposeUiTest {
-            viewModel.updateProfileOverrides("Test Officer", CDA, "ABCPE1234F")
+            preferences.updateProfileOverrides("Test Officer", CDA, "ABCPE1234F")
             testDispatcher.scheduler.runCurrent()
             showPayslip()
             assertPanLine("ABCPE1234F")
