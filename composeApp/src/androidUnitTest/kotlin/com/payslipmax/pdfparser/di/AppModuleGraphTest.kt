@@ -1,7 +1,6 @@
 package com.payslipmax.pdfparser.di
 
 import com.payslipmax.pdfparser.domain.AppIntegrityChecker
-import com.payslipmax.pdfparser.insights.gemma.GemmaModelStorageManager
 import com.payslipmax.pdfparser.onboarding.OnboardingStorage
 import com.payslipmax.pdfparser.rating.RatingPromptManager
 import com.payslipmax.pdfparser.telemetry.InstallationIdStorage
@@ -28,7 +27,6 @@ class AppModuleGraphTest {
             extraTypes =
                 listOf(
                     CoroutineDispatcher::class,
-                    GemmaModelStorageManager::class,
                     InstallationIdStorage::class,
                     AppIntegrityChecker::class,
                     RatingPromptManager::class,

@@ -10,7 +10,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.payslipmax.pdfparser.nav.AppNavState
 import com.payslipmax.pdfparser.onboarding.OnboardingManager
-import com.payslipmax.pdfparser.ui.PayslipUiState
 import com.payslipmax.pdfparser.ui.PayslipViewModel
 import com.payslipmax.pdfparser.ui.screens.OnboardingScreen
 import com.payslipmax.pdfparser.ui.screens.guide.GuideNavState
@@ -24,7 +23,6 @@ import com.payslipmax.pdfparser.ui.screens.guide.GuideNavState
 internal fun MainContentWithOnboarding(
     navState: AppNavState,
     guideNavState: GuideNavState?,
-    uiState: PayslipUiState,
     viewModel: PayslipViewModel,
     onPickPdf: (onResult: (ByteArray, String) -> Unit) -> Unit,
     onOpenPdf: (pdfBytes: ByteArray, filename: String) -> Unit,
@@ -38,7 +36,6 @@ internal fun MainContentWithOnboarding(
         MainScaffold(
             navState = navState,
             guideNavState = guideNavState,
-            uiState = uiState,
             viewModel = viewModel,
             onPickPdf = onPickPdf,
             onOpenPdf = onOpenPdf,

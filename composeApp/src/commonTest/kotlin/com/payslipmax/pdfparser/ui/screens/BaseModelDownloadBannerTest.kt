@@ -1,6 +1,6 @@
 package com.payslipmax.pdfparser.ui.screens
 
-import com.payslipmax.pdfparser.ui.PayslipUiState
+import com.payslipmax.pdfparser.ui.modeldownload.ModelDownloadUiState
 import com.payslipmax.pdfparser.ui.theme.GemmaModelStrings
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -18,14 +18,14 @@ import kotlin.test.assertTrue
 class BaseModelDownloadBannerTest {
     @Test
     fun bannerIsVisibleWhenWaitingForWifi() {
-        val state = PayslipUiState(isWaitingForWifi = true)
+        val state = ModelDownloadUiState(isWaitingForWifi = true)
         assertTrue(isModelBannerVisible(state), "Banner should be visible when waiting for Wi-Fi")
     }
 
     @Test
     fun bannerSuppressesErrorMinus15() {
         val state =
-            PayslipUiState(
+            ModelDownloadUiState(
                 modelDownloadError = "Local AI model requires Google Play installation (Error -15: Unrecognized install)",
             )
         assertFalse(isModelBannerVisible(state), "Banner should suppress -15 error on non-Play sideloads")
@@ -33,39 +33,39 @@ class BaseModelDownloadBannerTest {
 
     @Test
     fun bannerIsVisibleOnGenuineError() {
-        val state = PayslipUiState(modelDownloadError = "No space left on device")
+        val state = ModelDownloadUiState(modelDownloadError = "No space left on device")
         assertTrue(isModelBannerVisible(state), "Banner should be visible on genuine error")
     }
 
     @Test
     fun bannerIsHiddenWhenDismissedAcrossAllStates() {
-        val downloading = PayslipUiState(isDownloadingModel = true, isModelBannerDismissed = true)
+        val downloading = ModelDownloadUiState(isDownloadingModel = true, isModelBannerDismissed = true)
         assertFalse(isModelBannerVisible(downloading), "Banner must hide when dismissed during download")
 
-        val waiting = PayslipUiState(isWaitingForWifi = true, isModelBannerDismissed = true)
+        val waiting = ModelDownloadUiState(isWaitingForWifi = true, isModelBannerDismissed = true)
         assertFalse(isModelBannerVisible(waiting), "Banner must hide when dismissed while waiting for Wi-Fi")
 
-        val error = PayslipUiState(modelDownloadError = "Network timeout", isModelBannerDismissed = true)
+        val error = ModelDownloadUiState(modelDownloadError = "Network timeout", isModelBannerDismissed = true)
         assertFalse(isModelBannerVisible(error), "Banner must hide when dismissed during error")
     }
 
     @Test
     fun resolveTitleForWaitingForWifi() {
-        val state = PayslipUiState(isWaitingForWifi = true)
+        val state = ModelDownloadUiState(isWaitingForWifi = true)
         val title = resolveBannerTitle(state, hasError = false)
         assertEquals(GemmaModelStrings.gemmaModelWaitingForWifiTitle, title)
     }
 
     @Test
     fun resolveTitleForActiveDownloadingWithProgress() {
-        val state = PayslipUiState(isDownloadingModel = true, modelDownloadProgress = 0.65f)
+        val state = ModelDownloadUiState(isDownloadingModel = true, modelDownloadProgress = 0.65f)
         val title = resolveBannerTitle(state, hasError = false)
         assertEquals("${GemmaModelStrings.gemmaModelDownloadingTitle} (65%)", title)
     }
 
     @Test
     fun resolveTitleForPausedError() {
-        val state = PayslipUiState(modelDownloadError = "Network connection failed")
+        val state = ModelDownloadUiState(modelDownloadError = "Network connection failed")
         val title = resolveBannerTitle(state, hasError = true)
         assertEquals(GemmaModelStrings.gemmaModelPausedTitle, title)
     }
@@ -73,7 +73,7 @@ class BaseModelDownloadBannerTest {
     @Test
     fun resolveSubtitleForPausedErrorNeverShowsRawTechnicalException() {
         val rawError = "java.io.IOException: SSL handshake aborted: failure in SSL library, cert expired"
-        val state = PayslipUiState(modelDownloadError = rawError)
+        val state = ModelDownloadUiState(modelDownloadError = rawError)
         val subtitle = resolveBannerSubtitle(state, hasError = true)
 
         assertEquals(GemmaModelStrings.gemmaModelPausedSubtitle, subtitle)

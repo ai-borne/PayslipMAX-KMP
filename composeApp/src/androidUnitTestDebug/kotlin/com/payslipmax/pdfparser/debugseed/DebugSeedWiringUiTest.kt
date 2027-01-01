@@ -15,6 +15,7 @@ import com.payslipmax.pdfparser.testing.FakePayslipDao
 import com.payslipmax.pdfparser.testing.FakePdfParser
 import com.payslipmax.pdfparser.testing.WithTestKoin
 import com.payslipmax.pdfparser.testing.backupViewModelTestModule
+import com.payslipmax.pdfparser.testing.modelDownloadTestModule
 import com.payslipmax.pdfparser.testing.preferencesTestModule
 import com.payslipmax.pdfparser.testing.supportTestModules
 import com.payslipmax.pdfparser.ui.PayslipViewModel
@@ -67,7 +68,7 @@ class DebugSeedWiringUiTest {
                 }
             val viewModel = PayslipViewModel(PayslipRepository(dao, FakePdfParser(), testDispatcher), AppSettingsStore(dao))
             testDispatcher.scheduler.runCurrent()
-            setContent { WithTestKoin(shared, preferencesTestModule(), backupViewModelTestModule(testDispatcher), *supportTestModules(), *variantModules.toTypedArray()) { SettingsScreen(viewModel = viewModel, onNavigateTo = {}) } }
+            setContent { WithTestKoin(shared, preferencesTestModule(), modelDownloadTestModule(), backupViewModelTestModule(testDispatcher), *supportTestModules(), *variantModules.toTypedArray()) { SettingsScreen(viewModel = viewModel, onNavigateTo = {}) } }
             testDispatcher.scheduler.runCurrent()
 
             onNodeWithText(DebugSeedStrings.TITLE).performScrollTo().assertIsDisplayed()

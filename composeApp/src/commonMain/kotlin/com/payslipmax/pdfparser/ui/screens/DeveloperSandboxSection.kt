@@ -5,10 +5,10 @@ import com.payslipmax.pdfparser.subscription.isDebugBuild
 import com.payslipmax.pdfparser.subscription.isTestFlightBuild
 import com.payslipmax.pdfparser.ui.PayslipViewModel
 import com.payslipmax.pdfparser.ui.clearAllData
+import com.payslipmax.pdfparser.ui.modeldownload.ModelDownloadViewModel
 import com.payslipmax.pdfparser.ui.seedMockData
-import com.payslipmax.pdfparser.ui.simulateGemmaDownloadFailure
-import com.payslipmax.pdfparser.ui.simulateGemmaWaitingForWifi
 import com.payslipmax.pdfparser.ui.theme.AppStrings
+import org.koin.compose.koinInject
 
 /**
  * Sandbox actions are destructive (clear all data, seed mock data, forced crashes), so the 7-tap
@@ -25,6 +25,7 @@ internal fun shouldShowDeveloperSandbox(
 fun DeveloperSandboxSection(
     devModeEnabled: Boolean,
     viewModel: PayslipViewModel,
+    modelDownload: ModelDownloadViewModel = koinInject(),
 ) {
     if (shouldShowDeveloperSandbox(devModeEnabled, isDebugBuild(), isTestFlightBuild())) {
         SettingsCategoryHeader(title = AppStrings.settingsStagingTitle)
@@ -41,8 +42,8 @@ fun DeveloperSandboxSection(
                         filename = "unrecognized_military_statement.pdf",
                     )
                 },
-                onSimulateAiFailureClick = { viewModel.simulateGemmaDownloadFailure() },
-                onSimulateAiWaitingForWifiClick = { viewModel.simulateGemmaWaitingForWifi() },
+                onSimulateAiFailureClick = { modelDownload.simulateGemmaDownloadFailure() },
+                onSimulateAiWaitingForWifiClick = { modelDownload.simulateGemmaWaitingForWifi() },
             )
         }
     }

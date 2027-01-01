@@ -1,7 +1,7 @@
 # PayslipViewModel Split — Phase Plan
 
 Status: drafted 2026-12-31 on branch `refactor/payslip-viewmodel-split` (from `main` at `ebb7f029`). Phase 0 done (baseline and this plan, no
-production code changed). **D1–D8 answered by the owner 2026-12-31; P1 and P1b done, P1c (faster checks) done, P2 to P5 done, P6 is next.** Source: item 4 of `15_TechDebt_Register_Nov2026.md`.
+production code changed). **D1–D8 answered by the owner 2026-12-31; P1 and P1b done, P1c (faster checks) done, P2 to P6 done, P7 is next.** Source: item 4 of `15_TechDebt_Register_Nov2026.md`.
 One phase per session, in order. No phase starts until the previous Phase Summary is accepted.
 
 ## The problem in plain words
@@ -407,6 +407,37 @@ release tests redo work even with no change.
 - Gate green: JVM 3818 debug and 3792 release (1 skipped, as before), 42 new per variant; iOS 2922, 36 new; Swift 43, script tests 139. B6 was seen losing a theme and a Premium purchase
   on the old code first. Fifteen deliberate breaks each failed a test. No phone walk, as planned.
 
+## P6 notes (2027-01-01)
+
+- `ui/modeldownload/ModelDownloadViewModel` follows the AI model's download for the whole app: its state, the launch check, resume, dismiss, the sandbox's two "simulate" actions and the
+  install reports. Five state fields, three constructor arguments and `PayslipViewModelGemmaExtensions.kt` are gone. `observeSettings` is now a private function of
+  `PayslipViewModel`, until P12 and P11: another extension file would only have hidden the shared state.
+- **`App` starts the download** (`StartModelDownload`, above the lock screen), not the model's own `init`. Both apps show `App` at launch. It runs again when Android recreates the
+  activity, and that is the retry a failed or paused download gets without a tap. Building the model only starts listening.
+- **Koin, for P13b to look at again.** `ModelDownloadViewModel` is a `single`: two would each report the same install, the download outlives every screen and the lock, and a dismissed
+  banner must stay dismissed. The installer stays a `single` (iOS statics). `GemmaModelStorageManager` and its file checker are `factory`: they hold no state. The manager is off
+  `AppModuleGraphTest`'s unchecked list. Nothing is built when Koin starts.
+- **Double reports: found and fixed.** Every recreated activity left its old view model listening. Two reported one install twice, three reported one failure three times, and recreating after
+  an install reported it again. Now each state is reported once, so install counts from before this release may be too high.
+- **Owner decisions (2027-01-01).** A dismissed banner stays dismissed until the app starts fresh; before, a dark-mode switch brought it back. A failure after a dismiss stays hidden, as
+  before. The retries stay as they were.
+- **Sandbox only:** a simulated banner now survives a dark-mode switch.
+- **Moved tests, same names:** the nine of `PayslipViewModelGemmaDownloadTest` and `testInstallStatePropagationToTelemetry` to `ModelDownloadViewModelTest`;
+  `everyViewModelInstanceSharesOneGemmaInstaller` and `theModelDownloadReportsThroughTheInstanceSettingsSwitchesOff` to `ModelDownloadWiringTest`, which also runs on iOS. The two download
+  checks of `startingTheAppRunsEveryStartupStep` are now `aMissingModelIsAskedForOnceAndTheDownloadIsFollowed`. None dropped. One fake installer replaces three.
+- **Trap for later phases:** `Logger` writes to standard output and to the crash reporter of the *global* Koin, not to Android's log. A test that looks for a leak must watch those two.
+- **Trap:** a second activity built with `Robolectric.buildActivity` in one test run never draws, so nothing in `App` starts. Use `createEmptyComposeRule()` with `ActivityScenario`.
+- **Pixel walk (2027-01-01), separate debug app, made-up payslips.** With a PIN set, a fresh start asked Google Play for the model once behind the lock; the lock screen had no banner, and it
+  appeared after the PIN with no second request. Waiting showed Resume, failure showed Retry; each asked Play once. Dismiss asked for nothing. A dismissed banner stayed hidden through two
+  dark-mode switches and Back and reopen. Each dark-mode switch asked Play once more. The error text was not in the app's log.
+- **Retry gap seen on the walk, as before P6:** Back ends the activity on the Pixel (Android 17), so reopening asks again. Home and reopen keeps the activity and asks for nothing. Register
+  item 35.
+- **The walk could not show** a real download, its progress or Play's mobile data question: Play does not know the separate app, so every real request failed with -100. Nor anything on iOS.
+- **For the iPhone walk after P13b:** the download starts behind the lock; its progress and the banner's end; Dismiss, then a dark-mode switch and a pushed screen and back (the banner stays
+  hidden and nothing is asked again).
+- Gate green: JVM 3842 debug (24 more) and 3815 release (23 more; 1 skipped, as before); iOS 2933 (11 more); Swift 43, script tests 139; R8 release build and iOS link; corpus 139/139. Twenty
+  deliberate breaks each failed a test; two needed a better test or a better aimed break first.
+
 ## Owner decisions (closed)
 
 The owner accepted every recommendation as written, 2026-12-31.
@@ -432,4 +463,4 @@ The owner accepted every recommendation as written, 2026-12-31.
 - [x] P3 support report email moved to `IssueReporter` (2027-01-01)
 - [x] P4 representation letters moved to `RepresentationViewModel` (2027-01-01)
 - [x] P5 settings row has one owner, preferences moved to `PreferencesViewModel` (2027-01-01)
-- [ ] P6 · [ ] P7 · [ ] P8 · [ ] P9 · [ ] P10 · [ ] P11 · [ ] P12 · [ ] P13 · [ ] P13b · [ ] P14
+- [x] P6 · [ ] P7 · [ ] P8 · [ ] P9 · [ ] P10 · [ ] P11 · [ ] P12 · [ ] P13 · [ ] P13b · [ ] P14

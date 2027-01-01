@@ -16,6 +16,7 @@ import com.payslipmax.pdfparser.onboarding.OnboardingManager
 import com.payslipmax.pdfparser.ui.*
 import com.payslipmax.pdfparser.ui.components.AppBottomBar
 import com.payslipmax.pdfparser.ui.components.dismissKeyboardOnTapOutside
+import com.payslipmax.pdfparser.ui.modeldownload.StartModelDownload
 import com.payslipmax.pdfparser.ui.screens.BaseModelDownloadBanner
 import com.payslipmax.pdfparser.ui.screens.DashboardScreen
 import com.payslipmax.pdfparser.ui.screens.HistoryScreen
@@ -85,6 +86,7 @@ fun App(
     onboardingManager: OnboardingManager = koinInject(),
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    StartModelDownload() // here, above the lock: the download must not wait for the PIN
     PreferredTheme {
         if (!uiState.appIntegrityStatus.isAllowedToRun) {
             com.payslipmax.pdfparser.ui.screens.SideloadBlockedScreen(
@@ -108,7 +110,6 @@ fun App(
             MainContentWithOnboarding(
                 navState = navState,
                 guideNavState = guideNavState,
-                uiState = uiState,
                 viewModel = viewModel,
                 onPickPdf = onPickPdf,
                 onOpenPdf = onOpenPdf,
@@ -125,7 +126,6 @@ fun App(
 internal fun MainScaffold(
     navState: AppNavState,
     guideNavState: GuideNavState?,
-    uiState: PayslipUiState,
     viewModel: PayslipViewModel,
     onPickPdf: (onResult: (ByteArray, String) -> Unit) -> Unit,
     onOpenPdf: (pdfBytes: ByteArray, filename: String) -> Unit,
@@ -150,11 +150,7 @@ internal fun MainScaffold(
         // screen's own detailScreenSafeArea() resolves to ~0 on this path (no double padding) while
         // still applying on a standalone iOS detail VC, which has no ancestor to consume it.
         Column(modifier = Modifier.padding(paddingValues).consumeWindowInsets(paddingValues).dismissKeyboardOnTapOutside()) {
-            BaseModelDownloadBanner(
-                uiState = uiState,
-                onResumeDownload = { viewModel.resumeModelDownload() },
-                onDismiss = { viewModel.dismissModelBanner() },
-            )
+            BaseModelDownloadBanner()
             Box(modifier = Modifier.weight(1f)) {
                 ScreenContent(
                     navState = navState,

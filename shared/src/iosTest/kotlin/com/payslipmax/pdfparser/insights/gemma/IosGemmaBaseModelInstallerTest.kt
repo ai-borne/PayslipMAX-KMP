@@ -45,7 +45,7 @@ class IosGemmaBaseModelInstallerTest {
     @Test
     fun secondInstallWhileAFetchIsInFlightDoesNotStartAnotherFetch() =
         runTest {
-            // PayslipViewModel.init and resumeModelDownload() both call install(). Each trigger makes
+            // ModelDownloadViewModel.ensureModelInstalled() and resumeModelDownload() both call install(). Each trigger makes
             // the Swift bridge create a new NSBundleResourceRequest and drop the previous one, and
             // ODR can purge a resource once no live request holds it. The window matters before the
             // first progress callback lands, when the state is still NotStarted.
