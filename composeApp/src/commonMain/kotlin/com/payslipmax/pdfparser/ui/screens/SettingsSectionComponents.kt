@@ -15,11 +15,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import com.payslipmax.pdfparser.Screen
 import com.payslipmax.pdfparser.subscription.isFreeLaunchModePlatform
+import com.payslipmax.pdfparser.telemetry.InstallationIdManager
 import com.payslipmax.pdfparser.ui.*
 import com.payslipmax.pdfparser.ui.backup.BackupRestoreViewModel
 import com.payslipmax.pdfparser.ui.screens.friendoffer.FriendOfferRenewalNotice
 import com.payslipmax.pdfparser.ui.screens.friendoffer.FriendOfferSettingsEntry
 import com.payslipmax.pdfparser.ui.screens.guide.part2.orders.VaultSizeSettings
+import com.payslipmax.pdfparser.ui.support.IssueReporter
 import com.payslipmax.pdfparser.ui.theme.AppDimensions
 import com.payslipmax.pdfparser.ui.theme.AppStrings
 import com.payslipmax.pdfparser.ui.theme.AppStringsPremium
@@ -140,14 +142,14 @@ fun DataManagementSection(
 
 @Composable
 fun HelpSupportSection(
-    viewModel: PayslipViewModel,
     onNavigateTo: (Screen) -> Unit,
+    issueReporter: IssueReporter = koinInject(),
 ) {
     var showReportIssueDialog by remember { mutableStateOf(false) }
     if (showReportIssueDialog) {
         ReportIssueDialog(
             onDismiss = { showReportIssueDialog = false },
-            onSend = { viewModel.submitIssueReport(it) },
+            onSend = { issueReporter.submitIssueReport(it) },
         )
     }
     SettingsCategoryHeader(title = AppStrings.settingsHelpDocsHeader)
@@ -212,11 +214,10 @@ fun SettingsHeader(
 @Composable
 fun VersionFooter(
     modifier: Modifier = Modifier,
+    // The same manager the support report uses, so the ID shown here is the one in the email.
+    installationIds: InstallationIdManager = koinInject(),
 ) {
-    val anonId =
-        remember {
-            com.payslipmax.pdfparser.telemetry.InstallationIdManager().getOrCreateInstallationId()
-        }
+    val anonId = remember { installationIds.getOrCreateInstallationId() }
     Column(
         modifier =
             modifier

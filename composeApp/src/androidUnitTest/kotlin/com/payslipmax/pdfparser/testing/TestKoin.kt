@@ -3,15 +3,20 @@ package com.payslipmax.pdfparser.testing
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
+import com.payslipmax.pdfparser.billing.BillingManager
+import com.payslipmax.pdfparser.billing.FakeBillingManager
+import com.payslipmax.pdfparser.di.supportModule
 import com.payslipmax.pdfparser.onboarding.OnboardingManager
 import com.payslipmax.pdfparser.onboarding.OnboardingStorage
 import com.payslipmax.pdfparser.part2.data.InMemoryLastBackupStorage
 import com.payslipmax.pdfparser.repository.BackupTelemetry
 import com.payslipmax.pdfparser.repository.PayslipBackupService
+import com.payslipmax.pdfparser.telemetry.InstallationIdManager
 import com.payslipmax.pdfparser.ui.backup.BackupRestoreViewModel
 import com.payslipmax.pdfparser.ui.screens.PayAuditEngine
 import com.payslipmax.pdfparser.ui.screens.PayAuditViewModel
 import com.payslipmax.pdfparser.ui.screens.guide.GuideViewModel
+import com.payslipmax.pdfparser.ui.support.EmailSender
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -53,6 +58,25 @@ fun backupViewModelTestModule(dispatcher: CoroutineDispatcher): Module =
             BackupRestoreViewModel(PayslipBackupService(dao, dispatcher), FakeBackupFiles(), BackupTelemetry(FakeCrashReporter(), dao), InMemoryLastBackupStorage())
         }
     }
+
+/**
+ * What Settings' Help section and footer take from Koin (docs/Plan/17 P3): the app's own issue reporter binding, over a fake mail app,
+ * purchase and installation ID. A screen test that renders Settings binds these, or the section cannot resolve it. Two modules, not one
+ * with `includes`: Koin loads an included module last, so the real mail app would replace the fake.
+ */
+fun supportTestModules(
+    emailSender: EmailSender = EmailSender { _, _, _ -> },
+    billingManager: BillingManager = FakeBillingManager(),
+    installationIds: InstallationIdManager = InstallationIdManager(FakeInstallationIdStorage()),
+): Array<Module> =
+    arrayOf(
+        supportModule(),
+        module {
+            single { emailSender }
+            single { billingManager }
+            single { installationIds }
+        },
+    )
 
 /**
  * Runs [content] against an isolated Koin built from [modules]. It never touches the process-wide Koin, so
