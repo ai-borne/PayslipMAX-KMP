@@ -9,6 +9,7 @@ import com.payslipmax.pdfparser.domain.Officer
 import com.payslipmax.pdfparser.domain.ParsedPayslip
 import com.payslipmax.pdfparser.domain.PayslipSummary
 import com.payslipmax.pdfparser.domain.TaxAndSavings
+import com.payslipmax.pdfparser.repository.AppSettingsStore
 import com.payslipmax.pdfparser.repository.PayslipRepository
 import com.payslipmax.pdfparser.testing.FakePayslipDao
 import com.payslipmax.pdfparser.testing.FakePdfParser
@@ -41,7 +42,7 @@ class PayslipViewModelImportTest {
         fakeDao = FakePayslipDao()
         fakeParser = FakePdfParser()
         repository = PayslipRepository(fakeDao, fakeParser, Dispatchers.Unconfined)
-        viewModel = PayslipViewModel(repository)
+        viewModel = PayslipViewModel(repository, AppSettingsStore(fakeDao))
     }
 
     @AfterTest

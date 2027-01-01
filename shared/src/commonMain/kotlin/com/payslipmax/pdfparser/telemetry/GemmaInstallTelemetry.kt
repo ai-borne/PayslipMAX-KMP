@@ -14,17 +14,26 @@ interface GemmaInstallTelemetry {
 }
 
 abstract class BaseGemmaInstallTelemetry : GemmaInstallTelemetry {
-    protected var isEnabled = true
+    // Null until the stored choice has been read. The install is watched from launch, so it can report before that, and "not read yet" must
+    // not count as "allowed" (docs/Plan/17 P5). The latest state waits for the choice.
+    private var choice: Boolean? = null
+    private var waitingState: BaseModelInstallState? = null
     private var lastReportedBoundary: Int? = null
 
+    protected val isEnabled: Boolean get() = choice == true
+
     override fun setTelemetryEnabled(enabled: Boolean) {
-        isEnabled = enabled
+        choice = enabled
         onTelemetryEnabledChanged(enabled)
+        val waiting = waitingState ?: return
+        waitingState = null
+        trackInstallState(waiting)
     }
 
     protected abstract fun onTelemetryEnabledChanged(enabled: Boolean)
 
     override fun trackInstallState(state: BaseModelInstallState) {
+        if (choice == null) waitingState = state
         if (!isEnabled) return
         when (state) {
             is BaseModelInstallState.Downloading -> {

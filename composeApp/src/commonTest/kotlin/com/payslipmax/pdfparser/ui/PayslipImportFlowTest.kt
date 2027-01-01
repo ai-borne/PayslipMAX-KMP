@@ -10,6 +10,7 @@ import com.payslipmax.pdfparser.domain.PayslipSummary
 import com.payslipmax.pdfparser.domain.TaxAndSavings
 import com.payslipmax.pdfparser.rating.RatingPromptManager
 import com.payslipmax.pdfparser.rating.RatingPromptStorage
+import com.payslipmax.pdfparser.repository.AppSettingsStore
 import com.payslipmax.pdfparser.repository.PayslipRepository
 import com.payslipmax.pdfparser.testing.FakePayslipDao
 import com.payslipmax.pdfparser.testing.FakePdfParser
@@ -47,7 +48,7 @@ class PayslipImportFlowTest {
         fakeDao = FakePayslipDao()
         fakeParser = FakePdfParser()
         repository = PayslipRepository(fakeDao, fakeParser, Dispatchers.Unconfined)
-        viewModel = PayslipViewModel(repository)
+        viewModel = PayslipViewModel(repository, AppSettingsStore(fakeDao))
     }
 
     @AfterTest
@@ -210,7 +211,7 @@ class PayslipImportFlowTest {
     fun maybePromptForRating_eligibleCleanNewImport_invokesReviewRequester() =
         runTest {
             val storage = FakeRatingPromptStorage(cleanSuccessCount = RatingPromptManager.FIRST_PROMPT_THRESHOLD - 1)
-            val testViewModel = PayslipViewModel(repository, ratingPromptManager = RatingPromptManager(storage))
+            val testViewModel = PayslipViewModel(repository, AppSettingsStore(fakeDao), ratingPromptManager = RatingPromptManager(storage))
             var requestCount = 0
             testViewModel.reviewRequester = { requestCount++ }
             val mock = createMockPayslip("08/2024")
@@ -226,7 +227,7 @@ class PayslipImportFlowTest {
     fun maybePromptForRating_duplicateReimport_doesNotCallOnCleanParseSuccess() =
         runTest {
             val storage = FakeRatingPromptStorage()
-            val testViewModel = PayslipViewModel(repository, ratingPromptManager = RatingPromptManager(storage))
+            val testViewModel = PayslipViewModel(repository, AppSettingsStore(fakeDao), ratingPromptManager = RatingPromptManager(storage))
             var requestCount = 0
             testViewModel.reviewRequester = { requestCount++ }
             val mock = createMockPayslip("08/2024")
@@ -244,7 +245,7 @@ class PayslipImportFlowTest {
     fun maybePromptForRating_dirtyParse_doesNotCallOnCleanParseSuccess() =
         runTest {
             val storage = FakeRatingPromptStorage()
-            val testViewModel = PayslipViewModel(repository, ratingPromptManager = RatingPromptManager(storage))
+            val testViewModel = PayslipViewModel(repository, AppSettingsStore(fakeDao), ratingPromptManager = RatingPromptManager(storage))
             var requestCount = 0
             testViewModel.reviewRequester = { requestCount++ }
             val dirty = createMockPayslip("08/2024").copy(needsReview = true)
@@ -261,7 +262,7 @@ class PayslipImportFlowTest {
     fun maybePromptForRating_belowThreshold_doesNotInvokeReviewRequester() =
         runTest {
             val storage = FakeRatingPromptStorage(cleanSuccessCount = 0)
-            val testViewModel = PayslipViewModel(repository, ratingPromptManager = RatingPromptManager(storage))
+            val testViewModel = PayslipViewModel(repository, AppSettingsStore(fakeDao), ratingPromptManager = RatingPromptManager(storage))
             var requestCount = 0
             testViewModel.reviewRequester = { requestCount++ }
             val mock = createMockPayslip("08/2024")

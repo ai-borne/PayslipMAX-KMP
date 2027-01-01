@@ -8,16 +8,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
- * Persists the user's choice to enable or disable telemetry collection.
- */
-fun PayslipViewModel.setTelemetryEnabled(enabled: Boolean) {
-    viewModelScope.launch {
-        val current = repository.getSettings() ?: com.payslipmax.pdfparser.database.AppSettingsEntity()
-        repository.saveSettings(current.copy(isTelemetryEnabled = enabled))
-    }
-}
-
-/**
  * Tier 6's base model is a mandatory, free-for-all background install: it fires on every launch.
  * Re-checks [GemmaModelStorageManager.verifyModelFile] on every init (not
  * just first-ever launch): a previously-installed model that's missing or fails validation (OS
@@ -120,35 +110,21 @@ private fun PayslipUiState.applyInstallState(installState: BaseModelInstallState
             )
     }
 
+/** The app lock and Premium, until P12 and P11. Every value comes from the database, so the first one may decide whether the app starts locked. */
 internal fun PayslipViewModel.observeSettings() {
     var isFirstSettingsLoad = true
-    var previousPremiumEnabled = false
     viewModelScope.launch {
-        repository.getSettingsFlow().collect { settings ->
-            val isPremium = settings?.isPremiumEnabled ?: false
-            val isTelemetry = settings?.isTelemetryEnabled ?: true
-            gemmaInstallTelemetry.setTelemetryEnabled(isTelemetry)
-            _uiState.update { state ->
-                val isLocked =
-                    if (isFirstSettingsLoad) {
-                        isFirstSettingsLoad = false
-                        settings?.isLockEnabled ?: false
-                    } else {
-                        state.isAppLocked && (settings?.isLockEnabled ?: false)
-                    }
-                state.copy(
-                    isPremiumEnabled = isPremium,
-                    appTheme = settings?.appTheme ?: "system",
-                    isLockEnabled = settings?.isLockEnabled ?: false,
-                    appPinHash = settings?.appPinHash ?: "",
-                    profileName = settings?.profileName ?: "",
-                    profileCdaNumber = settings?.profileCdaNumber ?: "",
-                    profilePanNumber = settings?.profilePanNumber ?: "",
-                    isAppLocked = isLocked,
-                    isTelemetryEnabled = isTelemetry,
+        settingsStore.settings.collect { settings ->
+            val isFirst = isFirstSettingsLoad
+            isFirstSettingsLoad = false
+            _uiState.update {
+                it.copy(
+                    isPremiumEnabled = settings.isPremiumEnabled,
+                    isLockEnabled = settings.isLockEnabled,
+                    appPinHash = settings.appPinHash,
+                    isAppLocked = settings.isLockEnabled && (isFirst || it.isAppLocked),
                 )
             }
-            previousPremiumEnabled = isPremium
         }
     }
 }

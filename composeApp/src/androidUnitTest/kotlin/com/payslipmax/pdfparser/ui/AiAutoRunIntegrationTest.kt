@@ -7,6 +7,7 @@ import com.payslipmax.pdfparser.domain.LedgerBalances
 import com.payslipmax.pdfparser.domain.Officer
 import com.payslipmax.pdfparser.domain.ParsedPayslip
 import com.payslipmax.pdfparser.domain.PayslipSummary
+import com.payslipmax.pdfparser.repository.AppSettingsStore
 import com.payslipmax.pdfparser.repository.PayslipRepository
 import com.payslipmax.pdfparser.subscription.DevOverride
 import com.payslipmax.pdfparser.subscription.FeatureGate
@@ -53,7 +54,7 @@ class AiAutoRunIntegrationTest {
         Dispatchers.resetMain()
     }
 
-    private fun createViewModel() = PayslipViewModel(repository, fakeFinancialRepo)
+    private fun createViewModel() = PayslipViewModel(repository, AppSettingsStore(fakeDao), fakeFinancialRepo)
 
     private fun buildPayslip(dateStr: String): ParsedPayslip {
         val parts = dateStr.split("/")

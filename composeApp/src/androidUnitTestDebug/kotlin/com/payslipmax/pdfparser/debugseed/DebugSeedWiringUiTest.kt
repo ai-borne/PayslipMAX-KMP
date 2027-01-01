@@ -8,12 +8,14 @@ import androidx.compose.ui.test.runComposeUiTest
 import com.payslipmax.pdfparser.crypto.ContextHolder
 import com.payslipmax.pdfparser.database.PayslipDao
 import com.payslipmax.pdfparser.di.variantModules
+import com.payslipmax.pdfparser.repository.AppSettingsStore
 import com.payslipmax.pdfparser.repository.FinancialIntelligenceRepository
 import com.payslipmax.pdfparser.repository.PayslipRepository
 import com.payslipmax.pdfparser.testing.FakePayslipDao
 import com.payslipmax.pdfparser.testing.FakePdfParser
 import com.payslipmax.pdfparser.testing.WithTestKoin
 import com.payslipmax.pdfparser.testing.backupViewModelTestModule
+import com.payslipmax.pdfparser.testing.preferencesTestModule
 import com.payslipmax.pdfparser.testing.supportTestModules
 import com.payslipmax.pdfparser.ui.PayslipViewModel
 import com.payslipmax.pdfparser.ui.screens.SettingsScreen
@@ -63,9 +65,9 @@ class DebugSeedWiringUiTest {
                     single<PayslipDao> { dao }
                     single { FinancialIntelligenceRepository(get(), Dispatchers.Unconfined) }
                 }
-            val viewModel = PayslipViewModel(PayslipRepository(dao, FakePdfParser(), testDispatcher))
+            val viewModel = PayslipViewModel(PayslipRepository(dao, FakePdfParser(), testDispatcher), AppSettingsStore(dao))
             testDispatcher.scheduler.runCurrent()
-            setContent { WithTestKoin(shared, backupViewModelTestModule(testDispatcher), *supportTestModules(), *variantModules.toTypedArray()) { SettingsScreen(viewModel = viewModel, onNavigateTo = {}) } }
+            setContent { WithTestKoin(shared, preferencesTestModule(), backupViewModelTestModule(testDispatcher), *supportTestModules(), *variantModules.toTypedArray()) { SettingsScreen(viewModel = viewModel, onNavigateTo = {}) } }
             testDispatcher.scheduler.runCurrent()
 
             onNodeWithText(DebugSeedStrings.TITLE).performScrollTo().assertIsDisplayed()

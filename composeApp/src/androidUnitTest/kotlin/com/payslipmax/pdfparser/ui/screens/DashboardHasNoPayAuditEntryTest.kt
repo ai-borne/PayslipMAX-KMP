@@ -13,10 +13,13 @@ import com.payslipmax.pdfparser.domain.Officer
 import com.payslipmax.pdfparser.domain.ParsedPayslip
 import com.payslipmax.pdfparser.domain.PayslipSummary
 import com.payslipmax.pdfparser.onboarding.AndroidOnboardingStorage
+import com.payslipmax.pdfparser.repository.AppSettingsStore
 import com.payslipmax.pdfparser.repository.PayslipRepository
 import com.payslipmax.pdfparser.testing.FakePayslipDao
 import com.payslipmax.pdfparser.testing.FakePdfParser
 import com.payslipmax.pdfparser.ui.PayslipViewModel
+import com.payslipmax.pdfparser.ui.settings.PreferencesViewModel
+import com.payslipmax.pdfparser.ui.settings.testPreferences
 import com.payslipmax.pdfparser.ui.theme.PayAuditStrings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -43,6 +46,7 @@ import kotlin.test.Test
 class DashboardHasNoPayAuditEntryTest {
     private val testDispatcher = StandardTestDispatcher()
     private lateinit var viewModel: PayslipViewModel
+    private lateinit var preferences: PreferencesViewModel
 
     @BeforeTest
     fun setUp() {
@@ -62,7 +66,8 @@ class DashboardHasNoPayAuditEntryTest {
                 taxAndSavings = null,
             )
         runBlocking { dao.insertPayslip(slip.toEncryptedEntity()) }
-        viewModel = PayslipViewModel(repository)
+        viewModel = PayslipViewModel(repository, AppSettingsStore(dao))
+        preferences = testPreferences(dao)
         testDispatcher.scheduler.runCurrent()
     }
 
@@ -80,7 +85,7 @@ class DashboardHasNoPayAuditEntryTest {
     @Test
     fun populatedDashboardOffersNoWayIntoPayAudit() =
         runComposeUiTest {
-            setContent { DashboardScreen(viewModel = viewModel, onPickPdf = {}) }
+            setContent { DashboardScreen(viewModel = viewModel, preferences = preferences, onPickPdf = {}) }
             testDispatcher.scheduler.runCurrent()
 
             onNodeWithTag("dashboard_populated").assertExists()

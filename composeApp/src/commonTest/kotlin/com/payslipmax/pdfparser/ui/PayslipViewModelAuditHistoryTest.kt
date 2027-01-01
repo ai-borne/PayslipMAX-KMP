@@ -8,6 +8,7 @@ import com.payslipmax.pdfparser.domain.LedgerBalances
 import com.payslipmax.pdfparser.domain.Officer
 import com.payslipmax.pdfparser.domain.ParsedPayslip
 import com.payslipmax.pdfparser.domain.PayslipSummary
+import com.payslipmax.pdfparser.repository.AppSettingsStore
 import com.payslipmax.pdfparser.repository.FinancialIntelligenceRepository
 import com.payslipmax.pdfparser.repository.PayslipRepository
 import com.payslipmax.pdfparser.testing.FakePayslipDao
@@ -61,7 +62,7 @@ class PayslipViewModelAuditHistoryTest {
     @AfterTest
     fun tearDown() = Dispatchers.resetMain()
 
-    private fun viewModel() = PayslipViewModel(repository, intelligence)
+    private fun viewModel() = PayslipViewModel(repository, AppSettingsStore(dao), intelligence)
 
     private fun slip(dateStr: String) =
         dateStr.split("/").let { (m, y) ->

@@ -35,7 +35,7 @@ class PayslipBackupServiceTest {
                     isPremiumEnabled = true,
                     appTheme = "light",
                 )
-            repository.saveSettings(settings)
+            fakeDao.insertSettings(settings)
 
             // 2. Export backup
             val exportResult = service.export(Secret.of("backup-pwd"))
@@ -44,9 +44,9 @@ class PayslipBackupServiceTest {
 
             // 3. Wreak havoc / clear database
             repository.clearAll()
-            repository.clearSettings()
+            fakeDao.clearSettings()
             assertTrue(repository.getAllPayslips().first().isEmpty())
-            assertNull(repository.getSettings())
+            assertNull(fakeDao.getSettings())
 
             // 4. Import backup
             val importResult = service.restore(backupBytes, Secret.of("backup-pwd"))
@@ -57,7 +57,7 @@ class PayslipBackupServiceTest {
             assertEquals(1, restoredPayslips.size)
             assertEquals("08/2024", restoredPayslips.first().dateStr)
 
-            val restoredSettings = repository.getSettings()
+            val restoredSettings = fakeDao.getSettings()
             assertNotNull(restoredSettings)
             // Entitlement never travels inside a backup (D3): the device had none at import time
             // (settings were cleared in step 3), so it stays free even though the backup was premium.

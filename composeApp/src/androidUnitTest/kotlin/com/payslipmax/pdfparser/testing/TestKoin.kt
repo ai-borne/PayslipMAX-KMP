@@ -16,6 +16,8 @@ import com.payslipmax.pdfparser.ui.backup.BackupRestoreViewModel
 import com.payslipmax.pdfparser.ui.screens.PayAuditEngine
 import com.payslipmax.pdfparser.ui.screens.PayAuditViewModel
 import com.payslipmax.pdfparser.ui.screens.guide.GuideViewModel
+import com.payslipmax.pdfparser.ui.settings.PreferencesViewModel
+import com.payslipmax.pdfparser.ui.settings.testPreferences
 import com.payslipmax.pdfparser.ui.support.EmailSender
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -36,6 +38,8 @@ fun testAppModule(
 ): Module =
     module {
         single { OnboardingManager(storage) }
+        // App, Dashboard and the payslip take theme and profile from it. A test that stores settings adds preferencesTestModule after this one.
+        single { testPreferences() }
         // App() warms the Guide up after launch (GuideWarmUp), so any test that renders App resolves it, over a fake bundle.
         single { GuideViewModel(FakeGuideRepository(), FakeCrashReporter(), UnconfinedTestDispatcher()) }
         factory {
@@ -46,6 +50,12 @@ fun testAppModule(
             }
         }
     }
+
+/**
+ * The app's one preferences model (docs/Plan/17 P5), which every tree needs for its theme and Settings for its rows. Built when first asked
+ * for, so a test may declare this module before it has replaced the Main dispatcher.
+ */
+fun preferencesTestModule(preferences: () -> PreferencesViewModel = { testPreferences() }): Module = module { single { preferences() } }
 
 /**
  * The app's one backup view model (docs/Plan/14a P7), which Settings' Data Management section takes from Koin, over fakes: a screen

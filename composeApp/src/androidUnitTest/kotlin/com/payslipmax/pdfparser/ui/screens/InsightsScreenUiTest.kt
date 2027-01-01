@@ -3,6 +3,7 @@ package com.payslipmax.pdfparser.ui.screens
 import androidx.compose.ui.test.*
 import com.payslipmax.pdfparser.database.toEncryptedEntity
 import com.payslipmax.pdfparser.domain.*
+import com.payslipmax.pdfparser.repository.AppSettingsStore
 import com.payslipmax.pdfparser.repository.PayslipRepository
 import com.payslipmax.pdfparser.subscription.DevOverride
 import com.payslipmax.pdfparser.testing.FakePayslipDao
@@ -62,7 +63,7 @@ class InsightsScreenUiTest {
         fakeDao = FakePayslipDao()
         fakeParser = FakePdfParser()
         repository = PayslipRepository(fakeDao, fakeParser, testDispatcher)
-        viewModel = PayslipViewModel(repository, isFreeLaunchModeProvider = { false })
+        viewModel = PayslipViewModel(repository, AppSettingsStore(fakeDao), isFreeLaunchModeProvider = { false })
         // Debug builds default the entitlement override to FORCE_PRO; drive the real flag path so
         // these tests exercise production free-vs-premium gating rather than the dev bypass.
         viewModel.setDevOverride(DevOverride.FOLLOW_FLAG)

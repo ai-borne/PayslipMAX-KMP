@@ -13,6 +13,7 @@ import com.payslipmax.pdfparser.repository.copyPickedBackup
 import com.payslipmax.pdfparser.subscription.isDebugBuild
 import com.payslipmax.pdfparser.ui.PayslipUiState
 import com.payslipmax.pdfparser.ui.PayslipViewModel
+import com.payslipmax.pdfparser.ui.settings.PreferencesViewModel
 import com.payslipmax.pdfparser.ui.theme.AppStrings
 import org.koin.core.context.GlobalContext
 
@@ -93,6 +94,8 @@ class MainActivity : ComponentActivity() {
             assetPackManager.showConfirmationDialog(gemmaConfirmationLauncher)
         }
         ReviewActivityBridge.activityProvider = { this }
+        // First, and here rather than when a screen asks for it: building it applies a stored telemetry opt-out (docs/Plan/17 P5).
+        GlobalContext.get().get<PreferencesViewModel>()
         // PayslipViewModel is a Koin `factory`; resolve once and reuse below to keep one SSOT instance.
         val viewModel = GlobalContext.get().get<PayslipViewModel>()
         splashScreen.setKeepOnScreenCondition { keepSplashOnScreen(viewModel.uiState.value) }

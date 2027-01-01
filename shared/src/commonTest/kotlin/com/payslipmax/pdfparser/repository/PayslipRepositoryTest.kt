@@ -188,42 +188,6 @@ class PayslipRepositoryTest {
             assertEquals(48, payslips.size)
         }
 
-    @Test
-    fun testSettingsPersistence() =
-        runTest {
-            val settings =
-                AppSettingsEntity(
-                    isPremiumEnabled = true,
-                    appTheme = "dark",
-                    isLockEnabled = true,
-                    appPinHash = "hashedpin123",
-                    profileName = "Col Officer Officer",
-                    profileCdaNumber = "12345A",
-                    profilePanNumber = "ABCDE1234F",
-                    useLocalAi = true,
-                    isTelemetryEnabled = false,
-                )
-
-            assertNull(repository.getSettings())
-
-            repository.saveSettings(settings)
-
-            val saved = repository.getSettings()
-            assertNotNull(saved)
-            assertTrue(saved.isPremiumEnabled)
-            assertEquals("dark", saved.appTheme)
-            assertTrue(saved.isLockEnabled)
-            assertEquals("hashedpin123", saved.appPinHash)
-            assertEquals("Col Officer Officer", saved.profileName)
-            assertEquals("12345A", saved.profileCdaNumber)
-            assertEquals("ABCDE1234F", saved.profilePanNumber)
-            assertTrue(saved.useLocalAi)
-            assertFalse(saved.isTelemetryEnabled)
-
-            repository.clearSettings()
-            assertNull(repository.getSettings())
-        }
-
     /**
      * SECURITY REGRESSION GUARD: This test verifies the schema of AppSettingsEntity
      * does NOT contain a geminiApiKey field. The test is a compile-time guard:

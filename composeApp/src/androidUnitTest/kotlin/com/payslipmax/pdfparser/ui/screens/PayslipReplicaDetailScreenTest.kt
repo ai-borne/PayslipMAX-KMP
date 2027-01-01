@@ -11,14 +11,16 @@ import com.payslipmax.pdfparser.domain.LedgerBalances
 import com.payslipmax.pdfparser.domain.Officer
 import com.payslipmax.pdfparser.domain.ParsedPayslip
 import com.payslipmax.pdfparser.domain.PayslipSummary
+import com.payslipmax.pdfparser.repository.AppSettingsStore
 import com.payslipmax.pdfparser.repository.PayslipRepository
 import com.payslipmax.pdfparser.testing.FakePayslipDao
 import com.payslipmax.pdfparser.testing.FakePdfParser
 import com.payslipmax.pdfparser.ui.PayslipViewModel
 import com.payslipmax.pdfparser.ui.selectHistoryDetailPayslip
+import com.payslipmax.pdfparser.ui.settings.PreferencesViewModel
+import com.payslipmax.pdfparser.ui.settings.testPreferences
 import com.payslipmax.pdfparser.ui.startEditingSession
 import com.payslipmax.pdfparser.ui.theme.AppStrings
-import com.payslipmax.pdfparser.ui.updateProfileOverrides
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.runBlocking
@@ -48,6 +50,7 @@ class PayslipReplicaDetailScreenTest {
     private lateinit var fakeParser: FakePdfParser
     private lateinit var repository: PayslipRepository
     private lateinit var viewModel: PayslipViewModel
+    private lateinit var preferences: PreferencesViewModel
 
     private val testDateStr = "08/2024"
 
@@ -73,7 +76,8 @@ class PayslipReplicaDetailScreenTest {
         fakeParser = FakePdfParser()
         repository = PayslipRepository(fakeDao, fakeParser, Dispatchers.Unconfined)
         runBlocking { fakeDao.insertPayslip(mockPayslip().toEncryptedEntity()) }
-        viewModel = PayslipViewModel(repository)
+        viewModel = PayslipViewModel(repository, AppSettingsStore(fakeDao))
+        preferences = testPreferences(fakeDao)
         testDispatcher.scheduler.runCurrent()
         viewModel.selectHistoryDetailPayslip(testDateStr)
     }
@@ -94,7 +98,7 @@ class PayslipReplicaDetailScreenTest {
             var mounted by mutableStateOf(true)
             setContent {
                 if (mounted) {
-                    PayslipReplicaDetailScreen(viewModel = viewModel, onBack = {})
+                    PayslipReplicaDetailScreen(viewModel = viewModel, preferences = preferences, onBack = {})
                 }
             }
             testDispatcher.scheduler.runCurrent()
@@ -119,7 +123,7 @@ class PayslipReplicaDetailScreenTest {
         runComposeUiTest {
             var backInvoked = false
             setContent {
-                PayslipReplicaDetailScreen(viewModel = viewModel, onBack = { backInvoked = true })
+                PayslipReplicaDetailScreen(viewModel = viewModel, preferences = preferences, onBack = { backInvoked = true })
             }
             testDispatcher.scheduler.runCurrent()
 
@@ -140,7 +144,7 @@ class PayslipReplicaDetailScreenTest {
         runComposeUiTest {
             var backInvoked = false
             setContent {
-                PayslipReplicaDetailScreen(viewModel = viewModel, onBack = { backInvoked = true })
+                PayslipReplicaDetailScreen(viewModel = viewModel, preferences = preferences, onBack = { backInvoked = true })
             }
             testDispatcher.scheduler.runCurrent()
 
@@ -157,7 +161,7 @@ class PayslipReplicaDetailScreenTest {
             var backInvoked = false
             viewModel.selectHistoryDetailPayslip("01/1999")
             setContent {
-                PayslipReplicaDetailScreen(viewModel = viewModel, onBack = { backInvoked = true })
+                PayslipReplicaDetailScreen(viewModel = viewModel, preferences = preferences, onBack = { backInvoked = true })
             }
             testDispatcher.scheduler.runCurrent()
             waitForIdle()
@@ -170,7 +174,7 @@ class PayslipReplicaDetailScreenTest {
     fun testReplicaDisplaysParsedOfficerDetailsWhenNoOverrides() =
         runComposeUiTest {
             setContent {
-                PayslipReplicaDetailScreen(viewModel = viewModel, onBack = {})
+                PayslipReplicaDetailScreen(viewModel = viewModel, preferences = preferences, onBack = {})
             }
             testDispatcher.scheduler.runCurrent()
             waitForIdle()
@@ -184,11 +188,11 @@ class PayslipReplicaDetailScreenTest {
     @Test
     fun testReplicaDisplaysProfileOverridesWhenConfigured() =
         runComposeUiTest {
-            viewModel.updateProfileOverrides("Col Vikram Batra", "99999/Z", "ABCDE1234F")
+            preferences.updateProfileOverrides("Col Vikram Batra", "99999/Z", "ABCDE1234F")
             testDispatcher.scheduler.runCurrent()
 
             setContent {
-                PayslipReplicaDetailScreen(viewModel = viewModel, onBack = {})
+                PayslipReplicaDetailScreen(viewModel = viewModel, preferences = preferences, onBack = {})
             }
             testDispatcher.scheduler.runCurrent()
             waitForIdle()

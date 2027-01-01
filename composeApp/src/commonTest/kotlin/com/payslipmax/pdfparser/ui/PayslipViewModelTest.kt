@@ -9,6 +9,7 @@ import com.payslipmax.pdfparser.domain.Officer
 import com.payslipmax.pdfparser.domain.ParsedPayslip
 import com.payslipmax.pdfparser.domain.PayslipSummary
 import com.payslipmax.pdfparser.domain.TaxAndSavings
+import com.payslipmax.pdfparser.repository.AppSettingsStore
 import com.payslipmax.pdfparser.repository.PayslipRepository
 import com.payslipmax.pdfparser.testing.FakePayslipDao
 import com.payslipmax.pdfparser.testing.FakePdfParser
@@ -42,7 +43,7 @@ class PayslipViewModelTest {
         fakeDao = FakePayslipDao()
         fakeParser = FakePdfParser()
         repository = PayslipRepository(fakeDao, fakeParser, Dispatchers.Unconfined)
-        viewModel = PayslipViewModel(repository)
+        viewModel = PayslipViewModel(repository, AppSettingsStore(fakeDao))
     }
 
     @AfterTest
@@ -139,7 +140,7 @@ class PayslipViewModelTest {
             fakeDao.insertPayslip(mock2.toEncryptedEntity())
 
             // Re-create ViewModel so that both items are loaded initially and the last one (mock2) is selected
-            val testViewModel = PayslipViewModel(repository)
+            val testViewModel = PayslipViewModel(repository, AppSettingsStore(fakeDao))
             assertEquals(mock2, testViewModel.uiState.value.selectedPayslip)
 
             // Delete selected
@@ -158,7 +159,7 @@ class PayslipViewModelTest {
             fakeDao.insertPayslip(mock1.toEncryptedEntity())
             fakeDao.insertPayslip(mock2.toEncryptedEntity())
 
-            val testViewModel = PayslipViewModel(repository)
+            val testViewModel = PayslipViewModel(repository, AppSettingsStore(fakeDao))
             assertEquals(mock2, testViewModel.uiState.value.selectedPayslip)
 
             // Delete non-selected mock1
@@ -206,7 +207,7 @@ class PayslipViewModelTest {
             fakeDao.insertPayslip(mock2.toEncryptedEntity())
             fakeDao.insertPayslip(mock3.toEncryptedEntity())
 
-            val testViewModel = PayslipViewModel(repository)
+            val testViewModel = PayslipViewModel(repository, AppSettingsStore(fakeDao))
             val years = testViewModel.getAvailableYears()
 
             assertEquals(2, years.size)
@@ -224,7 +225,7 @@ class PayslipViewModelTest {
             fakeDao.insertPayslip(mock2.toEncryptedEntity())
             fakeDao.insertPayslip(mock3.toEncryptedEntity())
 
-            val testViewModel = PayslipViewModel(repository)
+            val testViewModel = PayslipViewModel(repository, AppSettingsStore(fakeDao))
             val months2024 = testViewModel.getMonthsForYear(2024)
 
             assertEquals(2, months2024.size)
@@ -244,7 +245,7 @@ class PayslipViewModelTest {
             fakeDao.insertPayslip(mock1.toEncryptedEntity())
             fakeDao.insertPayslip(mock2.toEncryptedEntity())
 
-            val testViewModel = PayslipViewModel(repository)
+            val testViewModel = PayslipViewModel(repository, AppSettingsStore(fakeDao))
             assertEquals(mock2, testViewModel.uiState.value.selectedPayslip)
 
             testViewModel.selectByYearMonth(2023, 8)

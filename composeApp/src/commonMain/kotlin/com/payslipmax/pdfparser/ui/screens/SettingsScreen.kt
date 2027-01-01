@@ -113,7 +113,7 @@ private fun PrimarySettingsGroup(
     SecuritySection(viewModel = viewModel, uiState = uiState)
 
     // 3. Preferences
-    PreferencesSection(viewModel = viewModel, uiState = uiState)
+    PreferencesSection()
 }
 
 @Composable

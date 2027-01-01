@@ -3,7 +3,6 @@ package com.payslipmax.pdfparser.repository
 import com.payslipmax.pdfparser.crypto.Secret
 import com.payslipmax.pdfparser.database.AppSettingsEntity
 import com.payslipmax.pdfparser.testing.FakePayslipDao
-import com.payslipmax.pdfparser.testing.FakePdfParser
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import kotlin.test.BeforeTest
@@ -17,13 +16,12 @@ import kotlin.test.assertTrue
  * revoke PRO on import (this path also backs cloud restore via `downloadAndRestoreBackup`).
  */
 class PayslipBackupServiceEntitlementTest {
-    private lateinit var repository: PayslipRepository
+    private lateinit var dao: FakePayslipDao
     private lateinit var service: PayslipBackupService
 
     @BeforeTest
     fun setUp() {
-        val dao = FakePayslipDao()
-        repository = PayslipRepository(dao, FakePdfParser(), Dispatchers.Unconfined)
+        dao = FakePayslipDao()
         service = PayslipBackupService(dao, Dispatchers.Unconfined)
     }
 
@@ -31,33 +29,33 @@ class PayslipBackupServiceEntitlementTest {
     fun testImportPreservesDeviceEntitlementFreeStaysFree() =
         runTest {
             // Export a PREMIUM backup.
-            repository.saveSettings(AppSettingsEntity(isPremiumEnabled = true))
+            dao.insertSettings(AppSettingsEntity(isPremiumEnabled = true))
             val backup = service.export(Secret.of("pwd")).getOrThrow()
 
             // Device is FREE at import time.
-            repository.clearSettings()
-            repository.saveSettings(AppSettingsEntity(isPremiumEnabled = false))
+            dao.clearSettings()
+            dao.insertSettings(AppSettingsEntity(isPremiumEnabled = false))
 
             service.restore(backup, Secret.of("pwd")).getOrThrow()
 
             // Restoring a premium backup must NOT grant PRO to a free device.
-            assertFalse(repository.getSettings()!!.isPremiumEnabled)
+            assertFalse(dao.getSettings()!!.isPremiumEnabled)
         }
 
     @Test
     fun testImportPreservesDeviceEntitlementPremiumStaysPremium() =
         runTest {
             // Export a FREE backup.
-            repository.saveSettings(AppSettingsEntity(isPremiumEnabled = false))
+            dao.insertSettings(AppSettingsEntity(isPremiumEnabled = false))
             val backup = service.export(Secret.of("pwd")).getOrThrow()
 
             // Device is PREMIUM at import time.
-            repository.clearSettings()
-            repository.saveSettings(AppSettingsEntity(isPremiumEnabled = true))
+            dao.clearSettings()
+            dao.insertSettings(AppSettingsEntity(isPremiumEnabled = true))
 
             service.restore(backup, Secret.of("pwd")).getOrThrow()
 
             // Restoring a free backup must NOT revoke PRO from a premium device.
-            assertTrue(repository.getSettings()!!.isPremiumEnabled)
+            assertTrue(dao.getSettings()!!.isPremiumEnabled)
         }
 }

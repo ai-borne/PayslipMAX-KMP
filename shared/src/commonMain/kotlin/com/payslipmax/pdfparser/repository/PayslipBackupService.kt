@@ -35,8 +35,11 @@ class PayslipBackupService(
     private val now: () -> Long = { currentTimeMillis() },
     // Free space on the device's volume, checked before a backup is written or a restore starts; unknown never blocks (FreeSpaceGate).
     private val space: FreeSpaceGate = FreeSpaceGate.Unknown,
+    // A REPLACE writes the settings row, so it must queue with the app's other changes: the Koin graph always passes the app's one store
+    // (SettingsStoreWiringTest). The default is for tests in which nothing else changes a setting.
+    internal val settingsStore: AppSettingsStore = AppSettingsStore(payslipDao),
 ) {
-    private val engine = BackupRestoreEngine(payslipDao, part2Backup)
+    private val engine = BackupRestoreEngine(payslipDao, settingsStore, part2Backup)
 
     /** How many Orders Bank entries and vault orders a backup would carry; 0 where Part II is not wired in. */
     suspend fun part2ItemCount(): Int = withContext(dispatcher) { part2Backup?.itemCount() ?: 0 }

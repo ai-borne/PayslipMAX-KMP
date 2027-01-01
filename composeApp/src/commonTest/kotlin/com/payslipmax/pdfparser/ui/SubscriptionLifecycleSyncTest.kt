@@ -3,6 +3,7 @@ package com.payslipmax.pdfparser.ui
 import com.payslipmax.pdfparser.billing.FakeBillingManager
 import com.payslipmax.pdfparser.billing.SubscriptionState
 import com.payslipmax.pdfparser.database.AppSettingsEntity
+import com.payslipmax.pdfparser.repository.AppSettingsStore
 import com.payslipmax.pdfparser.repository.PayslipRepository
 import com.payslipmax.pdfparser.subscription.DevOverride
 import com.payslipmax.pdfparser.subscription.FeatureGate
@@ -24,6 +25,7 @@ import kotlin.test.assertTrue
 @OptIn(ExperimentalCoroutinesApi::class)
 class SubscriptionLifecycleSyncTest {
     private val testDispatcher = StandardTestDispatcher()
+    private val dao = FakePayslipDao()
 
     @BeforeTest
     fun setUp() {
@@ -36,7 +38,6 @@ class SubscriptionLifecycleSyncTest {
     }
 
     private suspend fun createRepository(initialPremium: Boolean = false): PayslipRepository {
-        val dao = FakePayslipDao()
         dao.insertSettings(AppSettingsEntity(isPremiumEnabled = initialPremium))
         return PayslipRepository(dao, FakePdfParser(), Dispatchers.Unconfined)
     }
@@ -50,12 +51,13 @@ class SubscriptionLifecycleSyncTest {
             val viewModel =
                 PayslipViewModel(
                     repository = repository,
+                    settingsStore = AppSettingsStore(dao),
                     billingManager = fakeBillingManager,
                 )
 
             testDispatcher.scheduler.advanceUntilIdle()
 
-            val settings = repository.getSettings()
+            val settings = dao.getSettings()
             assertTrue(settings?.isPremiumEnabled == true, "Active subscription state must sync isPremiumEnabled=true to DB")
             assertTrue(viewModel.uiState.value.isPremiumEnabled, "UI state must reflect true")
         }
@@ -69,12 +71,13 @@ class SubscriptionLifecycleSyncTest {
             val viewModel =
                 PayslipViewModel(
                     repository = repository,
+                    settingsStore = AppSettingsStore(dao),
                     billingManager = fakeBillingManager,
                 )
 
             testDispatcher.scheduler.advanceUntilIdle()
 
-            val settings = repository.getSettings()
+            val settings = dao.getSettings()
             assertFalse(settings?.isPremiumEnabled == true, "Inactive subscription state must sync isPremiumEnabled=false to DB")
             assertFalse(viewModel.uiState.value.isPremiumEnabled, "UI state must reflect false")
         }
@@ -88,12 +91,13 @@ class SubscriptionLifecycleSyncTest {
             val viewModel =
                 PayslipViewModel(
                     repository = repository,
+                    settingsStore = AppSettingsStore(dao),
                     billingManager = fakeBillingManager,
                 )
 
             testDispatcher.scheduler.advanceUntilIdle()
 
-            val settings = repository.getSettings()
+            val settings = dao.getSettings()
             assertTrue(settings?.isPremiumEnabled == true, "Unknown offline state must preserve existing DB access")
             assertTrue(viewModel.uiState.value.isPremiumEnabled, "UI state must remain true")
         }
@@ -107,6 +111,7 @@ class SubscriptionLifecycleSyncTest {
             val viewModel =
                 PayslipViewModel(
                     repository = repository,
+                    settingsStore = AppSettingsStore(dao),
                     billingManager = fakeBillingManager,
                     isFreeLaunchModeProvider = { false },
                 )
@@ -120,7 +125,7 @@ class SubscriptionLifecycleSyncTest {
             testDispatcher.scheduler.advanceUntilIdle()
 
             assertFalse(viewModel.subscriptionManager.hasAccess(FeatureGate.PREMIUM_INTELLIGENCE), "Revocation must deny access")
-            assertFalse(repository.getSettings()?.isPremiumEnabled == true, "DB must be synced to false")
+            assertFalse(dao.getSettings()?.isPremiumEnabled == true, "DB must be synced to false")
         }
 
     @Test

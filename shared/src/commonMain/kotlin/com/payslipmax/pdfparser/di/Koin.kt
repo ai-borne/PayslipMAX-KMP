@@ -11,6 +11,7 @@ import com.payslipmax.pdfparser.part2.data.provideLastBackupStorage
 import com.payslipmax.pdfparser.part2.space.FreeSpaceGate
 import com.payslipmax.pdfparser.part2.space.FreeSpaceReader
 import com.payslipmax.pdfparser.part2.space.provideFreeSpaceReader
+import com.payslipmax.pdfparser.repository.AppSettingsStore
 import com.payslipmax.pdfparser.repository.BackupFiles
 import com.payslipmax.pdfparser.repository.BackupTelemetry
 import com.payslipmax.pdfparser.repository.CardImageShare
@@ -58,6 +59,9 @@ val sharedModule: Module =
             PayslipRepository(get(), get())
         }
 
+        // One queue for every change to the settings row, the REPLACE restore included (docs/Plan/17 P5). A second store would be a second queue.
+        single { AppSettingsStore(get()) }
+
         single {
             com.payslipmax.pdfparser.repository.FinancialIntelligenceRepository(get())
         }
@@ -76,6 +80,7 @@ val sharedModule: Module =
                 part2Backup = get(),
                 lastBackup = get(),
                 space = get(),
+                settingsStore = get(),
             )
         }
 

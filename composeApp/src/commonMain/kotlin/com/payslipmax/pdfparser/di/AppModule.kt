@@ -20,7 +20,7 @@ val appModule =
         if (isPreClaimEnabled()) includes(preClaimModule)
         // Dark launch (LaunchFlags.PART2_ENABLED): off, the Learn model is not bound and R8 drops it.
         if (isPart2Enabled()) includes(part2Module())
-        includes(billingModule(), supportModule(), representationModule())
+        includes(billingModule(), supportModule(), representationModule(), settingsModule())
         // One installer for every PayslipViewModel: the iOS installer publishes its progress
         // through process-wide statics, so a second instance would orphan the first's subscriber.
         single<GemmaBaseModelInstaller> { provideGemmaBaseModelInstaller() }
@@ -29,8 +29,10 @@ val appModule =
         factory {
             PayslipViewModel(
                 repository = get(),
+                settingsStore = get(),
                 financialIntelligenceRepository = get(),
                 gemmaBaseModelInstaller = get(),
+                gemmaInstallTelemetry = get(),
                 billingManager = get(),
             )
         }

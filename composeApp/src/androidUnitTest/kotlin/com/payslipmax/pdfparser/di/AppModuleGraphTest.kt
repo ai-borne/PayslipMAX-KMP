@@ -4,7 +4,6 @@ import com.payslipmax.pdfparser.domain.AppIntegrityChecker
 import com.payslipmax.pdfparser.insights.gemma.GemmaModelStorageManager
 import com.payslipmax.pdfparser.onboarding.OnboardingStorage
 import com.payslipmax.pdfparser.rating.RatingPromptManager
-import com.payslipmax.pdfparser.telemetry.GemmaInstallTelemetry
 import com.payslipmax.pdfparser.telemetry.InstallationIdStorage
 import com.payslipmax.pdfparser.ui.screens.PayAuditViewModel
 import kotlinx.coroutines.CoroutineDispatcher
@@ -31,7 +30,6 @@ class AppModuleGraphTest {
                     CoroutineDispatcher::class,
                     GemmaModelStorageManager::class,
                     InstallationIdStorage::class,
-                    GemmaInstallTelemetry::class,
                     AppIntegrityChecker::class,
                     RatingPromptManager::class,
                     OnboardingStorage::class,

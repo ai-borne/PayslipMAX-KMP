@@ -1,5 +1,6 @@
 package com.payslipmax.pdfparser.ui
 
+import com.payslipmax.pdfparser.repository.AppSettingsStore
 import com.payslipmax.pdfparser.repository.PayslipRepository
 import com.payslipmax.pdfparser.subscription.DevOverride
 import com.payslipmax.pdfparser.subscription.FeatureGate
@@ -33,8 +34,9 @@ class PayslipViewModelSubscriptionTest {
     @BeforeTest
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
-        val repository = PayslipRepository(FakePayslipDao(), FakePdfParser(), Dispatchers.Unconfined)
-        viewModel = PayslipViewModel(repository, isFreeLaunchModeProvider = { false })
+        val dao = FakePayslipDao()
+        val repository = PayslipRepository(dao, FakePdfParser(), Dispatchers.Unconfined)
+        viewModel = PayslipViewModel(repository, AppSettingsStore(dao), isFreeLaunchModeProvider = { false })
     }
 
     @AfterTest

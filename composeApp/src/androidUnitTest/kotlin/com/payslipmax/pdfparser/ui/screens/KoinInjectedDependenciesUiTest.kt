@@ -17,6 +17,7 @@ import com.payslipmax.pdfparser.insights.EngineResult
 import com.payslipmax.pdfparser.insights.timeline.PayMonth
 import com.payslipmax.pdfparser.insights.timeline.ServiceTimeline
 import com.payslipmax.pdfparser.insights.timeline.TimelineMonth
+import com.payslipmax.pdfparser.repository.AppSettingsStore
 import com.payslipmax.pdfparser.repository.PayslipRepository
 import com.payslipmax.pdfparser.testing.FakeOnboardingStorage
 import com.payslipmax.pdfparser.testing.FakePayslipDao
@@ -67,7 +68,7 @@ class KoinInjectedDependenciesUiTest {
         Dispatchers.setMain(testDispatcher)
         val dao = FakePayslipDao()
         runBlocking { listOf(7, 8).forEach { dao.insertPayslip(slip(it).toEncryptedEntity()) } }
-        viewModel = PayslipViewModel(PayslipRepository(dao, FakePdfParser(), Dispatchers.Unconfined))
+        viewModel = PayslipViewModel(PayslipRepository(dao, FakePdfParser(), Dispatchers.Unconfined), AppSettingsStore(dao))
         testDispatcher.scheduler.runCurrent()
     }
 

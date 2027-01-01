@@ -9,6 +9,7 @@ import com.payslipmax.pdfparser.insights.gemma.BaseModelInstallState
 import com.payslipmax.pdfparser.insights.gemma.GemmaBaseModelInstaller
 import com.payslipmax.pdfparser.insights.gemma.GemmaModelFileOps
 import com.payslipmax.pdfparser.insights.gemma.GemmaModelStorageManager
+import com.payslipmax.pdfparser.repository.AppSettingsStore
 import com.payslipmax.pdfparser.repository.PayslipRepository
 import com.payslipmax.pdfparser.testing.FakePayslipDao
 import com.payslipmax.pdfparser.testing.FakePdfParser
@@ -54,14 +55,16 @@ class PayslipViewModelStartupTest {
     @Test
     fun startingTheAppRunsEveryStartupStep() =
         runTest {
-            val repository = PayslipRepository(FakePayslipDao(), FakePdfParser(), Dispatchers.Unconfined)
+            val dao = FakePayslipDao()
+            val repository = PayslipRepository(dao, FakePdfParser(), Dispatchers.Unconfined)
             repository.seedMockData()
-            repository.saveSettings(AppSettingsEntity(appTheme = "dark", isLockEnabled = true, appPinHash = "hash", isTelemetryEnabled = false))
+            dao.insertSettings(AppSettingsEntity(isLockEnabled = true, appPinHash = "hash"))
             val installer = RecordingInstaller()
 
             val viewModel =
                 PayslipViewModel(
                     repository = repository,
+                    settingsStore = AppSettingsStore(dao),
                     gemmaBaseModelInstaller = installer,
                     gemmaModelStorage = GemmaModelStorageManager(storageDir = { "/none" }, fileOps = NoModelOnDisk, isDeviceSupported = { true }),
                     appIntegrityChecker = FakeAppIntegrityChecker(AppIntegrityStatus.Sideloaded("test")),
@@ -71,9 +74,7 @@ class PayslipViewModelStartupTest {
             val state = viewModel.uiState.value
             assertFalse(state.appIntegrityStatus.isAllowedToRun, "the integrity check must run")
             assertTrue(state.payslips.isNotEmpty() && !state.isLoading, "the payslips must load")
-            assertEquals("dark", state.appTheme, "the settings must load")
-            assertTrue(state.isAppLocked, "an app with a PIN must start locked")
-            assertFalse(state.isTelemetryEnabled, "the telemetry opt-out must load")
+            assertTrue(state.isAppLocked, "the settings must load, and an app with a PIN must start locked")
             assertTrue(state.isPremiumEnabled, "the store's subscription must be followed")
             assertTrue(state.isWaitingForWifi, "the model download must be followed")
             assertEquals(1, installer.installs, "a missing model must be asked for once")

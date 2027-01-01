@@ -1,5 +1,6 @@
 package com.payslipmax.pdfparser.ui
 
+import com.payslipmax.pdfparser.repository.AppSettingsStore
 import com.payslipmax.pdfparser.repository.PayslipRepository
 import com.payslipmax.pdfparser.testing.FakeCrashReporter
 import com.payslipmax.pdfparser.testing.FakePayslipDao
@@ -19,7 +20,8 @@ import kotlin.test.assertFalse
 @OptIn(ExperimentalCoroutinesApi::class)
 class PayslipImportFailureReportTest {
     private val fakeParser = FakePdfParser()
-    private val repository = PayslipRepository(FakePayslipDao(), fakeParser, Dispatchers.Unconfined)
+    private val dao = FakePayslipDao()
+    private val repository = PayslipRepository(dao, fakeParser, Dispatchers.Unconfined)
     private val validPdfBytes = byteArrayOf(0x25, 0x50, 0x44, 0x46, 0x2D, 0x31, 0x2E, 0x35) // "%PDF-1.5"
 
     @BeforeTest
@@ -37,7 +39,7 @@ class PayslipImportFailureReportTest {
     fun aFailedImportReportsTheTypeAndAFixedCodeNeverTheMessageAndAnEncryptedPdfReportsNothing() =
         runTest {
             val reporter = com.payslipmax.pdfparser.testing.FakeCrashReporter()
-            val vm = PayslipViewModel(repository, crashReporter = reporter)
+            val vm = PayslipViewModel(repository, AppSettingsStore(dao), crashReporter = reporter)
             fakeParser.result = Result.failure(Exception("UNRECOGNIZED_GRAMMAR in /data/user/0/x/Sunil-ABCDE1234F.pdf, net 98765.43"))
 
             vm.importPayslip(validPdfBytes, "pw", "Sunil-ABCDE1234F.pdf")

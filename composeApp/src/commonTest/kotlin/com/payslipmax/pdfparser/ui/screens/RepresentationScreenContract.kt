@@ -16,6 +16,7 @@ import androidx.compose.ui.test.runComposeUiTest
 import androidx.lifecycle.viewModelScope
 import com.payslipmax.pdfparser.database.PayslipDao
 import com.payslipmax.pdfparser.database.RepresentationDraftEntity
+import com.payslipmax.pdfparser.repository.AppSettingsStore
 import com.payslipmax.pdfparser.repository.FinancialIntelligenceRepository
 import com.payslipmax.pdfparser.repository.PayslipRepository
 import com.payslipmax.pdfparser.testing.FakePayslipDao
@@ -77,7 +78,7 @@ abstract class RepresentationScreenContract {
     fun setUpScreen() {
         Dispatchers.setMain(main)
         runBlocking { listOf(newest, older).forEach { dao.insertRepresentationDraft(it) } }
-        viewModel = PayslipViewModel(PayslipRepository(dao, FakePdfParser(), Dispatchers.Unconfined))
+        viewModel = PayslipViewModel(PayslipRepository(dao, FakePdfParser(), Dispatchers.Unconfined), AppSettingsStore(dao))
         representationViewModel = RepresentationViewModel(FinancialIntelligenceRepository(slowDao, storage))
     }
 

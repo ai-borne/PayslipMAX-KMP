@@ -3,10 +3,13 @@ package com.payslipmax.pdfparser.ui
 import com.payslipmax.pdfparser.domain.LEGACY_UNREAD_PAN
 import com.payslipmax.pdfparser.domain.Officer
 import com.payslipmax.pdfparser.domain.ParsedPayslip
+import com.payslipmax.pdfparser.repository.AppSettingsStore
 import com.payslipmax.pdfparser.repository.PayslipRepository
 import com.payslipmax.pdfparser.testing.FakePayslipDao
 import com.payslipmax.pdfparser.testing.FakePdfParser
 import com.payslipmax.pdfparser.testing.SyntheticLeaveAccumulation
+import com.payslipmax.pdfparser.ui.settings.PreferencesViewModel
+import com.payslipmax.pdfparser.ui.settings.testPreferences
 import com.payslipmax.pdfparser.ui.theme.AppStrings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -29,16 +32,19 @@ import kotlin.test.assertTrue
 /** "Forgot PIN" (docs/Plan/17 P1): only the officer who owns the payslips may remove the PIN, and a refused PDF leaves no trace. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class PayslipViewModelPinResetTest {
+    private val dao = FakePayslipDao()
     private lateinit var fakeParser: FakePdfParser
     private lateinit var repository: PayslipRepository
     private lateinit var viewModel: PayslipViewModel
+    private lateinit var preferences: PreferencesViewModel
 
     @BeforeTest
     fun setUp() {
         Dispatchers.setMain(UnconfinedTestDispatcher())
         fakeParser = FakePdfParser()
-        repository = PayslipRepository(FakePayslipDao(), fakeParser, Dispatchers.Unconfined)
-        viewModel = PayslipViewModel(repository)
+        repository = PayslipRepository(dao, fakeParser, Dispatchers.Unconfined)
+        viewModel = PayslipViewModel(repository, AppSettingsStore(dao))
+        preferences = testPreferences(dao)
     }
 
     @AfterTest
@@ -58,7 +64,7 @@ class PayslipViewModelPinResetTest {
 
     private fun TestScope.lock(profilePan: String) {
         viewModel.setLockEnabled(true, "1234")
-        viewModel.updateProfileOverrides("Officer", "CDA", profilePan)
+        preferences.updateProfileOverrides("Officer", "CDA", profilePan)
         runCurrent()
         viewModel.lockApp()
         assertTrue(viewModel.uiState.value.isAppLocked)
@@ -110,7 +116,7 @@ class PayslipViewModelPinResetTest {
             assertTrue(resetWith(Result.success(payslip(PAN, "Owner"))).isSuccess)
 
             assertUnlocked()
-            assertEquals("", repository.getSettings()?.appPinHash)
+            assertEquals("", dao.getSettings()?.appPinHash)
             assertStored("Owner", RESET_PDF)
         }
 
@@ -137,6 +143,19 @@ class PayslipViewModelPinResetTest {
 
             assertStillLocked()
             assertStored("Owner", STORED_PDF)
+        }
+
+    /** D1: a usable PAN typed in Settings is the only one that counts, even when the stored payslips would match the PDF. */
+    @Test
+    fun aTypedPanIsTheOnlyOneThatCounts() =
+        runTest {
+            store(payslip(OTHER_PAN, "Stored"))
+            lock(profilePan = PAN)
+
+            assertRefused(AppStrings.lockScreenResetErrorMismatch, resetWith(Result.success(payslip(OTHER_PAN, "Stranger"))))
+
+            assertStillLocked()
+            assertStored("Stored", STORED_PDF)
         }
 
     /** B2: with no PAN typed in Settings, the stored payslips say who the owner is. */

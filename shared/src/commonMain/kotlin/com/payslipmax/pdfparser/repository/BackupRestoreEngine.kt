@@ -5,7 +5,6 @@ import com.payslipmax.pdfparser.crypto.DecryptionFailedException
 import com.payslipmax.pdfparser.crypto.SealKey
 import com.payslipmax.pdfparser.crypto.Secret
 import com.payslipmax.pdfparser.crypto.getLegacyFallbackKey
-import com.payslipmax.pdfparser.database.AppSettingsEntity
 import com.payslipmax.pdfparser.database.BackupRows
 import com.payslipmax.pdfparser.database.PayslipDao
 import com.payslipmax.pdfparser.database.toCorrectionEntity
@@ -51,6 +50,7 @@ class PreparedRestore internal constructor(
  */
 internal class BackupRestoreEngine(
     private val payslipDao: PayslipDao,
+    private val settingsStore: AppSettingsStore,
     private val part2Backup: Part2Backup?,
 ) {
     suspend fun prepare(
@@ -163,8 +163,9 @@ internal class BackupRestoreEngine(
             if (merge) {
                 payslipDao.mergeBackup(counted)
             } else {
-                val device = payslipDao.getSettings() ?: AppSettingsEntity()
-                payslipDao.replaceWithBackup(counted, (prepared.backup.settings ?: SettingsBackup()).applyTo(device))
+                settingsStore.holdDuring { device ->
+                    payslipDao.replaceWithBackup(counted, (prepared.backup.settings ?: SettingsBackup()).applyTo(device))
+                }
             }
             // A MERGE re-runs Part II against the device (room left, newer rows), so its Part II counts replace the preview's.
             RestoreReport(

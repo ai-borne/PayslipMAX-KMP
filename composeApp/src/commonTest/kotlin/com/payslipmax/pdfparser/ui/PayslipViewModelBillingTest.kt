@@ -3,6 +3,7 @@ package com.payslipmax.pdfparser.ui
 import com.payslipmax.pdfparser.billing.FakeBillingManager
 import com.payslipmax.pdfparser.billing.PurchaseResult
 import com.payslipmax.pdfparser.billing.SubscriptionState
+import com.payslipmax.pdfparser.repository.AppSettingsStore
 import com.payslipmax.pdfparser.repository.PayslipRepository
 import com.payslipmax.pdfparser.subscription.FeatureGate
 import kotlinx.coroutines.Dispatchers
@@ -23,6 +24,8 @@ class PayslipViewModelBillingTest {
     private val testDispatcher = StandardTestDispatcher()
     private val fakeBillingManager = FakeBillingManager(SubscriptionState.Inactive)
 
+    private val dao = com.payslipmax.pdfparser.testing.FakePayslipDao()
+
     @BeforeTest
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
@@ -38,7 +41,7 @@ class PayslipViewModelBillingTest {
         runTest {
             val repository =
                 PayslipRepository(
-                    com.payslipmax.pdfparser.testing.FakePayslipDao(),
+                    dao,
                     com.payslipmax.pdfparser.testing.FakePdfParser(),
                     Dispatchers.Unconfined,
                 )
@@ -46,6 +49,7 @@ class PayslipViewModelBillingTest {
             val viewModel =
                 PayslipViewModel(
                     repository = repository,
+                    settingsStore = AppSettingsStore(dao),
                     billingManager = fakeBillingManager,
                 )
 
@@ -67,7 +71,7 @@ class PayslipViewModelBillingTest {
         runTest {
             val repository =
                 PayslipRepository(
-                    com.payslipmax.pdfparser.testing.FakePayslipDao(),
+                    dao,
                     com.payslipmax.pdfparser.testing.FakePdfParser(),
                     Dispatchers.Unconfined,
                 )
@@ -75,6 +79,7 @@ class PayslipViewModelBillingTest {
             val viewModel =
                 PayslipViewModel(
                     repository = repository,
+                    settingsStore = AppSettingsStore(dao),
                     billingManager = fakeBillingManager,
                 )
 
@@ -96,7 +101,7 @@ class PayslipViewModelBillingTest {
         runTest {
             val repository =
                 PayslipRepository(
-                    com.payslipmax.pdfparser.testing.FakePayslipDao(),
+                    dao,
                     com.payslipmax.pdfparser.testing.FakePdfParser(),
                     Dispatchers.Unconfined,
                 )
@@ -104,6 +109,7 @@ class PayslipViewModelBillingTest {
             val viewModel =
                 PayslipViewModel(
                     repository = repository,
+                    settingsStore = AppSettingsStore(dao),
                     billingManager = fakeBillingManager,
                 )
 
@@ -125,7 +131,7 @@ class PayslipViewModelBillingTest {
         runTest {
             val repository =
                 PayslipRepository(
-                    com.payslipmax.pdfparser.testing.FakePayslipDao(),
+                    dao,
                     com.payslipmax.pdfparser.testing.FakePdfParser(),
                     Dispatchers.Unconfined,
                 )
@@ -133,6 +139,7 @@ class PayslipViewModelBillingTest {
             val viewModel =
                 PayslipViewModel(
                     repository = repository,
+                    settingsStore = AppSettingsStore(dao),
                     billingManager = fakeBillingManager,
                 )
 
@@ -155,7 +162,7 @@ class PayslipViewModelBillingTest {
             fakeBillingManager.fakeFormattedPrice = "₹199 / year"
             val repository =
                 PayslipRepository(
-                    com.payslipmax.pdfparser.testing.FakePayslipDao(),
+                    dao,
                     com.payslipmax.pdfparser.testing.FakePdfParser(),
                     Dispatchers.Unconfined,
                 )
@@ -163,6 +170,7 @@ class PayslipViewModelBillingTest {
             val viewModel =
                 PayslipViewModel(
                     repository = repository,
+                    settingsStore = AppSettingsStore(dao),
                     billingManager = fakeBillingManager,
                 )
 
@@ -180,7 +188,7 @@ class PayslipViewModelBillingTest {
             fakeBillingManager.fakeFormattedPrice = null
             val repository =
                 PayslipRepository(
-                    com.payslipmax.pdfparser.testing.FakePayslipDao(),
+                    dao,
                     com.payslipmax.pdfparser.testing.FakePdfParser(),
                     Dispatchers.Unconfined,
                 )
@@ -188,6 +196,7 @@ class PayslipViewModelBillingTest {
             val viewModel =
                 PayslipViewModel(
                     repository = repository,
+                    settingsStore = AppSettingsStore(dao),
                     billingManager = fakeBillingManager,
                 )
 
@@ -208,7 +217,7 @@ class PayslipViewModelBillingTest {
             fakeBillingManager.fakeFormattedPrice = "$9.99"
             val repository =
                 PayslipRepository(
-                    com.payslipmax.pdfparser.testing.FakePayslipDao(),
+                    dao,
                     com.payslipmax.pdfparser.testing.FakePdfParser(),
                     Dispatchers.Unconfined,
                 )
@@ -216,6 +225,7 @@ class PayslipViewModelBillingTest {
             val viewModel =
                 PayslipViewModel(
                     repository = repository,
+                    settingsStore = AppSettingsStore(dao),
                     billingManager = fakeBillingManager,
                 )
 
@@ -238,7 +248,7 @@ class PayslipViewModelBillingTest {
             fakeBillingManager.fakeFormattedPrice = "₹999.00"
             val repository =
                 PayslipRepository(
-                    com.payslipmax.pdfparser.testing.FakePayslipDao(),
+                    dao,
                     com.payslipmax.pdfparser.testing.FakePdfParser(),
                     Dispatchers.Unconfined,
                 )
@@ -246,6 +256,7 @@ class PayslipViewModelBillingTest {
             val viewModel =
                 PayslipViewModel(
                     repository = repository,
+                    settingsStore = AppSettingsStore(dao),
                     billingManager = fakeBillingManager,
                 )
 

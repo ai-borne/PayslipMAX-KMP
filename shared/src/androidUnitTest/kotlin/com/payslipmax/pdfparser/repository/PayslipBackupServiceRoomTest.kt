@@ -6,6 +6,7 @@ import androidx.sqlite.driver.AndroidSQLiteDriver
 import androidx.test.core.app.ApplicationProvider
 import com.payslipmax.pdfparser.crypto.ContextHolder
 import com.payslipmax.pdfparser.crypto.Secret
+import com.payslipmax.pdfparser.database.AppSettingsEntity
 import com.payslipmax.pdfparser.database.DismissedDraftEntity
 import com.payslipmax.pdfparser.database.PayslipDatabase
 import com.payslipmax.pdfparser.database.getDatabaseBuilder
@@ -14,10 +15,15 @@ import com.payslipmax.pdfparser.database.toCorrectionList
 import com.payslipmax.pdfparser.repository.backup.DismissedDraftBackupRow
 import com.payslipmax.pdfparser.repository.backup.DraftBackupRow
 import com.payslipmax.pdfparser.repository.backup.PdfBackupRow
+import com.payslipmax.pdfparser.repository.backup.SettingsBackup
 import com.payslipmax.pdfparser.repository.backup.toBackupRow
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
@@ -76,6 +82,8 @@ class PayslipBackupServiceRoomTest {
         runBlocking {
             val dao = database.payslipDao()
             dao.seedDeviceMonth("01/2023")
+            val deviceSettings = AppSettingsEntity(appTheme = "dark", isLockEnabled = true, appPinHash = "hash", profileName = "Made Up")
+            dao.insertSettings(deviceSettings)
             // The last write of a restore is the correction insert; make it fail so everything before it
             // has already run (the wipe, payslips, PDFs, letters) when the failure hits.
             database.useWriterConnection {
@@ -108,6 +116,7 @@ class PayslipBackupServiceRoomTest {
             assertEquals(1, dao.getAllDismissedDrafts().size)
             assertEquals(1, dao.getAllCorrections().first().size)
             assertEquals(1, dao.getAllGuideNotes().first().size, "the device's note survives a rolled-back restore")
+            assertEquals(deviceSettings, dao.getSettings(), "the settings are part of the same transaction")
             assertEquals(listOf("d-01/2023"), dao.getAllRepresentationDrafts().first().map { it.id })
         }
 
@@ -125,5 +134,32 @@ class PayslipBackupServiceRoomTest {
             assertEquals(listOf(DismissedDraftEntity("01/2023", "MISSING_HRA")), dao.getAllDismissedDrafts())
             assertEquals(1.0, dao.getCorrectionByDate("01/2023")!!.toCorrectionList().single().amount)
             assertTrue(dao.getAllLedgerRecords().first().isEmpty(), "derived rows are rebuilt later, never restored")
+        }
+
+    /**
+     * Docs/Plan/17 P5: the restore and the change run at once on real threads, in whichever order they get their turn. Telemetry is a device
+     * setting, so neither order may undo it, and the two must not wait for each other for ever.
+     */
+    @Test
+    fun `a setting changed while a REPLACE runs survives in the real database`() =
+        runBlocking {
+            val dao = database.payslipDao()
+            val store = AppSettingsStore(dao)
+            val sharing = PayslipBackupService(dao, Dispatchers.Default, settingsStore = store)
+            val backup = backupBytes(PortableBackup(3, listOf(goodRow("08/2024")), emptyList(), SettingsBackup(profileName = "From Backup")))
+
+            withContext(Dispatchers.Default) {
+                withTimeout(30_000) {
+                    repeat(5) { round ->
+                        val allowed = round % 2 == 1
+                        val restore = async { sharing.restore(backup, Secret.of(BACKUP_PASSWORD), RestoreMode.REPLACE).getOrThrow() }
+                        launch { store.update { it.copy(isTelemetryEnabled = allowed) } }
+                        restore.await()
+                    }
+                }
+            }
+
+            assertEquals(false, store.current().isTelemetryEnabled)
+            assertEquals("From Backup", store.current().profileName)
         }
 }

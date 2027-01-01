@@ -2,8 +2,9 @@ package com.payslipmax.pdfparser.ui
 
 import com.payslipmax.pdfparser.insights.gemma.BaseModelInstallState
 import com.payslipmax.pdfparser.insights.gemma.GemmaBaseModelInstaller
+import com.payslipmax.pdfparser.repository.AppSettingsStore
 import com.payslipmax.pdfparser.repository.PayslipRepository
-import com.payslipmax.pdfparser.telemetry.GemmaInstallTelemetry
+import com.payslipmax.pdfparser.testing.FakeGemmaInstallTelemetry
 import com.payslipmax.pdfparser.testing.FakePayslipDao
 import com.payslipmax.pdfparser.testing.FakePdfParser
 import kotlinx.coroutines.Dispatchers
@@ -20,8 +21,6 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertTrue
 
 class FakeGemmaBaseModelInstaller : GemmaBaseModelInstaller {
     private val _state = MutableStateFlow<BaseModelInstallState>(BaseModelInstallState.NotStarted)
@@ -37,34 +36,13 @@ class FakeGemmaBaseModelInstaller : GemmaBaseModelInstaller {
     }
 }
 
-class FakeTelemetry : GemmaInstallTelemetry {
-    var isEnabled = true
-    val trackedStates = mutableListOf<BaseModelInstallState>()
-    val loggedEvents = mutableListOf<Pair<String, Map<String, String>?>>()
-
-    override fun setTelemetryEnabled(enabled: Boolean) {
-        isEnabled = enabled
-    }
-
-    override fun logEvent(
-        name: String,
-        params: Map<String, String>?,
-    ) {
-        loggedEvents.add(Pair(name, params))
-    }
-
-    override fun trackInstallState(state: BaseModelInstallState) {
-        trackedStates.add(state)
-    }
-}
-
 @OptIn(ExperimentalCoroutinesApi::class)
 class GemmaInstallTelemetryIntegrationTest {
     private val testDispatcher = UnconfinedTestDispatcher()
     private lateinit var fakeDao: FakePayslipDao
     private lateinit var repository: PayslipRepository
     private lateinit var fakeInstaller: FakeGemmaBaseModelInstaller
-    private lateinit var fakeTelemetry: FakeTelemetry
+    private lateinit var fakeTelemetry: FakeGemmaInstallTelemetry
 
     @BeforeTest
     fun setUp() {
@@ -72,7 +50,7 @@ class GemmaInstallTelemetryIntegrationTest {
         fakeDao = FakePayslipDao()
         repository = PayslipRepository(fakeDao, FakePdfParser(), Dispatchers.Unconfined)
         fakeInstaller = FakeGemmaBaseModelInstaller()
-        fakeTelemetry = FakeTelemetry()
+        fakeTelemetry = FakeGemmaInstallTelemetry()
     }
 
     @AfterTest
@@ -83,34 +61,10 @@ class GemmaInstallTelemetryIntegrationTest {
     private fun createViewModel() =
         PayslipViewModel(
             repository = repository,
+            settingsStore = AppSettingsStore(fakeDao),
             gemmaBaseModelInstaller = fakeInstaller,
             gemmaInstallTelemetry = fakeTelemetry,
         )
-
-    @Test
-    fun testTelemetryTogglePersistsAndPropagates() =
-        runTest {
-            val vm = createViewModel()
-            advanceUntilIdle()
-
-            // Default should be true
-            assertTrue(vm.uiState.value.isTelemetryEnabled)
-            assertTrue(fakeTelemetry.isEnabled)
-
-            // Turn OFF
-            vm.setTelemetryEnabled(false)
-            advanceUntilIdle()
-
-            assertFalse(vm.uiState.value.isTelemetryEnabled)
-            assertFalse(fakeTelemetry.isEnabled)
-
-            // Turn ON
-            vm.setTelemetryEnabled(true)
-            advanceUntilIdle()
-
-            assertTrue(vm.uiState.value.isTelemetryEnabled)
-            assertTrue(fakeTelemetry.isEnabled)
-        }
 
     @Test
     fun testInstallStatePropagationToTelemetry() =

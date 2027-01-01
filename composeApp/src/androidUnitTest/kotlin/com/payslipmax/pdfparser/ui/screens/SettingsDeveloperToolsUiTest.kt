@@ -9,11 +9,13 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.runComposeUiTest
 import com.payslipmax.pdfparser.crypto.ContextHolder
+import com.payslipmax.pdfparser.repository.AppSettingsStore
 import com.payslipmax.pdfparser.repository.PayslipRepository
 import com.payslipmax.pdfparser.testing.FakePayslipDao
 import com.payslipmax.pdfparser.testing.FakePdfParser
 import com.payslipmax.pdfparser.testing.WithTestKoin
 import com.payslipmax.pdfparser.testing.backupViewModelTestModule
+import com.payslipmax.pdfparser.testing.preferencesTestModule
 import com.payslipmax.pdfparser.testing.supportTestModules
 import com.payslipmax.pdfparser.ui.PayslipViewModel
 import kotlinx.coroutines.Dispatchers
@@ -57,7 +59,8 @@ class SettingsDeveloperToolsUiTest {
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
         ContextHolder.context = RuntimeEnvironment.getApplication()
-        viewModel = PayslipViewModel(PayslipRepository(FakePayslipDao(), FakePdfParser(), testDispatcher))
+        val dao = FakePayslipDao()
+        viewModel = PayslipViewModel(PayslipRepository(dao, FakePdfParser(), testDispatcher), AppSettingsStore(dao))
         testDispatcher.scheduler.runCurrent()
     }
 
@@ -81,7 +84,7 @@ class SettingsDeveloperToolsUiTest {
                     factory { FirstSection() } bind DeveloperToolsSection::class
                     factory { SecondSection() } bind DeveloperToolsSection::class
                 }
-            setContent { WithTestKoin(sections, backup, *support) { SettingsScreen(viewModel = viewModel, onNavigateTo = {}) } }
+            setContent { WithTestKoin(sections, preferencesTestModule(), backup, *support) { SettingsScreen(viewModel = viewModel, onNavigateTo = {}) } }
             testDispatcher.scheduler.runCurrent()
 
             onNodeWithText(FIRST_LABEL).performScrollTo().assertIsDisplayed()
@@ -91,7 +94,7 @@ class SettingsDeveloperToolsUiTest {
     @Test
     fun settingsRendersNoDeveloperSectionWhenKoinProvidesNone() =
         runComposeUiTest {
-            setContent { WithTestKoin(backup, *support) { SettingsScreen(viewModel = viewModel, onNavigateTo = {}) } }
+            setContent { WithTestKoin(preferencesTestModule(), backup, *support) { SettingsScreen(viewModel = viewModel, onNavigateTo = {}) } }
             testDispatcher.scheduler.runCurrent()
 
             assertEquals(0, onAllNodesWithText("developer section", substring = true).fetchSemanticsNodes().size)

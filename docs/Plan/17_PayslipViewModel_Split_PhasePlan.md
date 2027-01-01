@@ -1,7 +1,7 @@
 # PayslipViewModel Split — Phase Plan
 
 Status: drafted 2026-12-31 on branch `refactor/payslip-viewmodel-split` (from `main` at `ebb7f029`). Phase 0 done (baseline and this plan, no
-production code changed). **D1–D8 answered by the owner 2026-12-31; P1 and P1b done, P1c (faster checks) done, P2 to P4 done, P5 is next.** Source: item 4 of `15_TechDebt_Register_Nov2026.md`.
+production code changed). **D1–D8 answered by the owner 2026-12-31; P1 and P1b done, P1c (faster checks) done, P2 to P5 done, P6 is next.** Source: item 4 of `15_TechDebt_Register_Nov2026.md`.
 One phase per session, in order. No phase starts until the previous Phase Summary is accepted.
 
 ## The problem in plain words
@@ -74,7 +74,7 @@ B1–B6 were run against today's code with a throwaway test (not committed), exc
 ## Phases
 
 Lowest risk first, except where a later slice needs an earlier one. P1 is first because it is a security fix. Every phase ends shippable, so the
-work can pause after any of them. P1–P8 remove the security, stale-month and reader bugs; P9–P14 finish the clean-up.
+work can pause after any of them. P1–P8 remove the security, stale-month and reader bugs; P9–P14 (with P13b) finish the clean-up.
 
 Every phase follows the same steps:
 
@@ -100,6 +100,7 @@ Every phase follows the same steps:
 | P11 | Premium: access, price, buy, restore | `SubscriptionViewModel` | **High** (money) | P5 |
 | P12 | App lock, PIN and integrity gate | `AppGateViewModel` | **High** (security) | P1, P5 |
 | P13 | Import (B5) | `ImportViewModel` | **High** (main flow) | P7, D2 |
+| P13b | Screen view models live only as long as their screen | each screen | Medium | P13 |
 | P14 | Close-out | — | Low | all |
 
 ### What each phase must show
@@ -115,7 +116,7 @@ Every phase follows the same steps:
 - **P4.** Add the missing tests first (saving a letter has none). Done: an edited letter is saved, and the iOS swipe guard for an open letter still works.
 - **P5.** `AppSettingsStore.update { }` is the only way to change the row and does one change at a time (B6). All 7 writers use it now, even those whose slices move later. Done:
   concurrent changes both survive; the opt-out reaches the *same* telemetry instance the download uses; the theme still applies on every iOS screen.
-- **P6.** Done: the download starts at launch behind the lock, telemetry off sends nothing, banner dismiss and resume are unchanged, and there is still one installer.
+- **P6.** Take the telemetry instance from Koin (bound in P5) and drop the default argument `PayslipViewModel` still has for it. Done: the download starts at launch behind the lock, telemetry off sends nothing, banner dismiss and resume are unchanged, and there is still one installer.
 - **P7.** Tests first for every reader of the selected month, then the store. Done: one reader after any number of saves; re-parse and Replace update every screen; delete picks the next month
   as today; import shows the new month with no flicker. `testSelectPayslip` selects payslips that are not in the list, so it must be rewritten and named in the summary.
 - **P8.** Add the missing `deleteDraftCorrection` test. Done: two-step Back on Android, swipe guard on iOS, the ledger refreshed after a save, and a failed refresh never fails the save.
@@ -124,6 +125,15 @@ Every phase follows the same steps:
 - **P11.** Done: buy, restore, expiry, offline start, late price and the developer override behave as today on all screens that ask for access. Premium is never granted by a failed call.
 - **P12.** Done: a cold start and a recreated activity both start locked, a wrong PIN stays locked, no back gesture reveals content, and a tampered install stays blocked.
 - **P13.** One import path instead of two. Done: PDF bytes and password are dropped on success and dismiss, failures follow D2 with type, fixed code and size only, and the rating prompt rules are unchanged.
+- **P13b.** Added 2027-01-01 by the owner; a note only, nothing was built for it in P5. It runs before the iPhone walk and P14, so that the walk covers it.
+  - Shared data stays in its single stores (`AppSettingsStore`, `PayslipStore`), one owner each. A screen's view model is created when its screen opens and ended when it closes, and
+    keeps no private copy of shared data.
+  - Long jobs (a backup, a restore, a save) must finish even if the screen closes, so they stay in a long-lived class.
+  - Decide for each Koin `single` of today: `BackupRestoreViewModel` (long-lived on purpose), `RepresentationViewModel` (P4 notes say why), `PreferencesViewModel` (P5 notes: a new copy
+    would first show the wrong theme and profile), `Part2LookupViewModel`, `BankViewModel`, `GuideViewModel`, `GuideNotesViewModel`, `GuideSearchViewModel`, and any that P6 to P13 add.
+    Decide also for `PayslipViewModel`, a `factory` that Android builds again on a dark-mode switch without ending the old one.
+  - Pin with a test first: today a recreated activity locks only because a new `PayslipViewModel` is built (the P12 trap). The app must still start locked.
+  - Check first how each pushed iOS screen, which is a separate tree, can own and end its view model. Done: every view model left has its lifetime tested, and the reason written down.
 - **P14.** Remove any leftovers (P2 notes list some), split the large tests, correct `AI_INSIGHTS_PIPELINE.md` (it names `onUploadPayslip()`, which does not exist), update the
   `CLAUDE.md` architecture lines if needed, and strike item 4 off the register.
 
@@ -133,7 +143,7 @@ Every phase follows the same steps:
 - `./gradlew :composeApp:minifyReleaseWithR8 -PallowPlaceholderGemmaModel=true` (new Koin bindings; green debug tests do not prove release).
 - `check_tech_debt_limits.py --strict` on all tracked `.kt` files; test counts compared with the baseline, and any drop explained by name.
 - `AppKoinModulesTest` and `AppModuleGraphTest` cover each new binding, with a test for its scope (`single` or `factory`) and the reason.
-- Pixel walk for P1, P6, P7, P8, P11, P12 and P13. One iPhone walk after P13, before any release. The parser is not touched, so the corpus must stay 139/139.
+- Pixel walk for P1, P6, P7, P8, P11, P12 and P13. One iPhone walk after P13b, before any release. The parser is not touched, so the corpus must stay 139/139.
 
 ## Navigation, state and storage
 
@@ -359,14 +369,42 @@ release tests redo work even with no change.
 - **The empty message.** On the first visit after the app starts it can still show for a moment before the database answers, as before. On later visits it does not. On Android the
   letters now also survive a dark-mode switch, which used to build a new, empty view model.
 - The screen tests are one class in `commonTest` (`RepresentationScreenContract`), run on Android and on Kotlin/Native. System Back is tested on Android inside the real `App`.
-- **Not covered by a test:** the line in `MainViewController` that hands the screen's report to `hasActiveUnsavedSubState`. It did not change; check it on the iPhone walk after P13.
+- **Not covered by a test:** the line in `MainViewController` that hands the screen's report to `hasActiveUnsavedSubState`. It did not change; check it on the iPhone walk after P13b.
 - **Seen, not changed:** saving writes back the copy taken when the letter was opened, so a letter the audit removed in the meantime returns. Confirmed with a throwaway
-  test. It needs an audit to finish while the letter is open, for example right after saving a correction. The next audit of that month removes the letter again. Owner to decide
-  whether it goes on the register.
+  test. It needs an audit to finish while the letter is open, for example right after saving a correction. The next audit of that month removes the letter again. Noted as item 34
+  of the register (owner, 2027-01-01).
 - **Trap for screen tests:** Compose's `waitForIdle()` also runs the test Main dispatcher, so a fake database answers by itself. Give it a clock of its own to see the screen
   before it answers; the list's 5-second timeout then runs on that clock too.
 - Nothing was dropped or renamed. 14 new tests per JVM variant, 12 of them also on iOS: JVM 3776 debug and 3750 release (1 skipped, as before), iOS 2886, Swift 43, script
   tests 136. Twelve deliberate breaks each failed a test. No phone walk, as planned.
+
+## P5 notes (2027-01-01)
+
+- `shared/.../repository/AppSettingsStore` is the one owner of the settings row. `update { }` is the only way to change it and runs one change at a time, each on the row the one
+  before left; a change that changes nothing is not written. All seven writers use it: Premium, theme, app lock, profile, PIN reset, telemetry, and the Replace restore.
+  `PayslipRepository` lost its four settings functions.
+- **The restore** still writes the row in the same transaction as the payslips. It cannot use `update { }`, so it holds the same queue for that transaction (`holdDuring`). A change made
+  meanwhile waits and is applied on top of the restored row. An `update` block cannot suspend, so it can never wait for another update.
+- **Security: "not read yet" never looks like "the defaults".** The store keeps no copy and hands out nothing before the database answers, because the defaults say "no lock" and the
+  first value decides whether the app starts locked. "Forgot PIN" now asks the database for the typed PAN. Before, a request made before the settings were read compared with the stored
+  payslips instead (D1).
+- `ui/settings/PreferencesViewModel` has theme, telemetry choice and profile. `PreferredTheme` is the one place that turns the stored theme into colours, for `App` and every iOS screen.
+- **Three `single`s.** `AppSettingsStore`: two would be two queues, and B6 would be back. `GemmaInstallTelemetry`: it remembers the opt-out inside itself, so Settings and the download
+  must hold the same one; it is off `AppModuleGraphTest`'s unchecked list. `PreferencesViewModel`: many screens read it, and a new copy would first show the phone's theme and the PDF's
+  officer details. Both apps build it at launch, which is what applies the opt-out.
+- **Found and fixed: telemetry could be sent before the opt-out was read.** (a) Telemetry started as "on" and the install is watched from launch. Rare on a cold start, but certain when
+  Android rebuilt the activity during or after an install. Firebase Analytics' own saved switch stopped those events on both platforms. (b) On Android, every launch since `66a3aa34`
+  switched Crashlytics back on, which overwrote its saved opt-out and could send waiting crash reports until the settings were read. iOS never did this. Now the choice is unknown until
+  it is read and nothing is sent before; the launch line is gone.
+- **Moved tests, same names:** `testSettingsPersistence` to `AppSettingsStoreTest`, `testProfileOverridesSanitizationIntegration` and `testTelemetryTogglePersistsAndPropagates` to
+  `PreferencesViewModelTest`. None dropped. `startingTheAppRunsEveryStartupStep` no longer checks theme and opt-out; `AppStoredPreferencesTest` does, in the real `App`. Three telemetry
+  tests now say first that the officer allows it.
+- **Not covered by a test:** the lines in `MainActivity` and `MainViewController` that build the preferences first. `App` would build them a moment later anyway. Check the theme of a
+  pushed screen on the iPhone walk after P13b.
+- **Trap for later phases:** a test that builds view models from the real Koin graph must cancel them *and wait* before the test Main goes away. Cancelling alone failed the next test
+  class in 25 of 1500 repeats; 0 of 1500 with the wait.
+- Gate green: JVM 3818 debug and 3792 release (1 skipped, as before), 42 new per variant; iOS 2922, 36 new; Swift 43, script tests 139. B6 was seen losing a theme and a Premium purchase
+  on the old code first. Fifteen deliberate breaks each failed a test. No phone walk, as planned.
 
 ## Owner decisions (closed)
 
@@ -392,4 +430,5 @@ The owner accepted every recommendation as written, 2026-12-31.
 - [x] P2 unused code removed (2026-12-31)
 - [x] P3 support report email moved to `IssueReporter` (2027-01-01)
 - [x] P4 representation letters moved to `RepresentationViewModel` (2027-01-01)
-- [ ] P5 · [ ] P6 · [ ] P7 · [ ] P8 · [ ] P9 · [ ] P10 · [ ] P11 · [ ] P12 · [ ] P13 · [ ] P14
+- [x] P5 settings row has one owner, preferences moved to `PreferencesViewModel` (2027-01-01)
+- [ ] P6 · [ ] P7 · [ ] P8 · [ ] P9 · [ ] P10 · [ ] P11 · [ ] P12 · [ ] P13 · [ ] P13b · [ ] P14
