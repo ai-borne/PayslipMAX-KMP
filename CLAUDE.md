@@ -52,7 +52,7 @@ same script) is the exhaustive counterpart run on every push: the full Android +
 variants, full corpus regression, lint), the full iOS unit test suite, and a gitleaks scan over the pushed
 commit range.
 A push that changes only `CLAUDE.md` or `docs/**/*.md` (not `docs/Plan/rule_cards/`) runs just the secret scan,
-schema and Guide checks (`scripts/push_scope.sh`). The minified smoke runs only on an emulator, never a phone.
+schema and Guide checks (`scripts/push_scope.sh`); a new branch's first push always runs everything. The minified smoke runs only on an emulator, never a phone.
 What each gate runs lives in `scripts/gates.sh`, which CI and both hooks call: add or change a check there.
 `check` in CI is split into `lint` + `unit-debug` + `unit-release` jobs; only runs on `main` write CI caches.
 
@@ -66,18 +66,26 @@ cd web-prototype && npm run lint         # eslint
 cd web-prototype && npm run lint:css     # stylelint
 ```
 
+Its models and view models never touch the DOM, and HTML text comes from `strings.js` through `data-i18n` keys.
+
 ## Non-negotiable project rules
 
-These are enforced mechanically (pre-commit hook + CI `checkFileSizes`/`check_tech_debt_limits.py` Gradle
-task), not just style guidance:
+The hooks and CI check only part of this: tests, style, file and composable length, hardcoded copy and colors, secrets,
+and global `object`s that hold state. **No check looks at which class owns what**, so rule 3 depends on you.
 
 0. **Strict, phase-wise execution strategy.** Non-trivial work is broken into explicit phases up front; phases execute in order, one at a time — no skipping ahead or collapsing phases to save time.
-1. **Phase independence & success.** Every phase must end with a fully successful build. Do not proceed to the next phase if the current build is failing.
-2. **TDD.** Tests (unit and integration) are written before or alongside implementation. 100% of tests must pass before a phase is marked complete.
-3. **Architecture & clean code.** Strictly uphold MVVM, SOLID, DRY, and SSOT (Single Source of Truth) — Model is fully decoupled from ViewModel/View; consolidate shared config/formulas into one source of truth rather than duplicating (e.g. `PayslipPatternConfig`, `ConfidenceThresholds`, `GrammarEraMapper` are canonical SSOT objects — extend them, don't shadow them). **300-line hard limit per file** (Kotlin, JS, CSS, HTML alike) — split immediately if a file approaches it; composable functions also have a max-length check.
-4. **Resource management.** Never hardcode UI strings or colors. All copy lives in `AppStrings.kt` (KMP) / `strings.js` (web-prototype); all theme tokens in `Theme.kt` (KMP) / `theme.css` (web-prototype).
+1. **Phase independence & success.** Every phase must end with a fully successful build. Do not proceed to the next phase if the current build is failing. Commit after each phase.
+2. **TDD.** Tests (unit and integration) are written before or alongside implementation; list the scenarios they cover in the plan. 100% of tests must pass before a phase is marked complete.
+3. **Architecture & clean code.** Strictly uphold MVVM, SOLID, DRY, and SSOT (Single Source of Truth) — Model is fully decoupled from ViewModel/View; consolidate shared config/formulas into one source of truth rather than duplicating (e.g. `PayslipPatternConfig`, `ConfidenceThresholds`, `GrammarEraMapper` are canonical SSOT objects — extend them, don't shadow them).
+   - **Owner first.** Before planning or coding a feature, decide which class should own it: fill in the ownership table (see "Writing a phase plan") and wait for the user's approval.
+   - **One feature, one class.** A new feature starts in its own class, with its own state. Add it to an existing ViewModel only if the approved table says so. Don't create empty or pass-through classes just to follow this rule.
+   - **Private state.** Only the owning class may change its data. Mutable state is `private` (not `internal` or public), and others get a read-only view. No extension function or helper file may change another class's state.
+   - **One-sentence job.** Describe each class in one sentence. If it needs "and" to join unrelated jobs, split the class.
+   - **Split by responsibility, not by length.** Moving code into extension files that share the same state is not a split. Count a class together with all its extension files.
+   - **File length.** No file over 300 lines unless the Single Responsibility Principle requires it; then a comment in the file says why it isn't split. The checks allow no exception (`checkFileSizes` and `check_tech_debt_limits.py` for `.kt`, `fileSize.test.js` for the web prototype), so ask the user before writing a longer file, and don't change the checks. A composable function has at most 50 lines.
+   - **Don't copy `PayslipViewModel`.** It breaks "One feature, one class" and "Private state" until `docs/Plan/17_PayslipViewModel_Split_PhasePlan.md` is finished.
+4. **Resource management.** Never hardcode UI strings or colors. All copy lives in `AppStrings*.kt` and the per-feature `*Strings.kt` files (KMP) / `strings.js` (web-prototype); all theme tokens in `Theme.kt` (KMP) / `theme.css` (web-prototype).
 5. **Cybersecurity.** The codebase must remain 100% secure — actively check for and prevent security vulnerabilities (e.g. OWASP top 10, PII leakage) in every addition or update.
-- **Surgical changes**: touch only what the task requires; don't opportunistically refactor or reformat adjacent code.
 
 ### Phase Handoff Protocol
 
@@ -85,24 +93,26 @@ At the end of every phase, before moving to the next, pause and provide a Phase 
 
 1. What tech debt was incurred during the phase.
 2. The exact steps taken to immediately and fully resolve it (no skipping or delaying tech debt).
-3. Confirmation that the build succeeds and all tests pass.
+3. Ownership check: each class added or changed, its one-sentence job, the state it owns, and proof that no other file can change that state. A class that gained a second responsibility is fixed before the phase ends.
+4. Confirmation that the build succeeds and all tests pass.
 
 Only after resolving all debt and verifying tests will the next phase begin.
 
 ### Writing a phase plan (cover these in the first draft, not in follow-ups)
 
 1. Read every existing file the plan will touch, plus its nearest existing pattern (e.g. `AppNavState`/`NavBridge`, Koin modules, `OnboardingStorage`, `shared-test-fixtures`).
-2. Check release-build (R8, resource shrinking) and iOS-only risks (Kotlin/Native perf, native iOS navigation).
-3. Plan regression controls: dark-launch flag, characterization tests before editing existing files, baselines.
-4. Plan navigation and state: arguments, back on both platforms, tab re-tap, lock screen, what survives process death.
-5. Plan versioning, DI, test fixtures and storage (schema version, one config per concern, fakes in `shared-test-fixtures`).
-6. Ask all open owner decisions in one batch.
+2. Ownership table: one row per feature or piece of data, with the class that owns it, why it belongs there, and who may only read it. If the owner is an existing class, say why this is the same responsibility and not just a convenient place. The user approves it before any code is written.
+3. Check release-build (R8, resource shrinking) and iOS-only risks (Kotlin/Native perf, native iOS navigation).
+4. Plan regression controls: dark-launch flag, characterization tests before editing existing files, baselines.
+5. Plan navigation and state: arguments, back on both platforms, tab re-tap, lock screen, what survives process death.
+6. Plan versioning, DI, test fixtures and storage (schema version, one config per concern, fakes in `shared-test-fixtures`).
+7. Ask all open owner decisions in one batch.
 
 ## Working style rules
 
 - **Think before coding.** State assumptions explicitly; ask rather than guess when uncertain. Present multiple interpretations when a request is genuinely ambiguous. Push back if a simpler approach exists. Stop and name what's unclear rather than working around confusion.
-- **Simplicity first.** Minimum code that solves the problem — nothing speculative, no features beyond what was asked, no abstractions for single-use code. Test: would a senior engineer call this overcomplicated? If yes, simplify.
-- **Surgical changes.** Touch only what you must; clean up only your own mess. Don't "improve" adjacent code, comments, or formatting. Don't refactor what isn't broken. Match existing style. (Same rule as above, under Non-negotiable project rules — restated here because it governs working style, not just file mechanics.)
+- **Simplicity first.** Minimum code that solves the problem — nothing speculative, no features beyond what was asked, no abstractions for single-use code (a generic helper, base class or extra layer that only one caller needs). A feature's own class is not such an abstraction: it owns that feature's state and logic, so "One feature, one class" still applies. Test: would a senior engineer call this overcomplicated? If yes, simplify.
+- **Surgical changes.** Touch only what you must; clean up only your own mess. Don't "improve" adjacent code, comments, or formatting. Don't refactor what isn't broken. Match existing style.
 - **Goal-driven execution.** Define success criteria up front and iterate until verified, rather than mechanically following a fixed list of steps.
 - **Use judgment calls, not deterministic transforms, for LLM-shaped work.** Classification, drafting, summarization, extraction are good fits. Routing, retries, and deterministic transforms belong in code, not in a model call.
 - **Surface conflicts, don't average them.** If two existing patterns in the codebase contradict, pick one (the more recent or better-tested) and explain why; flag the other for cleanup. Never silently blend conflicting patterns together.
@@ -116,7 +126,7 @@ Only after resolving all debt and verifying tests will the next phase begin.
 
 ### Module boundaries
 
-- `shared/` — all business logic: parser engine, domain models, repositories, encrypted persistence, AI insight auditors. Organized into `commonMain` (platform-agnostic) plus `androidMain`/`iosMain` (`expect`/`actual` platform adapters, e.g. PDFBox vs PDFKit token extraction). Test source sets: `commonTest` (pure unit tests, no device), `androidUnitTest` (JVM tests incl. the corpus regression suite, can use real Android libs via Robolectric-free plain JVM), `iosTest`.
+- `shared/` — all business logic: parser engine, domain models, repositories, encrypted persistence, AI insight auditors. Organized into `commonMain` (platform-agnostic) plus `androidMain`/`iosMain` (`expect`/`actual` platform adapters, e.g. PDFBox vs PDFKit token extraction). Test source sets: `commonTest` (pure unit tests, no device), `androidUnitTest` (JVM tests incl. the corpus regression suite, some with Robolectric), `iosTest`.
 - `composeApp/` — Compose Multiplatform UI, ViewModels, and display-layer formatting (e.g. `ReplicaUtils.kt`). Depends on `shared`.
 - `iosApp/` — Xcode project wrapping the `composeApp`/`shared` Kotlin framework for iOS distribution.
 - `shared-test-fixtures/` — shared test fakes consumed by the other modules' test source sets; put new fakes here, not inline per module.
@@ -127,6 +137,8 @@ Only after resolving all debt and verifying tests will the next phase begin.
 - **Pay Audit** (Premium, PCDA(O) Army only) — `docs/Plan/09_PayAudit_PhasePlan.md`.
 - **Leave Bank** (December leave table; table free, Retirement Calculators card + cap insight Premium) — `docs/Plan/11_LeaveBank_PhasePlan.md`; kill switch `LaunchFlags.LEAVE_BANK_ENABLED`.
 - **Claim Guide / rule cards** dataset — `docs/Plan/rule_cards/` (start at its `README.md`; to change content follow `18_content_update_runbook.md`; `authoring/*.txt` is the source of truth, `rulebook.json` is generated). `LaunchFlags.GUIDE_ENABLED` is the Guide's one kill switch. The app ships `tools/bundle.py`'s output as a compose resource (`files/guide/guide_bundle.json`); CI fails on a stale bundle, and `scripts/check_r8_guide.py` checks after `assembleRelease` that R8 kept the guide models and the bundle shipped byte-identical; `scripts/run_guide_minified_smoke.sh` builds `minifiedTest` and runs the `:guideSmokeTest` device smoke on it. App plan and phase status: `16_guide_phase_plan.md`.
+- **Orders Bank / Part II Orders** — `docs/Plan/13_OrdersBank_PhasePlan.md`; kill switch `LaunchFlags.PART2_ENABLED`.
+- **Friend Offer** — `docs/Plan/16_FriendOffer_PhasePlan.md`; kill switch `LaunchFlags.FRIEND_OFFER_ENABLED`.
 - **Monetization** — `docs/Launch/07_platform_monetization_rollout.md`, `08_ios_monetization_phaseplan.md`.
 - **Backups** — every release commits a golden backup (`shared/src/commonTest/resources/golden-backups/manifest.json`; never regenerate one); checklist in `docs/Launch/10_release_checklist.md`, plan in `docs/Plan/14a_BackupRestore_Execution.md`.
 - **Release tooling** — fastlane lanes in `iosApp/fastlane` (TestFlight/ASC) and `composeApp/fastlane` (Play tracks/listing); project skills `verify` and `ios-monetization-phase` in `.claude/skills/`.
@@ -154,11 +166,11 @@ reading any single file:
 - **Tier 7 `SchemaValidator`** is the final gatekeeper: it checks gross/deductions/net arithmetic against `TOLERANCE = 2.0` and flags `needsReview = true` on mismatch rather than failing the parse outright.
 - The legacy `PayslipTokenParser`/`PayslipTextParser`/`DynamicSpatialParser` string path has been **deleted** (removed July 2026); `GrammarAwareParser` is the only production entry point on both platforms, and there is no secondary/legacy path left to avoid extending.
 - Corpus regression fixtures live in `shared/src/androidUnitTest/resources/corpus/` (139 de-identified real-era fixtures listed in `index.json`, Mar 2015–Apr 2026) and are the primary safety net against "fix one month, break another." `TokenParseCorpusRegressionTest` running the production engine against all 139 is the main gate — but 139/139 green does not by itself guarantee no user-visible regression on real documents whose exact layout noise (e.g. footer disclaimers) the corpus doesn't model.
-- **The JVM corpus suite proves correctness, not iOS performance.** `commonMain` code that's fast and correct under `java.util.regex` (Android/JVM) can still be catastrophically slow on Kotlin/Native's regex engine — a lookaround-regex construct in `ParserUtils.kt` was quadratic-or-worse on Native, causing a 4–11 minute iOS-only parse stall invisible to 52/52 green JVM tests (root cause and fix in the doc's changelog). Any new perf-sensitive `commonMain` string/regex hot path needs an `iosTest` timing assertion (see `ParserUtilsIosPerfTest`), not just a JVM correctness test — `iosSimulatorArm64Test` runs unconditionally in CI (`kmp-ios-ci`, macOS runner) so this is an automated gate, not a manual step.
+- **The JVM corpus suite proves correctness, not iOS performance.** `commonMain` code that's fast and correct under `java.util.regex` (Android/JVM) can still be catastrophically slow on Kotlin/Native's regex engine — a lookaround-regex construct in `ParserUtils.kt` was quadratic-or-worse on Native, causing a 4–11 minute iOS-only parse stall invisible to 52/52 green JVM tests (root cause and fix in the doc's changelog). Any new perf-sensitive `commonMain` string/regex hot path needs an `iosTest` timing assertion (see `ParserUtilsIosPerfTest`), not just a JVM correctness test — `iosSimulatorArm64Test` runs unconditionally in CI (`kmp-ios-test-ci`, macOS runner) so this is an automated gate, not a manual step.
 
 ### Persistence & security
 
-- Payslip data and per-field corrections are AES-256 encrypted at rest (`CryptoHelper`, Android Keystore / iOS Keychain) via Room (`EncryptedPayslipEntity`, `PayslipCorrectionEntity`, schema v14; Guide notes live in the encrypted `GuideNoteEntity` and travel in `.pcda` backup v4). Room has **no destructive-migration fallback** — payslips exist only on-device, so every `@Database.version` bump needs an `AutoMigration`/`Migration`, enforced by `PayslipDatabaseUpgradeTest` (upgrades every exported schema in `shared/schemas/` to head). Corrections apply on read only (`ParsedPayslip.applyCorrections`) and never mutate the original parse — this lets re-parsing overwrite only the parsed side later.
+- Payslip data and per-field corrections are AES-256 encrypted at rest (`CryptoHelper`, Android Keystore / iOS Keychain) via Room (`EncryptedPayslipEntity`, `PayslipCorrectionEntity`, schema v16; Guide notes live in the encrypted `GuideNoteEntity` and travel in `.pcda` backup, format v6). Room has **no destructive-migration fallback** — payslips exist only on-device, so every `@Database.version` bump needs an `AutoMigration`/`Migration`, enforced by `PayslipDatabaseUpgradeTest` (upgrades every exported schema in `shared/schemas/` to head). Corrections apply on read only (`ParsedPayslip.applyCorrections`) and never mutate the original parse — this lets re-parsing overwrite only the parsed side later.
 - `CorpusScrubber` strips all PII (name/account/PAN/email) before any fixture is committed; numeric values are left untouched. Never commit a real PDF, real token dump, or unscrubbed fixture.
-- **Crash telemetry is the one thing that leaves the device.** Firebase Crashlytics (plus Analytics on iOS) runs on both platforms via the `CrashReporter` expect/actual in `shared/.../telemetry/`. Everything sent must pass through `TelemetrySanitizer` — never log payslip values, names, or tokens into crash keys/logs/exceptions.
+- **Sanitized telemetry is the one thing that leaves the device.** Firebase Crashlytics (`CrashReporter`) and Analytics (`GemmaInstallTelemetry`) run on both platforms, via expect/actual in `shared/.../telemetry/`. Everything sent must pass through `TelemetrySanitizer` — never log payslip values, names, or tokens into crash keys/logs/exceptions.
 - Real PII from before the Phase 6 scrub commit remains in git history; a destructive history rewrite (`filter-repo`/BFG) is deferred pending explicit user decision — don't attempt it unprompted.

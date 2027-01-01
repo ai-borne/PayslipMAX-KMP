@@ -135,7 +135,8 @@ Every phase follows the same steps:
   - Pin with a test first: today a recreated activity locks only because a new `PayslipViewModel` is built (the P12 trap). The app must still start locked.
   - Check first how each pushed iOS screen, which is a separate tree, can own and end its view model. Done: every view model left has its lifetime tested, and the reason written down.
 - **P14.** Remove any leftovers (P2 notes list some), split the large tests, correct `AI_INSIGHTS_PIPELINE.md` (it names `onUploadPayslip()`, which does not exist), update the
-  `CLAUDE.md` architecture lines if needed, and strike item 4 off the register.
+  `CLAUDE.md` architecture lines if needed, and strike item 4 off the register. Remove the `CLAUDE.md` line "Don't copy `PayslipViewModel`" (rule 3), and correct the old CI job
+  name `kmp-ios-ci` in `AI_INSIGHTS_PIPELINE.md`.
 
 ### Gate for every phase
 
