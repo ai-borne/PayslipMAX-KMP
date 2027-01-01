@@ -139,6 +139,19 @@ class PayslipViewModelPinResetTest {
             assertStored("Owner", STORED_PDF)
         }
 
+    /** D1: a usable PAN typed in Settings is the only one that counts, even when the stored payslips would match the PDF. */
+    @Test
+    fun aTypedPanIsTheOnlyOneThatCounts() =
+        runTest {
+            store(payslip(OTHER_PAN, "Stored"))
+            lock(profilePan = PAN)
+
+            assertRefused(AppStrings.lockScreenResetErrorMismatch, resetWith(Result.success(payslip(OTHER_PAN, "Stranger"))))
+
+            assertStillLocked()
+            assertStored("Stored", STORED_PDF)
+        }
+
     /** B2: with no PAN typed in Settings, the stored payslips say who the owner is. */
     @Test
     fun withNoTypedPanAStrangersPdfIsRefused() =

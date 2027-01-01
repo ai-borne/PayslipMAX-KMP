@@ -4,6 +4,7 @@ import androidx.room.Room
 import androidx.room.useWriterConnection
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import com.payslipmax.pdfparser.crypto.Secret
+import com.payslipmax.pdfparser.database.AppSettingsEntity
 import com.payslipmax.pdfparser.database.PayslipDatabase
 import com.payslipmax.pdfparser.database.PayslipDatabaseConstructor
 import com.payslipmax.pdfparser.database.toCorrectionEntity
@@ -67,6 +68,8 @@ class PayslipBackupServiceRoomIosTest {
         runTest {
             val dao = database.payslipDao()
             dao.seedDeviceMonth("01/2023")
+            val deviceSettings = AppSettingsEntity(appTheme = "dark", isLockEnabled = true, appPinHash = "hash", profileName = "Made Up")
+            dao.insertSettings(deviceSettings)
             // The last write of a restore is the correction insert; make it fail so everything before it
             // has already run (the wipe, payslips, PDFs, letters) when the failure hits.
             database.useWriterConnection {
@@ -99,5 +102,6 @@ class PayslipBackupServiceRoomIosTest {
             assertEquals(1, dao.getAllDismissedDrafts().size)
             assertEquals(1, dao.getAllCorrections().first().size)
             assertEquals(1, dao.getAllGuideNotes().first().size, "the device's note survives a rolled-back restore")
+            assertEquals(deviceSettings, dao.getSettings(), "the settings are part of the same transaction")
         }
 }
