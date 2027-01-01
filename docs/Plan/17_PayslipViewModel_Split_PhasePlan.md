@@ -469,6 +469,12 @@ release tests redo work even with no change.
 - **Trap:** `flowOn` does nothing on a `StateFlow`, which is what `FakePayslipDao` hands out. To hold an answer back, wrap it in `flow { emitAll(…) }`. Two older tests were blind because of this;
   both are repaired and still pass.
 - **Trap:** a read that fails for ever never lets a test's clock come to rest, because the store keeps trying. Use `WatchedPayslipsDao.failOnceWith`.
+- **Pixel walk (2027-01-01), separate debug app, made-up payslips.** Imports land on the new month, with no old month in a recording. Dashboard, Insights, Tax Planner, Retirement and Pay Audit
+  showed the same month for all four months. A correction reached Dashboard and Retirement. Figures stored wrong on purpose were right on every screen after a re-parse, and a Replace updated
+  every screen and removed months the backup did not hold, both without a restart. Deleting the chosen month moved to the newest; deleting another left the choice alone. Dark-mode switches and
+  Back and reopen kept the month. With a PIN, a recorded cold start went from the logo to the lock screen, and every rebuilt screen started locked. After Delete Everything nothing was left and
+  a fresh import worked. No crash. Nothing needed fixing in P7.
+- **Seen on the walk, not new:** the app wipe keeps the PIN, though its row says it also wipes the passcode. Register item 37.
 - **For the iPhone walk after P13b:** with a PIN set, a cold start shows no payslip before the lock screen; the plain background at launch is brief; choose a month, open Tax Planner, Retirement,
   Insights and Pay Audit from it, and all show that month; the same after an import, a re-parse and a Replace.
 - Gate green: JVM 3908 debug and 3881 release (66 more each; 1 skipped, as before); iOS 2996 (63 more); Swift 43, script tests 139; R8 release build and iOS link; corpus 139/139. The tests for B3,
