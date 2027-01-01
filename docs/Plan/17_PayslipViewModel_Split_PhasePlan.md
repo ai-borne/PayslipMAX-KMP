@@ -124,7 +124,7 @@ Every phase follows the same steps:
 - **P11.** Done: buy, restore, expiry, offline start, late price and the developer override behave as today on all screens that ask for access. Premium is never granted by a failed call.
 - **P12.** Done: a cold start and a recreated activity both start locked, a wrong PIN stays locked, no back gesture reveals content, and a tampered install stays blocked.
 - **P13.** One import path instead of two. Done: PDF bytes and password are dropped on success and dismiss, failures follow D2 with type, fixed code and size only, and the rating prompt rules are unchanged.
-- **P14.** Remove any leftovers, split the large tests, correct `AI_INSIGHTS_PIPELINE.md` (it names `onUploadPayslip()`, which does not exist), update the
+- **P14.** Remove any leftovers (P2 notes list some), split the large tests, correct `AI_INSIGHTS_PIPELINE.md` (it names `onUploadPayslip()`, which does not exist), update the
   `CLAUDE.md` architecture lines if needed, and strike item 4 off the register.
 
 ### Gate for every phase
@@ -319,9 +319,17 @@ release tests redo work even with no change.
   `PayslipViewModelTest.testClearErrorAndResetImportSuccess`. Four were added, so each suite that runs them is one higher.
 - Gate green: JVM 3753 debug and 3727 release (1 skipped, as before), iOS 2870, Swift 41, script tests 136. Twelve deliberate breaks, in start-up, unlock, import and settings,
   each failed a test. No phone walk: nothing the user sees changed.
-- **Left for the owner to decide, not deleted.** With the property gone, no screen reads the `FinancialInsightEntity` rows. They are still written by each audit and read back only to keep
+- **Not deleted.** With the property gone, no screen reads the `FinancialInsightEntity` rows. They are still written by each audit and read back only to keep
   a row's date and archived flag. `getAllFinancialInsights` has one caller outside tests, the debug seeder; the repository's `deleteFinancialInsight` and the DAO's single
   `insertFinancialInsight` have none. Dropping the table would need a database migration. Also unused: three `gemmaAiSettingRow*` texts in `GemmaModelStrings.kt`.
+
+### Owner decisions after P2 (2027-01-01)
+
+- The insight table stays for now, recorded as item 29 of the register.
+- The unused functions and texts above go in P14, with the pipeline document's line about a `useLocalAi` switch in Settings.
+- `ShareSheetWindowTests.test_closingTheShareSheetDeletesTheImageAndLeavesNoWindowOverTheApp` failed once on a heavily loaded Mac, then passed 12 of 12 repeats. It gets its own
+  short session and pull request: reproduce under load first, then fix (register item 30).
+- A GitHub job that never got a machine (no step ran) may be re-run, and is always reported. A job that really failed is never just re-run.
 
 ## Owner decisions (closed)
 
