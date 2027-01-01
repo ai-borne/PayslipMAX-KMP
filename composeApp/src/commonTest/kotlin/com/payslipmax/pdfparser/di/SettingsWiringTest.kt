@@ -10,7 +10,9 @@ import com.payslipmax.pdfparser.ui.PayslipViewModel
 import com.payslipmax.pdfparser.ui.settings.PreferencesViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.cancelChildren
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.job
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
@@ -44,10 +46,12 @@ class SettingsWiringTest {
         koin = koinApplication { modules(appKoinModules(listOf(leaves))) }.koin
     }
 
-    /** Every collector stops before the test Main goes away. `appModule` keeps its preferences for later tests, so their scope stays usable. */
+    // Cancelled and waited for, as in AppKoinModulesTest: a collector still stopping when the test Main goes away fails whichever test is next.
+    // Only the collectors, not the scopes: `appModule` keeps its preferences for later tests.
     @AfterTest
     fun tearDown() {
-        (built.map { it.viewModelScope } + koin.get<PreferencesViewModel>().viewModelScope).forEach { it.coroutineContext.cancelChildren() }
+        val scopes = built.map { it.viewModelScope } + koin.get<PreferencesViewModel>().viewModelScope
+        runBlocking { scopes.flatMap { it.coroutineContext.job.children }.forEach { it.cancelAndJoin() } }
         Dispatchers.resetMain()
     }
 

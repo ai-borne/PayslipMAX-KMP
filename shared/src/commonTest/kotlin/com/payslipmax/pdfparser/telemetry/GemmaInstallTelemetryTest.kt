@@ -25,6 +25,7 @@ class GemmaInstallTelemetryTest {
     @Test
     fun testDownloadingThrottling() {
         val telemetry = MockGemmaInstallTelemetry()
+        telemetry.setTelemetryEnabled(true)
 
         // Progress: 0.0f
         telemetry.trackInstallState(BaseModelInstallState.Downloading(0.0f))
@@ -68,6 +69,7 @@ class GemmaInstallTelemetryTest {
     @Test
     fun testInstalledSuccess() {
         val telemetry = MockGemmaInstallTelemetry()
+        telemetry.setTelemetryEnabled(true)
         telemetry.trackInstallState(BaseModelInstallState.Installed("/path/to/model"))
         assertEquals(1, telemetry.loggedEvents.size)
         assertEquals("gemma_install_success", telemetry.loggedEvents[0].first)
@@ -76,6 +78,7 @@ class GemmaInstallTelemetryTest {
     @Test
     fun testFailedError() {
         val telemetry = MockGemmaInstallTelemetry()
+        telemetry.setTelemetryEnabled(true)
         telemetry.trackInstallState(BaseModelInstallState.Failed("Disk full"))
         assertEquals(1, telemetry.loggedEvents.size)
         assertEquals("gemma_install_failed", telemetry.loggedEvents[0].first)
@@ -94,5 +97,43 @@ class GemmaInstallTelemetryTest {
         telemetry.trackInstallState(BaseModelInstallState.Failed("Error"))
 
         assertTrue(telemetry.loggedEvents.isEmpty())
+    }
+
+    /**
+     * WHY (docs/Plan/17 P5): the install is watched from launch, and may report before the stored choice has been read. Until then the
+     * officer may have opted out, so nothing may be sent.
+     */
+    @Test
+    fun nothingIsSentBeforeTheStoredChoiceIsKnown() {
+        val telemetry = MockGemmaInstallTelemetry()
+
+        telemetry.trackInstallState(BaseModelInstallState.Downloading(0.5f))
+        telemetry.trackInstallState(BaseModelInstallState.Failed("Error"))
+
+        assertTrue(telemetry.loggedEvents.isEmpty())
+    }
+
+    @Test
+    fun whatHappenedBeforeAnOptOutWasReadIsNeverSent() {
+        val telemetry = MockGemmaInstallTelemetry()
+        telemetry.trackInstallState(BaseModelInstallState.Failed("Error"))
+
+        telemetry.setTelemetryEnabled(false)
+        telemetry.setTelemetryEnabled(true)
+
+        assertTrue(telemetry.loggedEvents.isEmpty(), "opting in later does not cover what happened while opted out")
+    }
+
+    /** An officer who allows telemetry is still counted, once: the latest state is kept until the choice is known. */
+    @Test
+    fun theLatestStateIsSentOnceWhenTheStoredChoiceAllowsIt() {
+        val telemetry = MockGemmaInstallTelemetry()
+        telemetry.trackInstallState(BaseModelInstallState.Downloading(0.5f))
+        telemetry.trackInstallState(BaseModelInstallState.Failed("Error"))
+
+        telemetry.setTelemetryEnabled(true)
+        telemetry.setTelemetryEnabled(true)
+
+        assertEquals(listOf("gemma_install_failed"), telemetry.loggedEvents.map { it.first })
     }
 }

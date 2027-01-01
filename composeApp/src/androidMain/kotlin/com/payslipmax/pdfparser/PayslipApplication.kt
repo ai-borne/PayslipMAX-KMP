@@ -12,7 +12,7 @@ class PayslipApplication : Application() {
         com.payslipmax.pdfparser.crypto.ContextHolder.context = this
         try {
             val crashlytics = com.google.firebase.crashlytics.FirebaseCrashlytics.getInstance()
-            crashlytics.setCrashlyticsCollectionEnabled(true)
+            // Never switched on here: Crashlytics remembers the officer's choice, and PreferencesViewModel applies the stored one at launch.
             val defaultHandler = Thread.getDefaultUncaughtExceptionHandler()
             Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
                 try {
