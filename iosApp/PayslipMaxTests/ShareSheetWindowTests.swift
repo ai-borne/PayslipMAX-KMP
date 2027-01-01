@@ -14,46 +14,16 @@ import composeApp
 @testable import PayslipMax
 
 @MainActor
-final class ShareSheetWindowTests: XCTestCase {
+final class ShareSheetWindowTests: WindowTestCase {
 
     private let imageName = "PayslipMax-rule.png"
     private var imagePath: String { NSTemporaryDirectory() + imageName }
-    private var composeWindow: UIWindow?
-
-    private var scene: UIWindowScene {
-        get throws { try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first) }
-    }
 
     /// The share sheet on screen, wherever it was presented from: only a visible window counts.
     private var shareSheet: UIActivityViewController? {
         get throws {
             try scene.windows.filter { !$0.isHidden }.lazy.compactMap { $0.rootViewController?.presentedViewController as? UIActivityViewController }.first
         }
-    }
-
-    /// A key window above the app's, as Compose's window for a sheet is.
-    private func openComposeLikeWindow() throws {
-        let window = UIWindow(windowScene: try scene)
-        window.windowLevel = .alert + 1
-        window.rootViewController = UIViewController()
-        window.makeKeyAndVisible()
-        composeWindow = window
-    }
-
-    /// What Compose does when its last sheet closes.
-    private func closeComposeLikeWindow() {
-        composeWindow?.rootViewController = nil
-        composeWindow?.isHidden = true
-        composeWindow = nil
-    }
-
-    private func wait(_ what: String, until condition: () throws -> Bool) rethrows {
-        let deadline = Date().addingTimeInterval(10)
-        while Date() < deadline {
-            if try condition() { return }
-            RunLoop.current.run(until: Date().addingTimeInterval(0.05))
-        }
-        XCTFail("timed out: \(what)")
     }
 
     private func shareCardImage() {
@@ -99,7 +69,7 @@ final class ShareSheetWindowTests: XCTestCase {
     }
 
     func test_closingTheShareSheetDeletesTheImageAndLeavesNoWindowOverTheApp() throws {
-        let before = try scene.windows.filter { !$0.isHidden }.count
+        let before = try openWindows
         try openComposeLikeWindow()
         shareCardImage()
         try wait("the share sheet opens") { try shareSheet != nil }
@@ -108,7 +78,7 @@ final class ShareSheetWindowTests: XCTestCase {
         try closeShareSheet()
 
         wait("the image is deleted") { !FileManager.default.fileExists(atPath: imagePath) }
-        try wait("no window is left over the app") { try scene.windows.filter { !$0.isHidden }.count == before }
+        try wait("no window is left over the app") { try openWindows == before }
         let key = try XCTUnwrap(try scene.windows.first(where: \.isKeyWindow), "the app can take input again")
         XCTAssertEqual(key.windowLevel, .normal, "the app's own window is key again")
     }
