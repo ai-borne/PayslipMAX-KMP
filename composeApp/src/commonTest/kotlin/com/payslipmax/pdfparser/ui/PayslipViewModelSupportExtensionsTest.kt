@@ -169,4 +169,32 @@ class PayslipViewModelSupportExtensionsTest {
 
         assertFalse(report.contains("Purchase ID"))
     }
+
+    // Why: the move to another class (docs/Plan/17 P3) must not change one character of what support receives.
+    @Test
+    fun theWholeEmailIsExactlyAsSupportKnowsIt() {
+        viewModelWithPurchaseId(purchaseId).submitIssueReport("  Import fails  ", environment)
+
+        val rule = "-".repeat(40)
+        val body =
+            """
+            PayslipMax Diagnostic Report
+            $rule
+            App: 1.2.2
+            Installation ID: PMX-A7F39C
+            Purchase ID: $purchaseId
+            OS: TestOS 42
+            Device: Test Phone 9
+            Architecture: arm64-v8a
+            Last screen: Settings
+            Last operation: User Support Request
+            $rule
+            [Describe what happened below]
+
+            User description:
+            Import fails
+
+            """.trimIndent()
+        assertEquals(SentEmail("founder@ai-borne.in", "PayslipMax Support Request (v1.2.2, PMX-A7F39C)", body), sent.single())
+    }
 }
