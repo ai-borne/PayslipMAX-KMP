@@ -227,7 +227,7 @@ class WealthOptimizationEngineTest {
     // Live-device finding: switching the selected month on the Insights/Dashboard month-picker to a
     // payslip in an EARLIER financial year updated the active payslip's own printed TDS figure, but
     // the FY-level summary/verdict/liability stayed pinned to the FY of whichever payslip was parsed
-    // most recently -- because the production call site (PayslipViewModel.computeTaxOptimization) never
+    // most recently -- because the production call site (PayslipViewModel.taxPlan) never
     // passes targetFy, so aggregateFy() fell back to payslips.last()'s FY instead of the FY the user
     // actually selected.
     @Test

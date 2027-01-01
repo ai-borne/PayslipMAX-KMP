@@ -16,6 +16,7 @@ class WatchedPayslipsDao(
     private val dao: FakePayslipDao = FakePayslipDao(),
 ) : PayslipDao by dao {
     private val answers = MutableStateFlow(true)
+    private var nextFailure: Exception? = null
 
     /** How many are reading the payslips now. */
     var readers = 0
@@ -26,6 +27,12 @@ class WatchedPayslipsDao(
         answers.value = false
     }
 
+    /** The next reading fails with [failure], and the ones after it wait for [answer], so a test can look at the app in between. */
+    fun failOnceWith(failure: Exception) {
+        nextFailure = failure
+        holdBack()
+    }
+
     fun answer() {
         answers.value = true
     }
@@ -34,6 +41,10 @@ class WatchedPayslipsDao(
         flow {
             readers++
             try {
+                nextFailure?.let {
+                    nextFailure = null
+                    throw it
+                }
                 answers.first { it }
                 emitAll(dao.getAllPayslips())
             } finally {

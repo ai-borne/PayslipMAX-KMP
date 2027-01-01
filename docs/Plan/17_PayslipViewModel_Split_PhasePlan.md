@@ -1,7 +1,7 @@
 # PayslipViewModel Split — Phase Plan
 
 Status: drafted 2026-12-31 on branch `refactor/payslip-viewmodel-split` (from `main` at `ebb7f029`). Phase 0 done (baseline and this plan, no
-production code changed). **D1–D8 answered by the owner 2026-12-31; P1 and P1b done, P1c (faster checks) done, P2 to P6 done, P7 is next.** Source: item 4 of `15_TechDebt_Register_Nov2026.md`.
+production code changed). **D1–D8 answered by the owner 2026-12-31; P1 and P1b done, P1c (faster checks) done, P2 to P7 done, P8 is next.** Source: item 4 of `15_TechDebt_Register_Nov2026.md`.
 One phase per session, in order. No phase starts until the previous Phase Summary is accepted.
 
 ## The problem in plain words
@@ -13,7 +13,7 @@ every scroll position or download tick redraws every screen that watches it.
 The fix: move one feature at a time into its own small class, as Backup & Restore already did (`ui/backup/BackupRestoreViewModel`). The user
 should see no difference, except for the bugs listed below that the owner chooses to fix.
 
-**Done means:** `PayslipViewModel` holds only the payslip list, the selected month and what is derived from them; no file outside it can write its
+**Done means:** `PayslipViewModel` holds only what is derived from the payslip list and the selected month (since P7 `PayslipStore` owns those two); no file outside it can write its
 state; there are no `PayslipViewModel*Extensions.kt` files; every collaborator comes from Koin; register item 4 is struck off.
 
 ## Facts measured in Phase 0
@@ -136,7 +136,7 @@ Every phase follows the same steps:
   - Check first how each pushed iOS screen, which is a separate tree, can own and end its view model. Done: every view model left has its lifetime tested, and the reason written down.
 - **P14.** Remove any leftovers (P2 notes list some), split the large tests, correct `AI_INSIGHTS_PIPELINE.md` (it names `onUploadPayslip()`, which does not exist), update the
   `CLAUDE.md` architecture lines if needed, and strike item 4 off the register. Remove the `CLAUDE.md` line "Don't copy `PayslipViewModel`" (rule 3), and correct the old CI job
-  name `kmp-ios-ci` in `AI_INSIGHTS_PIPELINE.md`.
+  name `kmp-ios-ci` in `AI_INSIGHTS_PIPELINE.md`. Only tests call `PayslipRepository.getStoredPayslipCount` (P7).
 
 ### Gate for every phase
 
@@ -438,6 +438,42 @@ release tests redo work even with no change.
 - Gate green: JVM 3842 debug (24 more) and 3815 release (23 more; 1 skipped, as before); iOS 2933 (11 more); Swift 43, script tests 139; R8 release build and iOS link; corpus 139/139. Twenty
   deliberate breaks each failed a test; two needed a better test or a better aimed break first.
 
+## P7 notes (2027-01-01)
+
+- **`PayslipStore`** (`shared/.../repository`) owns the payslip list and the chosen month. The month is an id (`08/2024`), looked up in the current list, so nobody holds a copy that can go
+  stale (B4). It is the only lasting reader of the payslips, so they are decrypted once per change, however many corrections were saved (B3: 4 readers after three saves, now 1). The
+  Guide's figure cards read from it too; they were another reader.
+- **`AuditHistoryUpdater`** (same folder) keeps the ledger, insights and letters in step with the stored payslips: the repair at startup, after a correction or re-parse, and after an import.
+  How a month is audited stays in `FinancialIntelligenceRepository`.
+- **The month rule, in one function** (`StoredPayslips.with`): an imported month once the list has it, else the chosen month while it is there, else the latest. Until an imported month is in
+  the list, the previous one stays. An empty list forgets both.
+- **"Not read yet" is not "no payslips".** `isLoaded` and `hasReadFailed` say which. Dashboard, History and Insights show the spinner; after a failed read the Dashboard also shows the line
+  "Failed to load payslips." and the store tries again after 1, 2, 4, 8, 16 and then every 30 seconds. `uiState.isLoading` now only means "a job is running".
+- **Found on the way, fixed:** Settings counted the payslips for the Restore question from a list that might not be read yet. A full phone then looked empty, and Restore would have offered
+  one button that replaces everything. It now waits for the list.
+- **Lock (owner decision Q1).** `isLockSettingRead` is false until the database has answered. Until then `App` draws nothing, and Android's splash stays. The list can now be ready first, because
+  it outlives an activity, and the iPhone has no splash that waits. P12 takes this field over.
+- **Koin, for P13b to look at again.** Both classes are `single`: every iPhone screen is a tree of its own and Android builds a new view model on a dark-mode switch, and all must show one month.
+  They share one app-long `CoroutineScope`, bound under a name so that a test can end it. `payslipStoreModule()` is a function; a real-graph test loads it last, for a store of its own.
+- **Owner decisions (2027-01-01).** Q2: the spinner and line above. Q3: an audit that fails after an import is logged and the import succeeds. Q4: "was this month new?" is asked before saving,
+  for the rating prompt. Q5: the backup service keeps its own rebuild after a restore (register item 36). Q6: `applyCorrection`, a single field saved outside edit mode, still does not refresh
+  the audit history; **P8 decides**. Q7: the chosen month also survives Back and reopen.
+- **What a user can notice:** Tax Planner and the retirement screens are current after a correction, re-parse or Replace; a dark-mode switch or Back and reopen keeps the month; importing a month
+  again keeps its corrections on screen; a failed "Delete all" keeps the chosen month; the iPhone shows the plain background for a moment at launch.
+- **Left for P9:** the view model still opens the newest History year, now from the store's list.
+- **Tests rewritten, with the reason.** `testSelectPayslip` chose payslips that were never stored; it now stores them, and checks that an unknown month is ignored. `testUiStateDefaultValues`
+  (the list is no longer there). `aPayslipReadThatBreaksShowsTheFixedLineNotTheExceptionsMessage` is now `aReadThatKeepsFailingLogsOneLineWithTheTypeOnly` and
+  `aFailedReadSaysSoOnTheDashboardInsteadOfNoPayslips`. The two splash tests keep their names and ask the store. `startupRepairsALedgerThatIsMissingMonthsExactlyOnce` and
+  `startupLeavesACompleteLedgerAlone` moved to `AuditHistoryUpdaterTest`. None dropped.
+- **Trap for later phases:** `App` is empty until the lock setting is read. A test with a `StandardTestDispatcher` must run it before it looks; a "does not exist" check before that proves nothing.
+- **Trap:** `flowOn` does nothing on a `StateFlow`, which is what `FakePayslipDao` hands out. To hold an answer back, wrap it in `flow { emitAll(…) }`. Two older tests were blind because of this;
+  both are repaired and still pass.
+- **Trap:** a read that fails for ever never lets a test's clock come to rest, because the store keeps trying. Use `WatchedPayslipsDao.failOnceWith`.
+- **For the iPhone walk after P13b:** with a PIN set, a cold start shows no payslip before the lock screen; the plain background at launch is brief; choose a month, open Tax Planner, Retirement,
+  Insights and Pay Audit from it, and all show that month; the same after an import, a re-parse and a Replace.
+- Gate green: JVM 3908 debug and 3881 release (66 more each; 1 skipped, as before); iOS 2996 (63 more); Swift 43, script tests 139; R8 release build and iOS link; corpus 139/139. The tests for B3,
+  B4, Q3, Q4 and the lock failed on the old code first. Of 24 deliberate breaks, 23 each failed a test; the last showed that a change to the month picker was not needed, so it was removed.
+
 ## Owner decisions (closed)
 
 The owner accepted every recommendation as written, 2026-12-31.
@@ -463,4 +499,4 @@ The owner accepted every recommendation as written, 2026-12-31.
 - [x] P3 support report email moved to `IssueReporter` (2027-01-01)
 - [x] P4 representation letters moved to `RepresentationViewModel` (2027-01-01)
 - [x] P5 settings row has one owner, preferences moved to `PreferencesViewModel` (2027-01-01)
-- [x] P6 · [ ] P7 · [ ] P8 · [ ] P9 · [ ] P10 · [ ] P11 · [ ] P12 · [ ] P13 · [ ] P13b · [ ] P14
+- [x] P6 · [x] P7 (2027-01-01) · [ ] P8 · [ ] P9 · [ ] P10 · [ ] P11 · [ ] P12 · [ ] P13 · [ ] P13b · [ ] P14

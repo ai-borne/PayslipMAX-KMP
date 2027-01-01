@@ -102,7 +102,8 @@ flowchart TD
 
     ASM -->|ParsedPayslip| DB[(Room DB\nEncryptedPayslipEntity)]
     DB -->|merge corrections| CorrDB[(PayslipCorrectionEntity\nAES-256 encrypted)]
-    DB -->|ParsedPayslip| VM[PayslipViewModel]
+    DB -->|ParsedPayslip| STORE[PayslipStore\nlist + chosen month]
+    STORE --> VM[PayslipViewModel]
     VM --> UI[LedgerSection\nReplicaUtils: structured + raw merge]
 ```
 
@@ -280,12 +281,12 @@ Maps validated `earningsMap` → `Earnings` struct + `miscEarnings`, and `deduct
 
 ### Stage 9 — Interactive Review, Draft Sessions & Encrypted Persistence
 
-1. **Reactive Render**: `PayslipViewModel` emits updated `ParsedPayslip` to `PayslipReplicaScreen` and `LedgerSection`.
+1. **Reactive Render**: `PayslipStore` reads the stored payslips with their corrections, once for the whole app, and `PayslipViewModel` passes them to `PayslipReplicaScreen` and `LedgerSection`.
 2. **Low-Confidence & Diagnostic Alerting**: Fields with `fieldConfidence < 0.7f`, *or* the single field named by the Stage 7.5 diagnostic pass (regardless of confidence), render with `AppColors.Warning` warning icons.
 3. **Edit Mode Draft Session**: Tapping the Edit icon in the navigation bar calls `PayslipViewModel.startEditingSession()`, setting `isEditModeActive = true` and copying current saved corrections into a local `draftCorrections` map in `PayslipUiState`.
 4. **On-the-Fly UI Preview**: Modifying amounts, adding new items via the `+ Add` button, or selecting "Delete Entry" in the modularized `LedgerCorrectionDialog` updates the local `draftCorrections` map. The display layer merges base items with draft corrections, rendering modifications in bold italics (AI color scheme) and deletions with a strikethrough.
 5. **Batch Session Controls**:
-   - **Apply**: Pressing "Apply" in the sticky bottom banner calls `PayslipViewModel.saveEditingSession()`, saving all draft corrections in bulk as an encrypted `PayslipCorrectionEntity` (v9) to the Room database, exiting Edit Mode, and triggering a UI re-fetch.
+   - **Apply**: Pressing "Apply" in the sticky bottom banner calls `PayslipViewModel.saveEditingSession()`, saving all draft corrections in bulk as an encrypted `PayslipCorrectionEntity` (v9) to the Room database, and exiting Edit Mode. The store sees the change by itself.
    - **Discard**: Pressing "Discard" calls `PayslipViewModel.cancelEditingSession()`, resetting `isEditModeActive = false` and discarding the local draft.
 6. **Encrypted Overlay Persistence**: Corrections are stored separately as a `List<SingleCorrection>` and applied on-the-fly when reading, ensuring the original parsed payslip is never mutated (SSOT).
 
@@ -794,6 +795,9 @@ Selected fixes with enough context to explain *why* the current design looks the
 - **The model download has its own view model (Jan 2027, `docs/Plan/17`, P6).** `ui/modeldownload/ModelDownloadViewModel` took the download state, the launch check, resume, dismiss and the
   install telemetry out of `PayslipViewModel`; older entries here that name `PayslipViewModel.init` or `installGemmaBaseModel` describe the code before that. It is one instance per
   process, so an install is reported once, where each recreated Android activity used to report it again. The parser and the installers are unchanged.
+- **The payslip list and the chosen month have one owner (Jan 2027, `docs/Plan/17`, P7).** `repository/PayslipStore` reads the payslips for the whole app and keeps the chosen month as an id, so
+  every screen shows current figures after a correction, re-parse or Replace. `repository/AuditHistoryUpdater` took the ledger refresh, the startup repair and the audit after an import out
+  of `PayslipViewModel`; older entries here that name `observePayslips` or `refreshAuditHistory` describe the code before that. The parser and the audit rules are unchanged.
 
 ---
 

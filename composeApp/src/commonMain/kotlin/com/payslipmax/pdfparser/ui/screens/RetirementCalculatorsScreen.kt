@@ -32,8 +32,8 @@ fun RetirementCalculatorsScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val uiState by viewModel.uiState.collectAsState()
-    val selected = uiState.selectedPayslip
+    val stored by viewModel.storedPayslips.collectAsState()
+    val selected = stored.selected
     val leaveBankSummary by viewModel.leaveBankSummary.collectAsState()
     val leaveBank = leaveBankSummary.takeIf { isLeaveBankEnabled() }
     val scrollState = rememberScrollState()

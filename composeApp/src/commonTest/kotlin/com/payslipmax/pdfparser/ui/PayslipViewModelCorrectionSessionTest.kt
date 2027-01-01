@@ -147,7 +147,7 @@ class PayslipViewModelCorrectionSessionTest {
             assertTrue(state.draftCorrections.isEmpty())
 
             // Database and selected payslip state reflect updates
-            assertEquals(75.0, state.selectedPayslip?.earnings?.dearnessAllowance)
+            assertEquals(75.0, viewModel.shownMonth?.earnings?.dearnessAllowance)
             val dbMerged = repository.getPayslipByDate("08/2024")!!
             assertEquals(75.0, dbMerged.earnings.dearnessAllowance)
         }

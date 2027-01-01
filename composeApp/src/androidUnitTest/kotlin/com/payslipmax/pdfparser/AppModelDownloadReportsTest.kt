@@ -30,7 +30,7 @@ class AppModelDownloadReportsTest : AppModelDownloadHarness() {
         launchApp()
         report(BaseModelInstallState.Failed(RAW_ERROR))
 
-        openActivity()
+        recreateActivity()
 
         assertEquals(2, installer.installs)
         assertTrue(bannerIsShown(), "the failure is still there to retry")
@@ -43,7 +43,7 @@ class AppModelDownloadReportsTest : AppModelDownloadHarness() {
         report(BaseModelInstallState.Failed(RAW_ERROR))
         tapDismiss()
 
-        openActivity()
+        recreateActivity()
 
         assertFalse(bannerIsShown())
         assertEquals(2, installer.installs, "the retry still runs")
@@ -53,10 +53,10 @@ class AppModelDownloadReportsTest : AppModelDownloadHarness() {
     @Test
     fun whatIsReportedAfterTheActivityIsRecreated() {
         launchApp()
-        openActivity()
+        recreateActivity()
 
         report(BaseModelInstallState.Installed("/model"))
-        openActivity()
+        recreateActivity()
 
         assertEquals(listOf("gemma_install_success"), sentEvents())
     }
@@ -69,7 +69,7 @@ class AppModelDownloadReportsTest : AppModelDownloadHarness() {
 
         report(BaseModelInstallState.Downloading(0.5f))
         report(BaseModelInstallState.Failed(RAW_ERROR))
-        openActivity()
+        recreateActivity()
 
         assertEquals(emptyList(), sentEvents())
     }

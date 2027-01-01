@@ -70,8 +70,7 @@ PayslipViewModel.leaveBankSummary: StateFlow (one derivation) ──► Payslip 
   - `summarize(payslips): LeaveBankSummary?` takes the latest payslip that *carries* leave data (not hardcoded to December), and the latest payslip overall for pay.
   - Output: `balanceDays` (printed), `asOfDate` (latest ACCLVE `casDate`), `sourceMonth/Year`, `daysOverCap`, `encashableDays`, `ltcDaysUsed`, `ltcCapDays`, `valueAtCurrentPay`, plus (added in Phase 3) `payMonth`/`payYear` (the payslip the value is priced at) and `entries` (the source statement's rows).
   - Add `LTC_ENCASH_MAX_DAYS = 60` next to `LEAVE_MAX_DAYS` in `tax/PensionRuleKnowledgeBase.kt`.
-- **ViewModel**: `PayslipViewModel.leaveBankSummary = uiState.map { summarize(it.payslips) }.distinctUntilChanged().stateIn(WhileSubscribed(UI_STOP_TIMEOUT_MS))`.
-  Derived once, not copied into the 4+ `payslips = …` update sites.
+- **ViewModel**: `PayslipViewModel.leaveBankSummary`, derived once from the payslip list (since plan 17 P7, the list of `PayslipStore`), `stateIn(WhileSubscribed(UI_STOP_TIMEOUT_MS))`.
 - **Kill switch**: `LaunchFlags.LEAVE_BANK_ENABLED = false` plus `isLeaveBankEnabled()` (pattern: `GuideAvailability.kt`).
   Flipped to `true` in Phase 6, in its own commit.
 - **Strings**: new `ui/theme/LeaveBankStrings.kt`. **Colors**: `MaterialTheme.colorScheme`/`CardTint`/`AppDimensions` tokens only.
@@ -367,7 +366,7 @@ Nudge: connect the Pixel 9.
     On an iPhone the old mismatch was not visible (the root reads `navState` only for the always-shown bottom bar and the saver), so
     the walk is a regression check; the tests are the proof.
   - Item 8 (`846a6486`): `AppStringsPremium.retCalcBasisLabel(payMonth)`, fed by `retCalcBasisLabel(payslip)` with `formatPayMonth`.
-    It names the app's selected month (`uiState.selectedPayslip`, the Insights month), not the payslip opened from History, because that
+    It names the app's selected month (`PayslipStore`'s chosen month, the Insights month), not the payslip opened from History, because that
     is the pay the Day-1 block uses. Test `basisLabelNamesTheSelectedMonthNotTheLatest`; a fixed-month mutation was caught.
   - Flip (`1396cf13`): `LEAVE_BANK_ENABLED = true`, nothing else. `PayslipReplicaLeaveWiringTest` and `InsightsLeaveWiringTest` now
     run their ON branch (section / card exist) and pass. Forcing the payslip table off, then the insight card off, failed each test;

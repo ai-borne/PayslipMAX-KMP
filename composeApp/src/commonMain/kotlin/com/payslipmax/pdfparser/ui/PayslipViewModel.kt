@@ -7,7 +7,10 @@ import com.payslipmax.pdfparser.insights.WealthOptimizationEngine
 import com.payslipmax.pdfparser.rating.RatingPromptManager
 import com.payslipmax.pdfparser.rating.requestReview
 import com.payslipmax.pdfparser.repository.AppSettingsStore
+import com.payslipmax.pdfparser.repository.AuditHistoryUpdater
 import com.payslipmax.pdfparser.repository.PayslipRepository
+import com.payslipmax.pdfparser.repository.PayslipStore
+import com.payslipmax.pdfparser.repository.StoredPayslips
 import com.payslipmax.pdfparser.telemetry.recordPdfImportFailure
 import com.payslipmax.pdfparser.ui.theme.AppStrings
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -23,6 +26,8 @@ import kotlinx.coroutines.launch
 class PayslipViewModel(
     internal val repository: PayslipRepository,
     internal val settingsStore: AppSettingsStore,
+    internal val payslipStore: PayslipStore,
+    internal val auditHistory: AuditHistoryUpdater,
     internal val financialIntelligenceRepository: com.payslipmax.pdfparser.repository.FinancialIntelligenceRepository? = null,
     internal val appIntegrityChecker: com.payslipmax.pdfparser.domain.AppIntegrityChecker = com.payslipmax.pdfparser.domain.provideAppIntegrityChecker(),
     internal val billingManager: com.payslipmax.pdfparser.billing.BillingManager = com.payslipmax.pdfparser.billing.provideBillingManager(),
@@ -47,10 +52,19 @@ class PayslipViewModel(
     val ledgerRecords: StateFlow<List<com.payslipmax.pdfparser.database.LedgerRecordEntity>> =
         financialIntelligenceRepository?.getAllLedgerRecords()?.stateIn(viewModelScope, SharingStarted.WhileSubscribed(UI_STOP_TIMEOUT_MS), emptyList()) ?: MutableStateFlow(emptyList())
 
-    // SSOT for every Leave Bank surface (docs/Plan/11_LeaveBank_PhasePlan.md): derived once from the payslip list, so none of
-    // the `payslips = …` update sites has to copy it. Surfaces also check isLeaveBankEnabled().
+    /** The payslips and the chosen month, for the screens to read. [PayslipStore] owns them; nothing here keeps a copy (docs/Plan/17 P7). */
+    val storedPayslips: StateFlow<StoredPayslips> = payslipStore.state
+
+    /** The tax figures of the chosen month, with the month they belong to, so a screen never names one month above another's figures. */
+    val taxPlan: StateFlow<TaxPlan?> =
+        storedPayslips.map { it.payslips to it.selected }.distinctUntilChanged()
+            .map { (payslips, selected) -> selected?.let { TaxPlan(it, WealthOptimizationEngine.analyzeLedger(payslips, it)) } }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    // SSOT for every Leave Bank surface (docs/Plan/11_LeaveBank_PhasePlan.md): derived once from the payslip list.
+    // Surfaces also check isLeaveBankEnabled().
     val leaveBankSummary: StateFlow<com.payslipmax.pdfparser.insights.LeaveBankSummary?> =
-        uiState.map { com.payslipmax.pdfparser.insights.LeaveBankCalculator.summarize(it.payslips) }.distinctUntilChanged()
+        storedPayslips.map { it.payslips }.distinctUntilChanged().map { com.payslipmax.pdfparser.insights.LeaveBankCalculator.summarize(it) }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(UI_STOP_TIMEOUT_MS), null)
 
     // SSOT for the Premium yearly price shown across the upgrade sheet, settings card, and Insights
@@ -71,12 +85,9 @@ class PayslipViewModel(
     // duplicate import never counts as a fresh "positive moment".
     internal var lastImportWasNewPayslip: Boolean = false
 
-    // The startup ledger repair runs after the first payslip emission only (see PayslipViewModelAuditRepair.kt).
-    internal var auditRepairChecked: Boolean = false
-
     init {
         verifyAppIntegrity()
-        observePayslips()
+        openLatestHistoryYear()
         observeSettings()
         observeSubscriptionLifecycle()
         refreshPremiumPrice()
@@ -110,70 +121,40 @@ class PayslipViewModel(
                         isLockEnabled = settings.isLockEnabled,
                         appPinHash = settings.appPinHash,
                         isAppLocked = settings.isLockEnabled && (isFirst || it.isAppLocked),
+                        isLockSettingRead = true,
                     )
                 }
             }
         }
     }
 
-    internal fun observePayslips() {
+    /** Opens the newest year in History when it first appears, until P9 gives History its own state. */
+    private fun openLatestHistoryYear() {
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true) }
-            try {
-                repository.getAllPayslips().collect { list ->
-                    repairAuditHistoryOnce(list)
-                    val nextSelected = _uiState.value.selectedPayslip ?: list.lastOrNull()
-                    val latestYear = list.maxOfOrNull { it.year }
-                    val optimizationResult = computeTaxOptimization(list, nextSelected)
-                    _uiState.update { state ->
-                        val expandedYears =
-                            if (latestYear != null && latestYear != state.lastKnownHistoryYear) {
-                                state.expandedHistoryYears + latestYear
-                            } else {
-                                state.expandedHistoryYears
-                            }
-                        state.copy(
-                            payslips = list,
-                            selectedPayslip = nextSelected,
-                            taxOptimizationResult = optimizationResult,
-                            isLoading = false,
-                            expandedHistoryYears = expandedYears,
-                            lastKnownHistoryYear = latestYear ?: state.lastKnownHistoryYear,
-                        )
+            payslipStore.loadedPayslips.collect { list ->
+                val latestYear = list.maxOfOrNull { it.year } ?: return@collect
+                _uiState.update {
+                    if (latestYear == it.lastKnownHistoryYear) {
+                        it
+                    } else {
+                        it.copy(expandedHistoryYears = it.expandedHistoryYears + latestYear, lastKnownHistoryYear = latestYear)
                     }
                 }
-            } catch (e: Exception) {
-                _uiState.update {
-                    it.copy(
-                        error = AppStrings.errorLoadPayslipsFailed,
-                        isLoading = false,
-                    )
-                }
             }
         }
     }
 
-    private fun onPayslipSelected(payslip: ParsedPayslip?) {
-        val optimizationResult = computeTaxOptimization(_uiState.value.payslips, payslip)
-        _uiState.update {
-            it.copy(
-                selectedPayslip = payslip,
-                taxOptimizationResult = optimizationResult,
-            )
-        }
-    }
+    fun selectPayslip(payslip: ParsedPayslip) = payslipStore.select(payslip.dateStr)
 
-    fun selectPayslip(payslip: ParsedPayslip) = onPayslipSelected(payslip)
+    fun getAvailableYears(): List<Int> = storedPayslips.value.payslips.map { it.year }.distinct().sortedDescending()
 
-    fun getAvailableYears(): List<Int> = _uiState.value.payslips.map { it.year }.distinct().sortedDescending()
-
-    fun getMonthsForYear(year: Int): List<ParsedPayslip> = _uiState.value.payslips.filter { it.year == year }.sortedByDescending { it.monthNum }
+    fun getMonthsForYear(year: Int): List<ParsedPayslip> = storedPayslips.value.payslips.filter { it.year == year }.sortedByDescending { it.monthNum }
 
     fun selectByYearMonth(
         year: Int,
         monthNum: Int,
     ) {
-        _uiState.value.payslips.find { it.year == year && it.monthNum == monthNum }?.let { onPayslipSelected(it) }
+        storedPayslips.value.payslips.find { it.year == year && it.monthNum == monthNum }?.let { selectPayslip(it) }
     }
 
     fun importPayslip(
@@ -185,24 +166,8 @@ class PayslipViewModel(
             _uiState.update { it.copy(isLoading = true, importError = null) }
             val result = repository.importPayslip(pdfBytes, password, filename)
             if (result.isSuccess) {
-                val parsed = result.getOrNull()
-                if (parsed != null) {
-                    auditImported(parsed)
-                }
-                _uiState.update { state ->
-                    val updatedPayslips =
-                        if (parsed != null && state.payslips.none { it.dateStr == parsed.dateStr }) {
-                            state.payslips + parsed
-                        } else {
-                            state.payslips
-                        }
-                    state.copy(
-                        payslips = updatedPayslips,
-                        selectedPayslip = parsed,
-                        taxOptimizationResult = computeTaxOptimization(updatedPayslips, parsed),
-                        isLoading = false,
-                    )
-                }
+                result.getOrNull()?.let { showImported(it) }
+                _uiState.update { it.copy(isLoading = false) }
             } else {
                 val error = result.exceptionOrNull()
                 val rawMessage = error?.message ?: ""
@@ -236,23 +201,7 @@ class PayslipViewModel(
     }
 
     fun deletePayslip(dateStr: String) {
-        viewModelScope.launch {
-            repository.deletePayslip(dateStr)
-            _uiState.update { state ->
-                val remaining = state.payslips.filter { it.dateStr != dateStr }
-                val nextSelected =
-                    if (state.selectedPayslip?.dateStr == dateStr) {
-                        remaining.lastOrNull()
-                    } else {
-                        state.selectedPayslip
-                    }
-                state.copy(
-                    payslips = remaining,
-                    selectedPayslip = nextSelected,
-                    taxOptimizationResult = computeTaxOptimization(remaining, nextSelected),
-                )
-            }
-        }
+        viewModelScope.launch { repository.deletePayslip(dateStr) }
     }
 
     fun getPayslipPdf(
@@ -262,17 +211,6 @@ class PayslipViewModel(
         viewModelScope.launch {
             val pdfBytes = repository.getPayslipPdf(dateStr)
             onResult(pdfBytes)
-        }
-    }
-
-    private fun computeTaxOptimization(
-        payslips: List<ParsedPayslip>,
-        selectedPayslip: ParsedPayslip?,
-    ): com.payslipmax.pdfparser.insights.OptimizationResult? {
-        return if (payslips.isNotEmpty()) {
-            WealthOptimizationEngine.analyzeLedger(payslips, selectedPayslip)
-        } else {
-            null
         }
     }
 }

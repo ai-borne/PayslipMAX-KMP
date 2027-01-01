@@ -3,9 +3,12 @@ package com.payslipmax.pdfparser.di
 import com.payslipmax.pdfparser.domain.AppIntegrityChecker
 import com.payslipmax.pdfparser.onboarding.OnboardingStorage
 import com.payslipmax.pdfparser.rating.RatingPromptManager
+import com.payslipmax.pdfparser.repository.AuditHistoryUpdater
+import com.payslipmax.pdfparser.repository.PayslipStore
 import com.payslipmax.pdfparser.telemetry.InstallationIdStorage
 import com.payslipmax.pdfparser.ui.screens.PayAuditViewModel
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
 import org.koin.core.annotation.KoinExperimentalAPI
 import org.koin.dsl.module
 import org.koin.test.verify.definition
@@ -35,8 +38,14 @@ class AppModuleGraphTest {
                     Function1::class,
                     Function2::class,
                 ),
-            // Only Pay Audit defaults a three-argument function. Listed for it alone, so another class that takes one is still caught.
-            injections = injectedParameters(definition<PayAuditViewModel>(Function3::class)),
+            // Each for these classes alone, so another class that takes one is still caught: Pay Audit defaults a three-argument function, and the
+            // scope of the store and the updater is bound under a name, which this check does not see (PayslipStoreWiringTest resolves it).
+            injections =
+                injectedParameters(
+                    definition<PayAuditViewModel>(Function3::class),
+                    definition<PayslipStore>(CoroutineScope::class),
+                    definition<AuditHistoryUpdater>(CoroutineScope::class),
+                ),
         )
     }
 }

@@ -16,6 +16,7 @@ import androidx.compose.ui.text.font.FontWeight
 import com.payslipmax.pdfparser.domain.ParsedPayslip
 import com.payslipmax.pdfparser.domain.SalaryCountdownCalculator
 import com.payslipmax.pdfparser.onboarding.OnboardingManager
+import com.payslipmax.pdfparser.repository.StoredPayslips
 import com.payslipmax.pdfparser.ui.ImportUiState
 import com.payslipmax.pdfparser.ui.PayslipUiState
 import com.payslipmax.pdfparser.ui.PayslipViewModel
@@ -45,16 +46,14 @@ fun DashboardScreen(
     preferences: PreferencesViewModel = koinInject(),
 ) {
     val uiState by viewModel.uiState.collectAsState()
-    val payslips = uiState.payslips
-    val selected = uiState.selectedPayslip
+    val stored by viewModel.storedPayslips.collectAsState()
     var showUploadDialog by remember { mutableStateOf(false) }
 
     CloseImportAfterSuccess(uiState.importUiState, viewModel, onClosed = { showUploadDialog = false })
 
     DashboardContent(
         uiState = uiState,
-        payslips = payslips,
-        selected = selected,
+        stored = stored,
         viewModel = viewModel,
         preferences = preferences,
         onUploadClick = {
@@ -101,8 +100,7 @@ private fun CloseImportAfterSuccess(
 @Composable
 private fun DashboardContent(
     uiState: PayslipUiState,
-    payslips: List<ParsedPayslip>,
-    selected: ParsedPayslip?,
+    stored: StoredPayslips,
     viewModel: PayslipViewModel,
     preferences: PreferencesViewModel,
     onUploadClick: () -> Unit,
@@ -112,26 +110,36 @@ private fun DashboardContent(
     modifier: Modifier = Modifier,
 ) {
     Box(modifier = modifier.fillMaxSize()) {
-        if (uiState.isLoading && payslips.isEmpty()) {
-            Box(
-                modifier =
-                    Modifier
-                        .fillMaxSize()
-                        .testTag("dashboard_loading"),
-                contentAlignment = Alignment.Center,
-            ) {
-                CircularProgressIndicator()
-            }
-        } else if (payslips.isEmpty()) {
+        if (stored.payslips.isEmpty() && (uiState.isLoading || !stored.isLoaded)) {
+            LoadingDashboard(hasReadFailed = stored.hasReadFailed, Modifier.testTag("dashboard_loading"))
+        } else if (stored.payslips.isEmpty()) {
             EmptyDashboardPlaceholder(Modifier.testTag("dashboard_empty"))
         } else {
-            PopulatedDashboard(payslips, selected, viewModel, preferences, Modifier.testTag("dashboard_populated"))
+            PopulatedDashboard(stored.payslips, stored.selected, viewModel, preferences, Modifier.testTag("dashboard_populated"))
         }
         DashboardUploadArea(
             onboardingManager = onboardingManager,
             onUploadClick = onUploadClick,
             coachmarkEnabled = !showUploadDialog && !suppressCoachmark,
         )
+    }
+}
+
+/** The list is still being read, or is read again after a failure: the line then says so, because "no payslips yet" would be wrong. */
+@Composable
+private fun LoadingDashboard(
+    hasReadFailed: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier.fillMaxSize().padding(AppDimensions.PaddingMedium),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(AppDimensions.SpacingMedium, Alignment.CenterVertically),
+    ) {
+        CircularProgressIndicator()
+        if (hasReadFailed) {
+            Text(AppStrings.errorLoadPayslipsFailed, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
     }
 }
 

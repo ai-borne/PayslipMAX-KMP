@@ -40,8 +40,9 @@ fun InsightsScreen(
     modifier: Modifier = Modifier,
 ) {
     val uiState by viewModel.uiState.collectAsState()
-    val selected = uiState.selectedPayslip
-    val isLoading = uiState.isLoading
+    val stored by viewModel.storedPayslips.collectAsState()
+    val selected = stored.selected
+    val isLoading = uiState.isLoading || !stored.isLoaded
 
     if (isLoading && selected == null) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -60,6 +61,7 @@ fun InsightsScreen(
     InsightsContent(
         viewModel = viewModel,
         uiState = uiState,
+        payslips = stored.payslips,
         selected = selected,
         onShowUpgradeSheet = { showUpgradeSheet = true },
         onNavigateTo = onNavigateTo,
@@ -86,6 +88,7 @@ private fun InsightsOverlayDialogs(
 private fun InsightsContent(
     viewModel: PayslipViewModel,
     uiState: PayslipUiState,
+    payslips: List<ParsedPayslip>,
     selected: ParsedPayslip,
     onShowUpgradeSheet: () -> Unit,
     onNavigateTo: (Screen) -> Unit,
@@ -97,13 +100,14 @@ private fun InsightsContent(
     var wellnessExpanded by remember { mutableStateOf(false) }
     Column(modifier = modifier.fillMaxSize()) {
         InsightsTopBar(
-            payslips = uiState.payslips,
+            payslips = payslips,
             selected = selected,
             onSelectPayslip = { viewModel.selectPayslip(it) },
         )
         InsightsLazyBody(
             state = state,
             uiState = uiState,
+            payslips = payslips,
             selected = selected,
             viewModel = viewModel,
             wellnessExpanded = wellnessExpanded,
@@ -119,6 +123,7 @@ private fun InsightsContent(
 private fun InsightsLazyBody(
     state: InsightsState,
     uiState: PayslipUiState,
+    payslips: List<ParsedPayslip>,
     selected: ParsedPayslip,
     viewModel: PayslipViewModel,
     wellnessExpanded: Boolean,
@@ -158,7 +163,7 @@ private fun InsightsLazyBody(
             onShowUpgradeSheet = onShowUpgradeSheet,
             onNavigateTo = onNavigateTo,
             selected = selected,
-            payslips = uiState.payslips,
+            payslips = payslips,
             price = premiumPrice,
         )
     }

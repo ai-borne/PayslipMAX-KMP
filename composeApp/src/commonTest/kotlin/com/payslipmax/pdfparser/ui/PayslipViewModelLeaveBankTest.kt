@@ -59,7 +59,7 @@ class PayslipViewModelLeaveBankTest {
             val summary = viewModel.leaveBankSummary.value
 
             assertEquals(OVER_CAP_DAYS, summary?.balanceDays)
-            assertEquals(LeaveBankCalculator.summarize(viewModel.uiState.value.payslips), summary)
+            assertEquals(LeaveBankCalculator.summarize(viewModel.shownList), summary)
         }
 
     @Test

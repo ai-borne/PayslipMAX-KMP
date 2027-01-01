@@ -110,7 +110,8 @@ class RepresentationBackTest {
         composeRule.setContent {
             App(viewModel = viewModel, onPickPdf = {}, onOpenPdf = { _, _ -> }, navState = navState, onboardingManager = onboarding)
         }
-        settle()
+        settle() // reads the lock setting; the screen is drawn only then
+        settle() // reads its letters
         editLetter()
 
         pressBack()
@@ -129,7 +130,8 @@ class RepresentationBackTest {
     fun backFromAnOpenLetterStopsBlockingTheSwipe() {
         val guardReports = mutableListOf<Boolean>()
         composeRule.setContent { RepresentationScreen(viewModel = viewModel, onBack = {}, onUnsavedStateChanged = { guardReports += it }) }
-        settle()
+        settle() // reads the lock setting; the screen is drawn only then
+        settle() // reads its letters
         editLetter()
         assertEquals(listOf(false, true), guardReports)
 

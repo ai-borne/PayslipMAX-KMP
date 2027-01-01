@@ -110,13 +110,13 @@ class PayslipViewModelHistoryTest {
         runTest {
             fakeDao.insertPayslip(createMockPayslip("08/2023").toEncryptedEntity())
             val testViewModel = testPayslipViewModel(repository, AppSettingsStore(fakeDao))
-            val selectedBefore = testViewModel.uiState.value.selectedPayslip
+            val selectedBefore = testViewModel.shownMonth
 
             testViewModel.selectHistoryDetailPayslip("08/2023")
 
             val state = testViewModel.uiState.value
             assertEquals("08/2023", state.historyDetailPayslipId)
-            assertEquals(selectedBefore, state.selectedPayslip)
+            assertEquals(selectedBefore, testViewModel.shownMonth)
         }
 
     private fun createMockPayslip(dateStr: String) =

@@ -111,8 +111,8 @@ class AiAutoRunIntegrationTest {
             fakeDao.insertPayslip(buildPayslip("08/2024").toEncryptedEntity())
             advanceUntilIdle()
 
-            assertNotNull(vm.uiState.value.selectedPayslip)
-            assertEquals("08/2024", vm.uiState.value.selectedPayslip?.dateStr)
+            assertNotNull(vm.shownMonth)
+            assertEquals("08/2024", vm.shownMonth?.dateStr)
         }
 
     // ── Month switch updates selectedPayslip ──────────────────────────────────
@@ -130,7 +130,7 @@ class AiAutoRunIntegrationTest {
             vm.selectPayslip(payslip1)
             advanceUntilIdle()
 
-            assertEquals("07/2024", vm.uiState.value.selectedPayslip?.dateStr)
+            assertEquals("07/2024", vm.shownMonth?.dateStr)
         }
 
     // ── DevOverride.FORCE_FREE overrides premium gate (debug builds only) ─────

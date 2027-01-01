@@ -53,7 +53,7 @@ class PayslipViewModelStartupTest {
 
             val state = viewModel.uiState.value
             assertFalse(state.appIntegrityStatus.isAllowedToRun, "the integrity check must run")
-            assertTrue(state.payslips.isNotEmpty() && !state.isLoading, "the payslips must load")
+            assertTrue(viewModel.shownList.isNotEmpty() && !state.isLoading, "the payslips must load")
             assertTrue(state.isAppLocked, "the settings must load, and an app with a PIN must start locked")
             assertTrue(state.isPremiumEnabled, "the store's subscription must be followed")
             assertEquals("price", viewModel.premiumPriceState.value, "the price must be fetched")

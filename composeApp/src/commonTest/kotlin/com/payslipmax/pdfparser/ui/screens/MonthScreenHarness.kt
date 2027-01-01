@@ -17,7 +17,9 @@ import com.payslipmax.pdfparser.testing.FakeGuideRepository
 import com.payslipmax.pdfparser.testing.FakeOnboardingStorage
 import com.payslipmax.pdfparser.testing.FakePayslipDao
 import com.payslipmax.pdfparser.testing.FakePdfParser
+import com.payslipmax.pdfparser.testing.WatchedPayslipsDao
 import com.payslipmax.pdfparser.ui.PayslipViewModel
+import com.payslipmax.pdfparser.ui.backup.BackupViewModelHarness
 import com.payslipmax.pdfparser.ui.screens.guide.GuideViewModel
 import com.payslipmax.pdfparser.ui.settings.testPreferences
 import com.payslipmax.pdfparser.ui.testPayslipViewModel
@@ -43,8 +45,10 @@ import kotlin.test.assertTrue
 @OptIn(ExperimentalCoroutinesApi::class, ExperimentalTestApi::class)
 abstract class MonthScreenHarness {
     protected val dao = FakePayslipDao()
+    protected val watched = WatchedPayslipsDao(dao)
     protected val parser = FakePdfParser()
     protected lateinit var viewModel: PayslipViewModel
+    internal val backup = BackupViewModelHarness()
     private lateinit var koin: KoinApplication
 
     @BeforeTest
@@ -58,6 +62,7 @@ abstract class MonthScreenHarness {
                         single { OnboardingManager(seen) }
                         single { testPreferences(dao) }
                         single { GuideViewModel(FakeGuideRepository(), FakeCrashReporter(), UnconfinedTestDispatcher()) }
+                        single { backup.viewModel }
                         factory { PayAuditViewModel(dispatcher = UnconfinedTestDispatcher()) }
                     },
                 )
@@ -67,13 +72,14 @@ abstract class MonthScreenHarness {
     @AfterTest
     fun tearDownScreens() {
         viewModel.viewModelScope.cancel()
+        backup.clear()
         koin.close()
         Dispatchers.resetMain()
     }
 
     protected fun startAppWith(vararg payslips: ParsedPayslip) {
         runBlocking { payslips.forEach { dao.insertPayslip(it.toEncryptedEntity()) } }
-        viewModel = testPayslipViewModel(PayslipRepository(dao, parser, Dispatchers.Unconfined), AppSettingsStore(dao))
+        viewModel = testPayslipViewModel(PayslipRepository(watched, parser, Dispatchers.Unconfined), AppSettingsStore(dao))
     }
 
     protected fun ComposeUiTest.open(reader: MonthReader) = openScreen { reader.Screen(viewModel) }

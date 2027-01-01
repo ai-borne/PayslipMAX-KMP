@@ -1,13 +1,10 @@
 package com.payslipmax.pdfparser.ui
 
 import com.payslipmax.pdfparser.domain.*
-import com.payslipmax.pdfparser.insights.OptimizationResult
 
 data class PayslipUiState(
-    val payslips: List<ParsedPayslip> = emptyList(),
-    val selectedPayslip: ParsedPayslip? = null,
-    val taxOptimizationResult: OptimizationResult? = null,
-    val isLoading: Boolean = true,
+    /** A job the user started is running. Whether the payslips have been read is the payslip store's to say. */
+    val isLoading: Boolean = false,
     val error: String? = null,
     val importError: String? = null,
     val importUiState: ImportUiState = ImportUiState.Idle,
@@ -15,6 +12,8 @@ data class PayslipUiState(
     val isLockEnabled: Boolean = false,
     val appPinHash: String = "",
     val isAppLocked: Boolean = false,
+    /** False until the database has said whether the app is locked; until then no payslip may be shown. */
+    val isLockSettingRead: Boolean = false,
     val expandedHistoryYears: Set<Int> = emptySet(),
     val lastKnownHistoryYear: Int? = null,
     val historyScrollIndex: Int = 0,

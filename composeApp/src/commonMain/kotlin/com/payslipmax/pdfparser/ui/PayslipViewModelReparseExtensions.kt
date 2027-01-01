@@ -7,9 +7,8 @@ import kotlinx.coroutines.launch
 
 /**
  * Re-parses every stored payslip through the current parser and overwrites its stale record
- * (see [com.payslipmax.pdfparser.repository.PayslipRepository.reparseAllPayslips]). The Room-backed
- * payslips flow observed by [PayslipViewModel.observePayslips] auto-refreshes once the overwrite
- * lands, so no manual state merge is needed here beyond loading/error bookkeeping.
+ * (see [com.payslipmax.pdfparser.repository.PayslipRepository.reparseAllPayslips]). The payslip
+ * store reads the overwritten records by itself, so this only keeps the loading/error bookkeeping.
  */
 fun PayslipViewModel.reparseAllPayslips(
     password: String,
@@ -19,7 +18,7 @@ fun PayslipViewModel.reparseAllPayslips(
         _uiState.update { it.copy(isLoading = true, error = null) }
         try {
             val summary = repository.reparseAllPayslips(password)
-            refreshAuditHistory()
+            auditHistory.refresh()
             _uiState.update { it.copy(isLoading = false) }
             onComplete(Result.success(summary))
         } catch (e: Exception) {

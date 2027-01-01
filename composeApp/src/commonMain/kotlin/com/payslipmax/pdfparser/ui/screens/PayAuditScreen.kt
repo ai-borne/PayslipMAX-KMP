@@ -54,30 +54,30 @@ fun PayAuditScreen(
     payAuditViewModel: PayAuditViewModel = koinInject(),
     onboardingManager: OnboardingManager = koinInject(),
 ) {
-    val uiState by viewModel.uiState.collectAsState()
-    val selected = uiState.selectedPayslip
+    val stored by viewModel.storedPayslips.collectAsState()
+    val selected = stored.selected
     val hasAnomalyDetection = viewModel.rememberHasAccess(FeatureGate.ANOMALY_DETECTION)
     var showUpgradeSheet by remember { mutableStateOf(false) }
     val requested = selected?.let { PayMonth(it.year, it.monthNum) }
     // Survives the system recreating the app; a fresh entry (new composition) starts empty and follows `requested`.
     var saved by rememberSaveable(stateSaver = PayAuditSavedState.Saver) { mutableStateOf(PayAuditSavedState()) }
     // Only the first open follows the app-wide selection (or the restored month); after that the on-screen picker owns it.
-    LaunchedEffect(uiState.payslips, hasAnomalyDetection) {
+    LaunchedEffect(stored.payslips, hasAnomalyDetection) {
         val firstOpen = payAuditViewModel.uiState.value.selectedMonth == null
-        payAuditViewModel.setInputs(uiState.payslips, hasAnomalyDetection, requestedMonth = if (firstOpen) saved.month ?: requested else null)
-        if (firstOpen && uiState.payslips.isNotEmpty()) payAuditViewModel.selectTab(saved.tab)
+        payAuditViewModel.setInputs(stored.payslips, hasAnomalyDetection, requestedMonth = if (firstOpen) saved.month ?: requested else null)
+        if (firstOpen && stored.payslips.isNotEmpty()) payAuditViewModel.selectTab(saved.tab)
     }
     val audit by payAuditViewModel.uiState.collectAsState()
     LaunchedEffect(audit.selectedMonth, audit.tab) {
         if (audit.selectedMonth != null) saved = PayAuditSavedState(audit.selectedMonth, audit.tab)
     }
     DisposableEffect(payAuditViewModel) { onDispose { payAuditViewModel.dispose() } }
-    if (uiState.payslips.isNotEmpty()) PayAuditIntroGate(onboardingManager)
+    if (stored.payslips.isNotEmpty()) PayAuditIntroGate(onboardingManager)
     // Null while the kill switch has the Guide off (no link). A locked user gets the upgrade sheet, never a card (E5 rule).
     val openGuideCard = rememberOpenGuideCard(viewModel, onOpened = { onNavigateTo(Screen.GuideCard) }, onLocked = { showUpgradeSheet = true })
 
     Column(modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).detailScreenSafeArea()) {
-        if (uiState.payslips.isEmpty()) {
+        if (stored.payslips.isEmpty()) {
             PayAuditHeader(onBack)
             PayAuditEmptyState()
         } else {

@@ -9,6 +9,7 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import com.payslipmax.pdfparser.insights.gemma.AndroidGemmaBaseModelInstaller
 import com.payslipmax.pdfparser.logging.Logger
 import com.payslipmax.pdfparser.rating.ReviewActivityBridge
+import com.payslipmax.pdfparser.repository.StoredPayslips
 import com.payslipmax.pdfparser.repository.copyPickedBackup
 import com.payslipmax.pdfparser.subscription.isDebugBuild
 import com.payslipmax.pdfparser.ui.PayslipUiState
@@ -17,8 +18,11 @@ import com.payslipmax.pdfparser.ui.settings.PreferencesViewModel
 import com.payslipmax.pdfparser.ui.theme.AppStrings
 import org.koin.core.context.GlobalContext
 
-// isLoading is a general busy flag, but at cold start it doubles as "first frame not ready yet".
-internal fun keepSplashOnScreen(uiState: PayslipUiState): Boolean = uiState.isLoading
+/** Until the lock setting is read and the payslips are too. A failed read ends the splash, so the Dashboard can say so. */
+internal fun keepSplashOnScreen(
+    uiState: PayslipUiState,
+    stored: StoredPayslips,
+): Boolean = !uiState.isLockSettingRead || !(stored.isLoaded || stored.hasReadFailed)
 
 /**
  * Shipped builds usually block screenshots/screen-recording (FLAG_SECURE).
@@ -98,7 +102,7 @@ class MainActivity : ComponentActivity() {
         GlobalContext.get().get<PreferencesViewModel>()
         // PayslipViewModel is a Koin `factory`; resolve once and reuse below to keep one SSOT instance.
         val viewModel = GlobalContext.get().get<PayslipViewModel>()
-        splashScreen.setKeepOnScreenCondition { keepSplashOnScreen(viewModel.uiState.value) }
+        splashScreen.setKeepOnScreenCondition { keepSplashOnScreen(viewModel.uiState.value, viewModel.storedPayslips.value) }
         setContent {
             App(
                 viewModel = viewModel,

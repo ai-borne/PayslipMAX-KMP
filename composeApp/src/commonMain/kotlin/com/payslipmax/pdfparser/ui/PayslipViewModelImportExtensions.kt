@@ -2,7 +2,7 @@ package com.payslipmax.pdfparser.ui
 
 import androidx.lifecycle.viewModelScope
 import com.payslipmax.pdfparser.domain.ParsedPayslip
-import com.payslipmax.pdfparser.insights.WealthOptimizationEngine
+import com.payslipmax.pdfparser.repository.StoredPayslips
 import com.payslipmax.pdfparser.ui.theme.AppStrings
 import com.payslipmax.pdfparser.ui.theme.ImportStrings
 import kotlinx.coroutines.flow.update
@@ -48,9 +48,10 @@ fun PayslipViewModel.onFilePicked(
     _uiState.update { it.copy(importUiState = ImportUiState.InspectingFile(filename)) }
 
     viewModelScope.launch {
+        val before = payslipStore.state.value
         val result = repository.importPayslip(bytes, "", filename)
         if (result.isSuccess) {
-            handleSuccessfulImport(result.getOrThrow())
+            handleSuccessfulImport(result.getOrThrow(), before)
         } else {
             val rawMessage = result.exceptionOrNull()?.message.orEmpty()
             if (isPasswordError(rawMessage)) {
@@ -81,9 +82,10 @@ fun PayslipViewModel.onSubmitImportPassword() {
     _uiState.update { it.copy(importUiState = currentState.copy(isDecrypting = true, errorMessage = null)) }
 
     viewModelScope.launch {
+        val before = payslipStore.state.value
         val result = repository.importPayslip(bytes, password, filename)
         if (result.isSuccess) {
-            handleSuccessfulImport(result.getOrThrow())
+            handleSuccessfulImport(result.getOrThrow(), before)
         } else {
             val rawMessage = result.exceptionOrNull()?.message.orEmpty()
             val errorMessage =
@@ -125,21 +127,22 @@ fun PayslipViewModel.startImport() {
 
 fun PayslipViewModel.onDismissImport() = startImport()
 
-private suspend fun PayslipViewModel.handleSuccessfulImport(parsed: ParsedPayslip) {
+/** [before] is what was stored before the import: afterwards the list may already hold the month, which would then never count as new. */
+private suspend fun PayslipViewModel.handleSuccessfulImport(
+    parsed: ParsedPayslip,
+    before: StoredPayslips,
+) {
     pendingImportPdfBytes = null
     pendingImportFilename = null
-    auditImported(parsed)
-    _uiState.update { state ->
-        val isNew = state.payslips.none { it.dateStr == parsed.dateStr }
-        lastImportWasNewPayslip = isNew
-        val updated = if (isNew) state.payslips + parsed else state.payslips
-        state.copy(
-            payslips = updated,
-            selectedPayslip = parsed,
-            taxOptimizationResult = WealthOptimizationEngine.analyzeLedger(updated, parsed),
-            importUiState = ImportUiState.Success(parsed),
-        )
-    }
+    lastImportWasNewPayslip = before.isLoaded && before.payslips.none { it.dateStr == parsed.dateStr }
+    showImported(parsed)
+    _uiState.update { it.copy(importUiState = ImportUiState.Success(parsed)) }
+}
+
+/** Audits a payslip that was just saved, then chooses its month. */
+internal suspend fun PayslipViewModel.showImported(parsed: ParsedPayslip) {
+    auditHistory.auditImported(parsed)
+    payslipStore.showImported(parsed.dateStr)
 }
 
 /**
