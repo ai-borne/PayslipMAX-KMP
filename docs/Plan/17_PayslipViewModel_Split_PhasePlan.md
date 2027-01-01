@@ -120,8 +120,12 @@ Every phase follows the same steps:
 - **P7.** Tests first for every reader of the selected month, then the store. Done: one reader after any number of saves; re-parse and Replace update every screen; delete picks the next month
   as today; import shows the new month with no flicker. `testSelectPayslip` selects payslips that are not in the list, so it must be rewritten and named in the summary.
 - **P8.** Add the missing `deleteDraftCorrection` test. Done: two-step Back on Android, swipe guard on iOS, the ledger refreshed after a save, and a failed refresh never fails the save.
+  The owner's decisions and the faults found on the old code are in the P8 section below.
 - **P9.** Done: the newest year opens by itself, a year the user closed stays closed, and each tab returns to its scroll position.
 - **P10.** Done: failures follow D3, no exception text reaches the screen or a log (re-parse shows `e.message` today), and `clearAllData` keeps settings and Premium.
+  - Owner decision 2027-01-01 (register item 37): "Reset App & Clear Data" clears the payslip data, **the PIN** and leftover PDF copies. Name, CDA, PAN, Premium, theme and the
+    telemetry choice stay.
+  - Copies of opened payslip PDFs are also deleted each time the app starts fresh. On Android `MainActivity.openPdf` leaves one in the cache folder; check the iPhone too.
 - **P11.** Done: buy, restore, expiry, offline start, late price and the developer override behave as today on all screens that ask for access. Premium is never granted by a failed call.
 - **P12.** Done: a cold start and a recreated activity both start locked, a wrong PIN stays locked, no back gesture reveals content, and a tampered install stays blocked.
 - **P13.** One import path instead of two. Done: PDF bytes and password are dropped on success and dismiss, failures follow D2 with type, fixed code and size only, and the rating prompt rules are unchanged.
@@ -479,6 +483,38 @@ release tests redo work even with no change.
   Insights and Pay Audit from it, and all show that month; the same after an import, a re-parse and a Replace.
 - Gate green: JVM 3908 debug and 3881 release (66 more each; 1 skipped, as before); iOS 2996 (63 more); Swift 43, script tests 139; R8 release build and iOS link; corpus 139/139. The tests for B3,
   B4, Q3, Q4 and the lock failed on the old code first. Of 24 deliberate breaks, 23 each failed a test; the last showed that a change to the month picker was not needed, so it was removed.
+
+## P8: correction editing (2027-01-01)
+
+### Owner decisions
+
+- **Unsaved corrections survive a dark-mode switch.** They are dropped when the officer leaves the payslip page or the app closes. Text half-typed in an open Add or Edit box is not
+  yet a correction, so it is lost, as before.
+- **If saving fails,** the edit screen and the edits stay, with one fixed message. No payslip detail is in the message or the log. A one-field fix outside edit mode that fails opens edit
+  mode with the value in place. If the stored corrections cannot be read, edit mode does not open, so nothing is overwritten.
+- **Back while editing stays as it is.** A "Discard changes?" question comes later, as its own small feature, after the split.
+- Back and Cancel do nothing while a save runs. Edit mode closes as soon as the corrections are stored; the audit refresh follows.
+- **Q6 from P7:** a one-field fix refreshes the audit history too. There is one way to save a correction.
+- If the payslip is deleted or replaced while it is edited, the session ends without a message. If it comes back identical, the edits stay.
+- **Lines already lost are never deleted.** The old one-field fix turned added lines into rows that match no line of the payslip. Those rows stay exactly as stored, also when the month is
+  saved again (register item 38). They cannot be repaired safely: the side, earning or deduction, is gone.
+- A dark-mode switch still closes the page when the officer is only reading. The page's id is P9's; while editing, the page takes its month from the session.
+- **Smoke test:** it must also work without Premium, by checking the locked screens. No Premium bypass goes into the build. It tells which state it ran in, and refuses to run on a phone.
+
+### Faults shown on the old code
+
+Each was reproduced with a throwaway test before anything changed.
+
+| # | What happened |
+|---|---|
+| C1 | A dark-mode switch closed the payslip page, also when only reading. Help, opened the same way, survived |
+| C2 | Fixing one field outside edit mode lost every added line of that month, earnings and deductions, and the original amount of stored edits |
+| C3 | Leaving before the stored corrections were loaded turned edit mode on afterwards; August's line could then be saved to May |
+| C4 | A second Apply could save an empty list and wipe the month's corrections |
+| C5 | A failed save never ended "loading" and its error escaped, which would close the app. The same for a one-field fix |
+| C6 | Deleting the payslip left the session open, and Apply then stored corrections for a payslip that is gone |
+| C7 | Changing a stored added line in a later session lost the line |
+| C8 | Changing an added deduction before Apply saved it as an earning |
 
 ## Owner decisions (closed)
 

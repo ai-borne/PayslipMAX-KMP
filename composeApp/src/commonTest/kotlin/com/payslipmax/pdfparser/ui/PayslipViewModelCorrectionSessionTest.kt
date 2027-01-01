@@ -122,6 +122,23 @@ class PayslipViewModelCorrectionSessionTest {
             assertTrue(state.draftCorrections.isEmpty())
         }
 
+    /** WHY: deleting a line must leave a trace with its code and its printed amount; without one, Apply would store nothing and the line would return. */
+    @Test
+    fun aDeletedLineIsDraftedAsDeletedWithWhatItWas() =
+        runTest {
+            viewModel.importPayslip(byteArrayOf(1), "pass", "08-2024.pdf")
+            viewModel.startEditingSession("08/2024")
+
+            viewModel.deleteDraftCorrection("incomeTax", "ITAX", EntryCategory.DEDUCTION, 10.0)
+
+            val expected = SingleCorrection("incomeTax", "ITAX", 0.0, EntryCategory.DEDUCTION, CorrectionType.DELETED, 10.0, "ITAX", 0L)
+            assertEquals(mapOf("incomeTax" to expected), viewModel.uiState.value.draftCorrections)
+            assertEquals(10.0, repository.getPayslipByDate("08/2024")!!.deductions.incomeTax, "nothing is stored before the save")
+
+            viewModel.saveEditingSession("08/2024")
+            assertEquals(0.0, repository.getPayslipByDate("08/2024")!!.deductions.incomeTax)
+        }
+
     @Test
     fun testSaveSessionCommitsAndRefreshes() =
         runTest {
