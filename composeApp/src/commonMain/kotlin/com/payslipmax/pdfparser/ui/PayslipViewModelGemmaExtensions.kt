@@ -8,19 +8,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
- * Sets which source (local Gemma vs. cloud Gemini) [FinancialIntelligenceRepository]'s narrative
- * insight generation reads from. The Tier 6 base model itself is downloaded unconditionally via
- * [PayslipViewModel]'s `GemmaBaseModelInstaller` trigger — this toggle no longer gates or triggers
- * that download.
- */
-fun PayslipViewModel.setLocalAiEnabled(enabled: Boolean) {
-    viewModelScope.launch {
-        val current = repository.getSettings() ?: com.payslipmax.pdfparser.database.AppSettingsEntity()
-        repository.saveSettings(current.copy(useLocalAi = enabled))
-    }
-}
-
-/**
  * Persists the user's choice to enable or disable telemetry collection.
  */
 fun PayslipViewModel.setTelemetryEnabled(enabled: Boolean) {
@@ -31,9 +18,8 @@ fun PayslipViewModel.setTelemetryEnabled(enabled: Boolean) {
 }
 
 /**
- * Tier 6's base model is a mandatory, free-for-all background install, decoupled from the
- * "Use Local Gemma AI Model" toggle — it fires on every launch regardless of whether the user ever
- * touches that setting. Re-checks [GemmaModelStorageManager.verifyModelFile] on every init (not
+ * Tier 6's base model is a mandatory, free-for-all background install: it fires on every launch.
+ * Re-checks [GemmaModelStorageManager.verifyModelFile] on every init (not
  * just first-ever launch): a previously-installed model that's missing or fails validation (OS
  * storage cleanup, user clears app storage, partial delivery) is treated exactly like "not yet
  * installed" and re-triggers [GemmaBaseModelInstaller.install], closing the gap where a
@@ -134,23 +120,6 @@ private fun PayslipUiState.applyInstallState(installState: BaseModelInstallState
             )
     }
 
-internal fun PayslipViewModel.checkGemmaSupport() {
-    try {
-        val capManager = com.payslipmax.pdfparser.insights.gemma.DeviceCapabilityManager()
-        val status = capManager.checkGemmaSupport()
-        val (supported, reason) =
-            when (status) {
-                is com.payslipmax.pdfparser.insights.gemma.GemmaSupportStatus.Supported -> true to null
-                is com.payslipmax.pdfparser.insights.gemma.GemmaSupportStatus.InsufficientRam -> false to "Requires device with 4GB RAM"
-                is com.payslipmax.pdfparser.insights.gemma.GemmaSupportStatus.InsufficientStorage -> false to "Requires 1.5GB free storage"
-                is com.payslipmax.pdfparser.insights.gemma.GemmaSupportStatus.UnsupportedArchitecture -> false to status.reason
-            }
-        _uiState.update { it.copy(isGemmaSupported = supported, gemmaSupportReason = reason) }
-    } catch (e: Throwable) {
-        _uiState.update { it.copy(isGemmaSupported = true, gemmaSupportReason = null) }
-    }
-}
-
 internal fun PayslipViewModel.observeSettings() {
     var isFirstSettingsLoad = true
     var previousPremiumEnabled = false
@@ -176,7 +145,6 @@ internal fun PayslipViewModel.observeSettings() {
                     profileCdaNumber = settings?.profileCdaNumber ?: "",
                     profilePanNumber = settings?.profilePanNumber ?: "",
                     isAppLocked = isLocked,
-                    useLocalAi = settings?.useLocalAi ?: false,
                     isTelemetryEnabled = isTelemetry,
                 )
             }

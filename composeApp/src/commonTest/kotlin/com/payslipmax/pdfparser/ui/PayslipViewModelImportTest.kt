@@ -1,5 +1,6 @@
 package com.payslipmax.pdfparser.ui
 
+import com.payslipmax.pdfparser.database.toEncryptedEntity
 import com.payslipmax.pdfparser.domain.Deductions
 import com.payslipmax.pdfparser.domain.DsopFund
 import com.payslipmax.pdfparser.domain.Earnings
@@ -21,6 +22,8 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -49,13 +52,14 @@ class PayslipViewModelImportTest {
     @Test
     fun testImportPayslipUpdatesBothSelectedAndPayslipsListImmediately() =
         runTest {
+            // A month already on screen: the list observer keeps it selected, so only the import itself can move the selection.
+            fakeDao.insertPayslip(createMockPayslip("01/2016").toEncryptedEntity())
             val importedPayslip = createMockPayslip("03/2017")
             fakeParser.result = Result.success(importedPayslip)
 
             viewModel.importPayslip("dummyBytes".encodeToByteArray(), "", "payslip.pdf")
 
             val state = viewModel.uiState.value
-            assertTrue(state.importSuccess)
             assertEquals(importedPayslip, state.selectedPayslip)
             assertTrue(state.payslips.any { it.dateStr == "03/2017" }, "uiState.payslips must contain imported payslip immediately")
 
@@ -63,6 +67,35 @@ class PayslipViewModelImportTest {
             assertEquals(1, months2017.size, "getMonthsForYear(2017) must return the imported payslip immediately")
             assertEquals("Month_3", months2017[0].monthName)
         }
+
+    /** WHY: a retry that works must not leave the message of the attempt before it. */
+    @Test
+    fun aNewImportClearsTheErrorOfTheFailedOneBefore() =
+        runTest {
+            failAnImport()
+            fakeParser.result = Result.success(createMockPayslip("03/2017"))
+
+            viewModel.importPayslip(byteArrayOf(1), "", "payslip.pdf")
+
+            assertNull(viewModel.uiState.value.importError)
+        }
+
+    /** WHY: opening the import dialog is a fresh start. */
+    @Test
+    fun openingTheImportDialogClearsTheErrorOfAnEarlierImport() =
+        runTest {
+            failAnImport()
+
+            viewModel.startImport()
+
+            assertNull(viewModel.uiState.value.importError)
+        }
+
+    private fun failAnImport() {
+        fakeParser.result = Result.failure(Exception("Invalid Password"))
+        viewModel.importPayslip(byteArrayOf(1), "", "payslip.pdf")
+        assertNotNull(viewModel.uiState.value.importError)
+    }
 
     private fun createMockPayslip(dateStr: String) =
         dateStr.split("/").let { split ->

@@ -104,6 +104,15 @@ Steps: (a) a JVM test builds a PDF in-test with PDFBox, runs `extractTokenized`,
 
 - [x] 27 (2026-11-07: decided to keep the nullable contract and make it true: a month outside 1..12 now yields no candidates, so the callers' existing null/skip paths apply instead of the invented `[5, 11]`. No `require`, so bad data cannot crash Pay Audit. Tests added.) · - [ ] 28 (open — deferred into Phase 5 item 17, reason above)
 
+## Phase 7 — Found during the view model split (2026-12-31)
+
+| # | Item | Severity | Risk | Evidence |
+|---|---|---|---|---|
+| 29 | The `FinancialInsightEntity` rows are written by every audit but no screen reads them (the audit itself reads them back only to keep a row's date and archived flag). Owner decision 2027-01-01: keep for now | Low | Medium (dropping the table needs a migration; payslips exist only on the phone) | `FinancialIntelligenceRepository.kt`, plan 17 P2 notes |
+| 30 | Flaky Swift test: `ShareSheetWindowTests.test_closingTheShareSheetDeletesTheImageAndLeavesNoWindowOverTheApp` timed out once at "no window is left over the app" on a heavily loaded Mac; 12 of 12 repeats passed. Unproven idea: it counts windows before the app's own window is up. Owner decision 2027-01-01: own short session, reproduce before fixing | Medium (can reject a good push) | Low (test only, unless the cause is in the app) | `iosApp/PayslipMaxTests/ShareSheetWindowTests.swift`, first push of PR #45 |
+
+- [ ] 29 · - [ ] 30
+
 ## Closed / accepted — no work
 
 | # | Item | Why |

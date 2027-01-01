@@ -55,9 +55,6 @@ class PayslipViewModel(
     val ledgerRecords: StateFlow<List<com.payslipmax.pdfparser.database.LedgerRecordEntity>> =
         financialIntelligenceRepository?.getAllLedgerRecords()?.stateIn(viewModelScope, SharingStarted.WhileSubscribed(UI_STOP_TIMEOUT_MS), emptyList()) ?: MutableStateFlow(emptyList())
 
-    val financialInsights: StateFlow<List<com.payslipmax.pdfparser.database.FinancialInsightEntity>> =
-        financialIntelligenceRepository?.getAllFinancialInsights()?.stateIn(viewModelScope, SharingStarted.WhileSubscribed(UI_STOP_TIMEOUT_MS), emptyList()) ?: MutableStateFlow(emptyList())
-
     val representationDrafts: StateFlow<List<com.payslipmax.pdfparser.database.RepresentationDraftEntity>> =
         financialIntelligenceRepository?.getAllRepresentationDrafts()?.stateIn(viewModelScope, SharingStarted.WhileSubscribed(UI_STOP_TIMEOUT_MS), emptyList()) ?: MutableStateFlow(emptyList())
 
@@ -90,7 +87,6 @@ class PayslipViewModel(
 
     init {
         verifyAppIntegrity()
-        checkGemmaSupport()
         observePayslips()
         observeSettings()
         observeSubscriptionLifecycle()
@@ -179,7 +175,7 @@ class PayslipViewModel(
         filename: String,
     ) {
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true, importError = null, importSuccess = false) }
+            _uiState.update { it.copy(isLoading = true, importError = null) }
             val result = repository.importPayslip(pdfBytes, password, filename)
             if (result.isSuccess) {
                 val parsed = result.getOrNull()
@@ -198,7 +194,6 @@ class PayslipViewModel(
                         selectedPayslip = parsed,
                         taxOptimizationResult = computeTaxOptimization(updatedPayslips, parsed),
                         isLoading = false,
-                        importSuccess = true,
                     )
                 }
             } else {

@@ -57,7 +57,7 @@ class PayslipViewModelTest {
         assertNull(state.selectedPayslip)
         assertFalse(state.isLoading) // Ends up false after immediate fake Dao collection
         assertNull(state.error)
-        assertFalse(state.importSuccess)
+        assertEquals(ImportUiState.Idle, state.importUiState)
     }
 
     @Test
@@ -67,7 +67,7 @@ class PayslipViewModelTest {
         assertNull(state.selectedPayslip)
         assertTrue(state.isLoading)
         assertNull(state.error)
-        assertFalse(state.importSuccess)
+        assertEquals(ImportUiState.Idle, state.importUiState)
     }
 
     @Test
@@ -104,6 +104,7 @@ class PayslipViewModelTest {
     @Test
     fun testImportPayslipSuccess() =
         runTest {
+            fakeDao.insertPayslip(createMockPayslip("07/2024").toEncryptedEntity()) // already selected, so only a finished import can select 08/2024
             val mockPayslip = createMockPayslip("08/2024")
             fakeParser.result = Result.success(mockPayslip)
 
@@ -111,7 +112,6 @@ class PayslipViewModelTest {
 
             val state = viewModel.uiState.value
             assertEquals(mockPayslip, state.selectedPayslip)
-            assertTrue(state.importSuccess)
             assertFalse(state.isLoading)
             assertNull(state.error)
         }
@@ -126,7 +126,6 @@ class PayslipViewModelTest {
 
             val state = viewModel.uiState.value
             assertNull(state.selectedPayslip)
-            assertFalse(state.importSuccess)
             assertFalse(state.isLoading)
             assertEquals("Invalid Password", state.importError)
         }
@@ -169,24 +168,6 @@ class PayslipViewModelTest {
             assertEquals(1, state.payslips.size)
             assertEquals(mock2, state.selectedPayslip) // selected remains mock2
         }
-
-    @Test
-    fun testClearErrorAndResetImportSuccess() {
-        val exception = Exception("Error")
-        fakeParser.result = Result.failure(exception)
-        viewModel.importPayslip(byteArrayOf(1), "pass", "file.pdf")
-
-        assertNotNull(viewModel.uiState.value.importError)
-        viewModel.clearError()
-        assertNull(viewModel.uiState.value.importError)
-
-        fakeParser.result = Result.success(createMockPayslip("08/2024"))
-        viewModel.importPayslip(byteArrayOf(1), "pass", "file.pdf")
-
-        assertTrue(viewModel.uiState.value.importSuccess)
-        viewModel.resetImportSuccess()
-        assertFalse(viewModel.uiState.value.importSuccess)
-    }
 
     @Test
     fun testSeedMockData() =

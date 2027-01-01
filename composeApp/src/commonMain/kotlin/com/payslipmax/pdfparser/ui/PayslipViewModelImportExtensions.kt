@@ -120,7 +120,7 @@ fun PayslipViewModel.onToggleImportPasswordVisibility() {
 fun PayslipViewModel.startImport() {
     pendingImportPdfBytes = null
     pendingImportFilename = null
-    _uiState.update { it.copy(importUiState = ImportUiState.Idle, importError = null, importSuccess = false) }
+    _uiState.update { it.copy(importUiState = ImportUiState.Idle, importError = null) }
 }
 
 fun PayslipViewModel.onDismissImport() = startImport()
@@ -137,7 +137,6 @@ private suspend fun PayslipViewModel.handleSuccessfulImport(parsed: ParsedPaysli
             payslips = updated,
             selectedPayslip = parsed,
             taxOptimizationResult = WealthOptimizationEngine.analyzeLedger(updated, parsed),
-            importSuccess = true,
             importUiState = ImportUiState.Success(parsed),
         )
     }
