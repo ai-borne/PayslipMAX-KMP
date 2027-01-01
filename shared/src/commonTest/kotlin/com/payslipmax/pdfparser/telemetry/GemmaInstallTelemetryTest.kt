@@ -1,25 +1,10 @@
 package com.payslipmax.pdfparser.telemetry
 
 import com.payslipmax.pdfparser.insights.gemma.BaseModelInstallState
+import com.payslipmax.pdfparser.testing.MockGemmaInstallTelemetry
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
-
-class MockGemmaInstallTelemetry : BaseGemmaInstallTelemetry() {
-    val loggedEvents = mutableListOf<Pair<String, Map<String, String>?>>()
-    var isTelemetryEnabledState = true
-
-    override fun onTelemetryEnabledChanged(enabled: Boolean) {
-        isTelemetryEnabledState = enabled
-    }
-
-    override fun logEvent(
-        name: String,
-        params: Map<String, String>?,
-    ) {
-        loggedEvents.add(Pair(name, params))
-    }
-}
 
 class GemmaInstallTelemetryTest {
     @Test

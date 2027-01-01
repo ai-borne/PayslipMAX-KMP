@@ -6,16 +6,15 @@ import com.payslipmax.pdfparser.database.AppSettingsEntity
 import com.payslipmax.pdfparser.domain.AppIntegrityStatus
 import com.payslipmax.pdfparser.domain.FakeAppIntegrityChecker
 import com.payslipmax.pdfparser.insights.gemma.BaseModelInstallState
-import com.payslipmax.pdfparser.insights.gemma.GemmaBaseModelInstaller
 import com.payslipmax.pdfparser.insights.gemma.GemmaModelFileOps
 import com.payslipmax.pdfparser.insights.gemma.GemmaModelStorageManager
 import com.payslipmax.pdfparser.repository.AppSettingsStore
 import com.payslipmax.pdfparser.repository.PayslipRepository
+import com.payslipmax.pdfparser.testing.FakeGemmaBaseModelInstaller
 import com.payslipmax.pdfparser.testing.FakePayslipDao
 import com.payslipmax.pdfparser.testing.FakePdfParser
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -33,15 +32,6 @@ import kotlin.test.assertTrue
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class PayslipViewModelStartupTest {
-    private class RecordingInstaller : GemmaBaseModelInstaller {
-        override val state = MutableStateFlow<BaseModelInstallState>(BaseModelInstallState.NeedsUserConfirmation)
-        var installs = 0
-
-        override suspend fun install() {
-            installs++
-        }
-    }
-
     private object NoModelOnDisk : GemmaModelFileOps {
         override fun exists(path: String) = false
     }
@@ -59,7 +49,7 @@ class PayslipViewModelStartupTest {
             val repository = PayslipRepository(dao, FakePdfParser(), Dispatchers.Unconfined)
             repository.seedMockData()
             dao.insertSettings(AppSettingsEntity(isLockEnabled = true, appPinHash = "hash"))
-            val installer = RecordingInstaller()
+            val installer = FakeGemmaBaseModelInstaller().apply { emit(BaseModelInstallState.NeedsUserConfirmation) }
 
             val viewModel =
                 PayslipViewModel(

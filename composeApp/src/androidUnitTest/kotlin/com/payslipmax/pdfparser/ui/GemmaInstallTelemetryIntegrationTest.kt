@@ -1,17 +1,14 @@
 package com.payslipmax.pdfparser.ui
 
 import com.payslipmax.pdfparser.insights.gemma.BaseModelInstallState
-import com.payslipmax.pdfparser.insights.gemma.GemmaBaseModelInstaller
 import com.payslipmax.pdfparser.repository.AppSettingsStore
 import com.payslipmax.pdfparser.repository.PayslipRepository
+import com.payslipmax.pdfparser.testing.FakeGemmaBaseModelInstaller
 import com.payslipmax.pdfparser.testing.FakeGemmaInstallTelemetry
 import com.payslipmax.pdfparser.testing.FakePayslipDao
 import com.payslipmax.pdfparser.testing.FakePdfParser
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
@@ -21,20 +18,6 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-
-class FakeGemmaBaseModelInstaller : GemmaBaseModelInstaller {
-    private val _state = MutableStateFlow<BaseModelInstallState>(BaseModelInstallState.NotStarted)
-    override val state: StateFlow<BaseModelInstallState> = _state.asStateFlow()
-    var installCalled = false
-
-    override suspend fun install() {
-        installCalled = true
-    }
-
-    fun emit(state: BaseModelInstallState) {
-        _state.value = state
-    }
-}
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class GemmaInstallTelemetryIntegrationTest {

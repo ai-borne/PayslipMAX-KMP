@@ -1,16 +1,15 @@
 package com.payslipmax.pdfparser.ui
 
 import com.payslipmax.pdfparser.insights.gemma.BaseModelInstallState
-import com.payslipmax.pdfparser.insights.gemma.GemmaBaseModelInstaller
+import com.payslipmax.pdfparser.insights.gemma.GemmaModelFileOps
+import com.payslipmax.pdfparser.insights.gemma.GemmaModelStorageManager
 import com.payslipmax.pdfparser.repository.AppSettingsStore
 import com.payslipmax.pdfparser.repository.PayslipRepository
+import com.payslipmax.pdfparser.testing.FakeGemmaBaseModelInstaller
 import com.payslipmax.pdfparser.testing.FakePayslipDao
 import com.payslipmax.pdfparser.testing.FakePdfParser
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
@@ -32,22 +31,8 @@ import kotlin.test.assertTrue
 @OptIn(ExperimentalCoroutinesApi::class)
 class PayslipViewModelGemmaDownloadTest {
     private val testDispatcher = UnconfinedTestDispatcher()
-    private val fakeInstaller = FakeGemmaInstaller()
+    private var fakeInstaller = FakeGemmaBaseModelInstaller()
     private lateinit var viewModel: PayslipViewModel
-
-    private class FakeGemmaInstaller : GemmaBaseModelInstaller {
-        private val _state = MutableStateFlow<BaseModelInstallState>(BaseModelInstallState.NotStarted)
-        override val state: StateFlow<BaseModelInstallState> = _state.asStateFlow()
-        var installCalled = false
-
-        override suspend fun install() {
-            installCalled = true
-        }
-
-        fun emitState(newState: BaseModelInstallState) {
-            _state.value = newState
-        }
-    }
 
     @BeforeTest
     fun setUp() {
@@ -70,7 +55,7 @@ class PayslipViewModelGemmaDownloadTest {
     @Test
     fun needsUserConfirmationSetsWaitingForWifiState() =
         runTest {
-            fakeInstaller.emitState(BaseModelInstallState.NeedsUserConfirmation)
+            fakeInstaller.emit(BaseModelInstallState.NeedsUserConfirmation)
             advanceUntilIdle()
 
             val state = viewModel.uiState.value
@@ -82,11 +67,11 @@ class PayslipViewModelGemmaDownloadTest {
     @Test
     fun downloadingStateClearsWaitingForWifiAndSetsProgress() =
         runTest {
-            fakeInstaller.emitState(BaseModelInstallState.NeedsUserConfirmation)
+            fakeInstaller.emit(BaseModelInstallState.NeedsUserConfirmation)
             advanceUntilIdle()
             assertTrue(viewModel.uiState.value.isWaitingForWifi)
 
-            fakeInstaller.emitState(BaseModelInstallState.Downloading(0.45f))
+            fakeInstaller.emit(BaseModelInstallState.Downloading(0.45f))
             advanceUntilIdle()
 
             val state = viewModel.uiState.value
@@ -99,7 +84,7 @@ class PayslipViewModelGemmaDownloadTest {
     @Test
     fun installedStateClearsAllDownloadingFlags() =
         runTest {
-            fakeInstaller.emitState(BaseModelInstallState.Installed("/path/to/model.bin"))
+            fakeInstaller.emit(BaseModelInstallState.Installed("/path/to/model.bin"))
             advanceUntilIdle()
 
             val state = viewModel.uiState.value
@@ -112,7 +97,7 @@ class PayslipViewModelGemmaDownloadTest {
     @Test
     fun failedStateSetsErrorAndClearsWaitingAndDownloading() =
         runTest {
-            fakeInstaller.emitState(BaseModelInstallState.Failed("Disk full"))
+            fakeInstaller.emit(BaseModelInstallState.Failed("Disk full"))
             advanceUntilIdle()
 
             val state = viewModel.uiState.value
@@ -124,11 +109,11 @@ class PayslipViewModelGemmaDownloadTest {
     @Test
     fun resumeModelDownloadTriggersInstallerInstall() =
         runTest {
-            fakeInstaller.installCalled = false
+            val before = fakeInstaller.installs
             viewModel.resumeModelDownload()
             advanceUntilIdle()
 
-            assertTrue(fakeInstaller.installCalled, "resumeModelDownload must invoke installer.install()")
+            assertEquals(before + 1, fakeInstaller.installs, "resumeModelDownload must invoke installer.install()")
         }
 
     @Test
@@ -149,11 +134,12 @@ class PayslipViewModelGemmaDownloadTest {
             advanceUntilIdle()
             assertTrue(viewModel.uiState.value.isModelBannerDismissed)
 
+            val before = fakeInstaller.installs
             viewModel.resumeModelDownload()
             advanceUntilIdle()
 
             assertFalse(viewModel.uiState.value.isModelBannerDismissed)
-            assertTrue(fakeInstaller.installCalled)
+            assertEquals(before + 1, fakeInstaller.installs)
         }
 
     @Test
@@ -188,5 +174,26 @@ class PayslipViewModelGemmaDownloadTest {
             assertFalse(state.isDownloadingModel)
             assertNull(state.modelDownloadError)
             assertFalse(state.isModelBannerDismissed)
+        }
+
+    /** WHY: asked for again on every launch, the store would fetch or re-check a 557 MB file for nothing. */
+    @Test
+    fun aModelThatIsAlreadyOnThePhoneIsNotAskedForAgain() =
+        runTest {
+            fakeInstaller = FakeGemmaBaseModelInstaller()
+            val ready =
+                GemmaModelStorageManager(
+                    storageDir = { "/models" },
+                    fileOps =
+                        object : GemmaModelFileOps {
+                            override fun exists(path: String) = true
+                        },
+                    isDeviceSupported = { true },
+                )
+            val dao = FakePayslipDao()
+            PayslipViewModel(PayslipRepository(dao, FakePdfParser(), Dispatchers.Unconfined), AppSettingsStore(dao), null, fakeInstaller, ready)
+            advanceUntilIdle()
+
+            assertEquals(0, fakeInstaller.installs)
         }
 }
