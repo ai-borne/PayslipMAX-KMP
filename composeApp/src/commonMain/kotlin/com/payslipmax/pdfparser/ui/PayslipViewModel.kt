@@ -53,9 +53,6 @@ class PayslipViewModel(
     val ledgerRecords: StateFlow<List<com.payslipmax.pdfparser.database.LedgerRecordEntity>> =
         financialIntelligenceRepository?.getAllLedgerRecords()?.stateIn(viewModelScope, SharingStarted.WhileSubscribed(UI_STOP_TIMEOUT_MS), emptyList()) ?: MutableStateFlow(emptyList())
 
-    val representationDrafts: StateFlow<List<com.payslipmax.pdfparser.database.RepresentationDraftEntity>> =
-        financialIntelligenceRepository?.getAllRepresentationDrafts()?.stateIn(viewModelScope, SharingStarted.WhileSubscribed(UI_STOP_TIMEOUT_MS), emptyList()) ?: MutableStateFlow(emptyList())
-
     // SSOT for every Leave Bank surface (docs/Plan/11_LeaveBank_PhasePlan.md): derived once from the payslip list, so none of
     // the `payslips = …` update sites has to copy it. Surfaces also check isLeaveBankEnabled().
     val leaveBankSummary: StateFlow<com.payslipmax.pdfparser.insights.LeaveBankSummary?> =

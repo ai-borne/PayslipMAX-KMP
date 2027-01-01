@@ -19,6 +19,7 @@ import com.payslipmax.pdfparser.testing.FakePayslipDao
 import com.payslipmax.pdfparser.testing.FakePdfParser
 import com.payslipmax.pdfparser.ui.FakeFinancialIntelligenceRepository
 import com.payslipmax.pdfparser.ui.PayslipViewModel
+import com.payslipmax.pdfparser.ui.representation.RepresentationViewModel
 import com.payslipmax.pdfparser.ui.theme.AppStrings
 import com.payslipmax.pdfparser.ui.theme.AppStringsPremium
 import kotlinx.coroutines.Dispatchers
@@ -31,7 +32,9 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import org.junit.Rule
 import org.junit.runner.RunWith
+import org.koin.core.context.loadKoinModules
 import org.koin.core.context.stopKoin
+import org.koin.dsl.module
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import kotlin.test.AfterTest
@@ -55,17 +58,22 @@ class RepresentationBackTest {
     private val dao = FakePayslipDao()
     private val letter = RepresentationDraftEntity("letter", "01/2031", "TPTA_ENTITLEMENT", "PCDA_O_PUNE", "A made-up subject", "Old text", 1L)
     private lateinit var viewModel: PayslipViewModel
+    private lateinit var representationViewModel: RepresentationViewModel
 
     @BeforeTest
     fun setUp() {
         Dispatchers.setMain(main)
         runBlocking { dao.insertRepresentationDraft(letter) }
-        viewModel = PayslipViewModel(PayslipRepository(dao, FakePdfParser(), Dispatchers.Unconfined), FakeFinancialIntelligenceRepository(dao))
+        viewModel = PayslipViewModel(PayslipRepository(dao, FakePdfParser(), Dispatchers.Unconfined))
+        representationViewModel = RepresentationViewModel(FakeFinancialIntelligenceRepository(dao))
+        // Neither test hands the screen its letters: it asks Koin, as in the app. PayslipApplication has started Koin by now.
+        loadKoinModules(module { single { representationViewModel } })
     }
 
     @AfterTest
     fun tearDown() {
         viewModel.viewModelScope.cancel()
+        representationViewModel.viewModelScope.cancel()
         main.scheduler.runCurrent()
         Dispatchers.resetMain()
         stopKoin()

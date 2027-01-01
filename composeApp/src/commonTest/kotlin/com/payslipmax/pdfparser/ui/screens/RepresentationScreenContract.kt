@@ -22,6 +22,7 @@ import com.payslipmax.pdfparser.testing.FakePayslipDao
 import com.payslipmax.pdfparser.testing.FakePdfParser
 import com.payslipmax.pdfparser.ui.PayslipViewModel
 import com.payslipmax.pdfparser.ui.UI_STOP_TIMEOUT_MS
+import com.payslipmax.pdfparser.ui.representation.RepresentationViewModel
 import com.payslipmax.pdfparser.ui.theme.AppStrings
 import com.payslipmax.pdfparser.ui.theme.AppStringsPremium
 import kotlinx.coroutines.Dispatchers
@@ -57,6 +58,7 @@ abstract class RepresentationScreenContract {
             override fun getAllRepresentationDrafts() = dao.getAllRepresentationDrafts().flowOn(storage)
         }
     private lateinit var viewModel: PayslipViewModel
+    private lateinit var representationViewModel: RepresentationViewModel
 
     private val newest = letter("newest", "02/2031", createdAt = 2L)
     private val older = letter("older", "01/2031", createdAt = 1L)
@@ -75,12 +77,14 @@ abstract class RepresentationScreenContract {
     fun setUpScreen() {
         Dispatchers.setMain(main)
         runBlocking { listOf(newest, older).forEach { dao.insertRepresentationDraft(it) } }
-        viewModel = PayslipViewModel(PayslipRepository(dao, FakePdfParser(), Dispatchers.Unconfined), FinancialIntelligenceRepository(slowDao, storage))
+        viewModel = PayslipViewModel(PayslipRepository(dao, FakePdfParser(), Dispatchers.Unconfined))
+        representationViewModel = RepresentationViewModel(FinancialIntelligenceRepository(slowDao, storage))
     }
 
     @AfterTest
     fun tearDownScreen() {
         viewModel.viewModelScope.cancel()
+        representationViewModel.viewModelScope.cancel()
         main.scheduler.runCurrent()
         Dispatchers.resetMain()
     }
@@ -97,7 +101,14 @@ abstract class RepresentationScreenContract {
 
     private fun ComposeUiTest.openScreen() {
         setContent {
-            if (mounted) RepresentationScreen(viewModel = viewModel, onBack = { backs++ }, onUnsavedStateChanged = { guardReports += it })
+            if (mounted) {
+                RepresentationScreen(
+                    viewModel = viewModel,
+                    onBack = { backs++ },
+                    onUnsavedStateChanged = { guardReports += it },
+                    representationViewModel = representationViewModel,
+                )
+            }
         }
         settle()
     }
