@@ -39,7 +39,7 @@ class PayslipViewModelIntegrityTest {
             val dao = FakePayslipDao()
             val repository = PayslipRepository(dao, FakePdfParser())
             val viewModel =
-                PayslipViewModel(
+                testPayslipViewModel(
                     repository = repository,
                     settingsStore = AppSettingsStore(dao),
                     appIntegrityChecker = fakeChecker,
@@ -59,7 +59,7 @@ class PayslipViewModelIntegrityTest {
             val dao = FakePayslipDao()
             val repository = PayslipRepository(dao, FakePdfParser())
             val viewModel =
-                PayslipViewModel(
+                testPayslipViewModel(
                     repository = repository,
                     settingsStore = AppSettingsStore(dao),
                     appIntegrityChecker = fakeChecker,

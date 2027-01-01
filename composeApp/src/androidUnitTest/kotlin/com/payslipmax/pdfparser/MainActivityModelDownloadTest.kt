@@ -4,6 +4,7 @@ import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.test.core.app.ActivityScenario
 import com.payslipmax.pdfparser.database.PayslipDao
 import com.payslipmax.pdfparser.di.modelDownloadModule
+import com.payslipmax.pdfparser.di.payslipStoreModule
 import com.payslipmax.pdfparser.insights.gemma.AndroidGemmaBaseModelInstaller
 import com.payslipmax.pdfparser.insights.gemma.GemmaBaseModelInstaller
 import com.payslipmax.pdfparser.parser.PdfParser
@@ -59,6 +60,7 @@ class MainActivityModelDownloadTest {
             listOf(
                 testAppModule(),
                 modelDownloadModule(),
+                payslipStoreModule(),
                 preferencesTestModule { testPreferences(dao).also { preferencesBuilt = true } },
                 module {
                     single<PayslipDao> { dao }

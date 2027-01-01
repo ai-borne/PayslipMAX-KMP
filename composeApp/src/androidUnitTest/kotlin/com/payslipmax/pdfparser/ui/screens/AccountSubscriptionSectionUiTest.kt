@@ -17,6 +17,7 @@ import com.payslipmax.pdfparser.ui.PayslipViewModel
 import com.payslipmax.pdfparser.ui.platform.FriendOfferStore
 import com.payslipmax.pdfparser.ui.screens.friendoffer.FriendOfferSettingsEntry
 import com.payslipmax.pdfparser.ui.screens.friendoffer.isFriendOfferEnabled
+import com.payslipmax.pdfparser.ui.testPayslipViewModel
 import com.payslipmax.pdfparser.ui.theme.AppStrings
 import com.payslipmax.pdfparser.ui.theme.AppStringsFriendOffer
 import com.payslipmax.pdfparser.ui.theme.AppStringsPremium
@@ -50,7 +51,7 @@ class AccountSubscriptionSectionUiTest {
         Dispatchers.setMain(testDispatcher)
         ContextHolder.context = RuntimeEnvironment.getApplication()
         val dao = FakePayslipDao()
-        viewModel = PayslipViewModel(PayslipRepository(dao, FakePdfParser(), testDispatcher), AppSettingsStore(dao))
+        viewModel = testPayslipViewModel(PayslipRepository(dao, FakePdfParser(), testDispatcher), AppSettingsStore(dao))
         testDispatcher.scheduler.runCurrent()
     }
 

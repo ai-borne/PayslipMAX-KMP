@@ -28,10 +28,10 @@ fun TaxPlanningScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val uiState = viewModel.uiState.collectAsState().value
+    val plan = viewModel.taxPlan.collectAsState().value
     TaxPlanningContentScreen(
-        optimizationResult = uiState.taxOptimizationResult,
-        activePayslipLabel = uiState.selectedPayslip?.let { "${it.monthName} ${it.year}" },
+        optimizationResult = plan?.result,
+        activePayslipLabel = plan?.payslip?.let { "${it.monthName} ${it.year}" },
         onNavigateBack = onBack,
         modifier = modifier,
     )

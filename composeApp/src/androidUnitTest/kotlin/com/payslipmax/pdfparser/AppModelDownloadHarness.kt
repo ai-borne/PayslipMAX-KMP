@@ -15,6 +15,8 @@ import com.payslipmax.pdfparser.database.AppSettingsEntity
 import com.payslipmax.pdfparser.database.PayslipDao
 import com.payslipmax.pdfparser.di.appKoinModules
 import com.payslipmax.pdfparser.di.modelDownloadModule
+import com.payslipmax.pdfparser.di.payslipStoreModule
+import com.payslipmax.pdfparser.di.payslipStoreScope
 import com.payslipmax.pdfparser.di.settingsModule
 import com.payslipmax.pdfparser.insights.gemma.BaseModelInstallState
 import com.payslipmax.pdfparser.insights.gemma.GemmaBaseModelInstaller
@@ -32,9 +34,13 @@ import com.payslipmax.pdfparser.ui.PayslipViewModel
 import com.payslipmax.pdfparser.ui.modeldownload.ModelDownloadViewModel
 import com.payslipmax.pdfparser.ui.settings.PreferencesViewModel
 import com.payslipmax.pdfparser.ui.theme.GemmaModelStrings
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -61,12 +67,13 @@ abstract class AppModelDownloadHarness {
 
     private val main = StandardTestDispatcher(TestCoroutineScheduler())
 
-    // The settings have a clock of their own: Compose's waitForIdle also runs Main's, and would let the database answer.
+    // The settings have a clock of their own: Compose's waitForIdle also runs Main's, and would let the database answer. The `flow { }` is
+    // needed: the fake hands out a StateFlow, on which `flowOn` does nothing.
     private val storage = StandardTestDispatcher(TestCoroutineScheduler())
     private val dao = FakePayslipDao()
     private val slowDao =
         object : PayslipDao by dao {
-            override fun getSettingsFlow() = dao.getSettingsFlow().flowOn(storage)
+            override fun getSettingsFlow() = flow { emitAll(dao.getSettingsFlow()) }.flowOn(storage)
         }
     protected val installer = FakeGemmaBaseModelInstaller()
     protected val telemetry = MockGemmaInstallTelemetry()
@@ -86,9 +93,10 @@ abstract class AppModelDownloadHarness {
                 single { AppSettingsStore(get()) }
                 single<GemmaBaseModelInstaller> { installer }
                 single<GemmaInstallTelemetry> { telemetry }
+                single(payslipStoreScope) { CoroutineScope(SupervisorJob() + main) } // so the test decides when the payslips are read
             }
-        // The two module functions again, because `appModule` keeps the singles it built for an earlier test.
-        koin = koinApplication { modules(appKoinModules(listOf(testAppModule(), settingsModule(), modelDownloadModule(), leaves))) }
+        // The module functions again, because `appModule` keeps the singles it built for an earlier test.
+        koin = koinApplication { modules(appKoinModules(listOf(testAppModule(), settingsModule(), modelDownloadModule(), payslipStoreModule(), leaves))) }
         composeRule.setContent {
             current?.let { viewModel ->
                 KoinIsolatedContext(koin) {
@@ -101,7 +109,7 @@ abstract class AppModelDownloadHarness {
     @AfterTest
     fun tearDown() {
         val singles = listOf(koin.koin.get<PreferencesViewModel>(), koin.koin.get<ModelDownloadViewModel>())
-        val scopes = (activities + singles).map { it.viewModelScope }
+        val scopes = (activities + singles).map { it.viewModelScope } + koin.koin.get<CoroutineScope>(payslipStoreScope)
         scopes.forEach { it.cancel() }
         readDatabase()
         koin.close()
@@ -138,6 +146,13 @@ abstract class AppModelDownloadHarness {
             readDatabase()
             settle()
         }
+    }
+
+    /** A dark-mode switch. The new view model shows nothing of the app before it has read the lock setting, so a check before that proves nothing. */
+    protected fun recreateActivity() {
+        openActivity()
+        readDatabase()
+        settle()
     }
 
     protected fun report(state: BaseModelInstallState) {

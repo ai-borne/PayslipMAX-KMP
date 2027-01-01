@@ -30,6 +30,7 @@ import com.payslipmax.pdfparser.ui.FakeFinancialIntelligenceRepository
 import com.payslipmax.pdfparser.ui.PayslipViewModel
 import com.payslipmax.pdfparser.ui.setPremiumEnabled
 import com.payslipmax.pdfparser.ui.settings.testPreferences
+import com.payslipmax.pdfparser.ui.testPayslipViewModel
 import com.payslipmax.pdfparser.ui.theme.AppStrings
 import com.payslipmax.pdfparser.ui.theme.AppStringsPremium
 import kotlinx.coroutines.Dispatchers
@@ -66,7 +67,7 @@ class AppBackNavigationTest {
         fakeDao = FakePayslipDao()
         val repository = PayslipRepository(fakeDao, FakePdfParser(), Dispatchers.Unconfined)
         viewModel =
-            PayslipViewModel(
+            testPayslipViewModel(
                 repository,
                 AppSettingsStore(fakeDao),
                 FakeFinancialIntelligenceRepository(fakeDao),
@@ -103,7 +104,9 @@ class AppBackNavigationTest {
         composeRule.setContent {
             App(viewModel = viewModel, onPickPdf = { }, onOpenPdf = { _, _ -> }, onboardingManager = completedOnboardingManager)
         }
+        testDispatcher.scheduler.runCurrent() // the app is drawn once the lock setting has been read
         composeRule.waitForIdle()
+        composeRule.onNodeWithText(AppStrings.navigationHome).assertIsDisplayed()
         // At the Dashboard tab root there is no enabled BackHandler, so back falls through to the
         // OS default (finish) — the app exits rather than navigating (decisions 7 and 3).
         assertFalse(composeRule.activity.isFinishing)
@@ -119,6 +122,7 @@ class AppBackNavigationTest {
         composeRule.setContent {
             App(viewModel = viewModel, onPickPdf = { }, onOpenPdf = { _, _ -> }, onboardingManager = completedOnboardingManager)
         }
+        testDispatcher.scheduler.runCurrent() // the app is drawn once the lock setting has been read
         composeRule.waitForIdle()
 
         // Switch to the Settings tab, then push the Help/Legal detail from it.
@@ -167,7 +171,7 @@ class AppBackNavigationTest {
         composeRule.waitForIdle()
 
         // Switch to History: the most recent payslip's year auto-expands on load
-        // (observePayslips), so the row is reachable without an extra expand click; scroll it
+        // (openLatestHistoryYear), so the row is reachable without an extra expand click; scroll it
         // into view first since the download banner pushes it below the fold.
         composeRule.onAllNodesWithText(AppStrings.navigationHistory).onFirst().performClick()
         testDispatcher.scheduler.runCurrent()

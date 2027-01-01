@@ -18,8 +18,8 @@ import com.payslipmax.pdfparser.testing.backupViewModelTestModule
 import com.payslipmax.pdfparser.testing.modelDownloadTestModule
 import com.payslipmax.pdfparser.testing.preferencesTestModule
 import com.payslipmax.pdfparser.testing.supportTestModules
-import com.payslipmax.pdfparser.ui.PayslipViewModel
 import com.payslipmax.pdfparser.ui.screens.SettingsScreen
+import com.payslipmax.pdfparser.ui.testPayslipViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -66,7 +66,7 @@ class DebugSeedWiringUiTest {
                     single<PayslipDao> { dao }
                     single { FinancialIntelligenceRepository(get(), Dispatchers.Unconfined) }
                 }
-            val viewModel = PayslipViewModel(PayslipRepository(dao, FakePdfParser(), testDispatcher), AppSettingsStore(dao))
+            val viewModel = testPayslipViewModel(PayslipRepository(dao, FakePdfParser(), testDispatcher), AppSettingsStore(dao))
             testDispatcher.scheduler.runCurrent()
             setContent { WithTestKoin(shared, preferencesTestModule(), modelDownloadTestModule(), backupViewModelTestModule(testDispatcher), *supportTestModules(), *variantModules.toTypedArray()) { SettingsScreen(viewModel = viewModel, onNavigateTo = {}) } }
             testDispatcher.scheduler.runCurrent()

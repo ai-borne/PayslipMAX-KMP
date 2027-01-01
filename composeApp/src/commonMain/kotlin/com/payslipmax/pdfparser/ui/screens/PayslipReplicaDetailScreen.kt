@@ -39,8 +39,9 @@ fun PayslipReplicaDetailScreen(
     preferences: PreferencesViewModel = koinInject(),
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    val stored by viewModel.storedPayslips.collectAsState()
     val profile by preferences.uiState.collectAsState()
-    val payslip = uiState.payslips.find { it.dateStr == uiState.historyDetailPayslipId }
+    val payslip = stored.payslips.find { it.dateStr == uiState.historyDetailPayslipId }
 
     if (payslip == null) {
         LaunchedEffect(Unit) { onBack() }

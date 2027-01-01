@@ -47,7 +47,7 @@ class SettingsSavedTogetherTest {
         Dispatchers.setMain(main)
         // One store for both, as in the app: two stores would be two queues, and nothing would wait for anything.
         val store = AppSettingsStore(slowDao)
-        viewModel = PayslipViewModel(PayslipRepository(slowDao, parser, main), store)
+        viewModel = testPayslipViewModel(PayslipRepository(slowDao, parser, main), store)
         preferences = PreferencesViewModel(store, FakeGemmaInstallTelemetry())
     }
 

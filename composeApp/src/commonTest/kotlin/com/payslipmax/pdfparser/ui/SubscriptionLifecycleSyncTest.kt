@@ -49,7 +49,7 @@ class SubscriptionLifecycleSyncTest {
             val repository = createRepository(initialPremium = false)
 
             val viewModel =
-                PayslipViewModel(
+                testPayslipViewModel(
                     repository = repository,
                     settingsStore = AppSettingsStore(dao),
                     billingManager = fakeBillingManager,
@@ -69,7 +69,7 @@ class SubscriptionLifecycleSyncTest {
             val repository = createRepository(initialPremium = true)
 
             val viewModel =
-                PayslipViewModel(
+                testPayslipViewModel(
                     repository = repository,
                     settingsStore = AppSettingsStore(dao),
                     billingManager = fakeBillingManager,
@@ -89,7 +89,7 @@ class SubscriptionLifecycleSyncTest {
             val repository = createRepository(initialPremium = true)
 
             val viewModel =
-                PayslipViewModel(
+                testPayslipViewModel(
                     repository = repository,
                     settingsStore = AppSettingsStore(dao),
                     billingManager = fakeBillingManager,
@@ -109,7 +109,7 @@ class SubscriptionLifecycleSyncTest {
             val repository = createRepository(initialPremium = false)
 
             val viewModel =
-                PayslipViewModel(
+                testPayslipViewModel(
                     repository = repository,
                     settingsStore = AppSettingsStore(dao),
                     billingManager = fakeBillingManager,

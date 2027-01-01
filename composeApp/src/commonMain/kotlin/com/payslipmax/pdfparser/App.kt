@@ -94,6 +94,8 @@ fun App(
                     (uiState.appIntegrityStatus as? com.payslipmax.pdfparser.domain.AppIntegrityStatus.Sideloaded)?.reason
                         ?: (uiState.appIntegrityStatus as? com.payslipmax.pdfparser.domain.AppIntegrityStatus.Tampered)?.reason,
             )
+        } else if (!uiState.isLockSettingRead) {
+            // Nothing is drawn yet: with a PIN set, no payslip may show before the lock setting has been read.
         } else if (uiState.isLockEnabled && uiState.isAppLocked) {
             // No BackHandler is composed here, so system back falls through to the OS default
             // (backgrounding the app) — locked content can never be revealed via back (decision 5).

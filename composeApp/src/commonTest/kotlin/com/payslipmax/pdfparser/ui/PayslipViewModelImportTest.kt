@@ -42,7 +42,7 @@ class PayslipViewModelImportTest {
         fakeDao = FakePayslipDao()
         fakeParser = FakePdfParser()
         repository = PayslipRepository(fakeDao, fakeParser, Dispatchers.Unconfined)
-        viewModel = PayslipViewModel(repository, AppSettingsStore(fakeDao))
+        viewModel = testPayslipViewModel(repository, AppSettingsStore(fakeDao))
     }
 
     @AfterTest
@@ -61,8 +61,8 @@ class PayslipViewModelImportTest {
             viewModel.importPayslip("dummyBytes".encodeToByteArray(), "", "payslip.pdf")
 
             val state = viewModel.uiState.value
-            assertEquals(importedPayslip, state.selectedPayslip)
-            assertTrue(state.payslips.any { it.dateStr == "03/2017" }, "uiState.payslips must contain imported payslip immediately")
+            assertEquals(importedPayslip, viewModel.shownMonth)
+            assertTrue(viewModel.shownList.any { it.dateStr == "03/2017" }, "the shown list must contain imported payslip immediately")
 
             val months2017 = viewModel.getMonthsForYear(2017)
             assertEquals(1, months2017.size, "getMonthsForYear(2017) must return the imported payslip immediately")

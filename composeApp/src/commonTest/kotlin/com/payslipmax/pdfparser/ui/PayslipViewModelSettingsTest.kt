@@ -40,7 +40,7 @@ class PayslipViewModelSettingsTest {
         fakeDao = FakePayslipDao()
         fakeParser = FakePdfParser()
         repository = PayslipRepository(fakeDao, fakeParser, Dispatchers.Unconfined)
-        viewModel = PayslipViewModel(repository, AppSettingsStore(fakeDao))
+        viewModel = testPayslipViewModel(repository, AppSettingsStore(fakeDao))
         preferences = testPreferences(fakeDao)
     }
 
@@ -75,7 +75,7 @@ class PayslipViewModelSettingsTest {
             assertTrue(state.isLockEnabled)
             assertFalse(state.isAppLocked)
 
-            val coldViewModel = PayslipViewModel(repository, AppSettingsStore(fakeDao))
+            val coldViewModel = testPayslipViewModel(repository, AppSettingsStore(fakeDao))
             runCurrent()
             assertTrue(coldViewModel.uiState.value.isLockEnabled)
             assertTrue(coldViewModel.uiState.value.isAppLocked)

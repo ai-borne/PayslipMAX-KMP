@@ -6,6 +6,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import com.payslipmax.pdfparser.database.LedgerRecordEntity
 import com.payslipmax.pdfparser.domain.*
+import com.payslipmax.pdfparser.repository.StoredPayslips
 import com.payslipmax.pdfparser.ui.*
 import com.payslipmax.pdfparser.ui.theme.HistoryShareStrings
 import com.payslipmax.pdfparser.utils.shareText
@@ -21,12 +22,14 @@ fun HistoryScreen(
     modifier: Modifier = Modifier,
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    val stored by viewModel.storedPayslips.collectAsState()
     val ledgerRecords by viewModel.ledgerRecords.collectAsState()
     var activeActionPayslip by remember { mutableStateOf<ParsedPayslip?>(null) }
     var pendingDeletePayslip by remember { mutableStateOf<ParsedPayslip?>(null) }
 
     HistoryContent(
         uiState = uiState,
+        stored = stored,
         ledgerRecords = ledgerRecords,
         activeActionPayslip = activeActionPayslip,
         pendingDeletePayslip = pendingDeletePayslip,
@@ -58,6 +61,7 @@ fun HistoryScreen(
 @Composable
 private fun HistoryMainView(
     uiState: PayslipUiState,
+    stored: StoredPayslips,
     ledgerRecords: List<LedgerRecordEntity>,
     activeActionPayslip: ParsedPayslip?,
     pendingDeletePayslip: ParsedPayslip?,
@@ -79,9 +83,9 @@ private fun HistoryMainView(
     modifier: Modifier = Modifier,
 ) {
     HistoryListContainer(
-        payslips = uiState.payslips,
+        payslips = stored.payslips,
         ledgerRecords = ledgerRecords,
-        isLoading = uiState.isLoading,
+        isLoading = uiState.isLoading || !stored.isLoaded,
         onPayslipClick = onSelectDetail,
         onLongPress = onLongPress,
         onSwipeDelete = onSwipeDelete,
@@ -109,6 +113,7 @@ private fun HistoryMainView(
 @Composable
 private fun HistoryContent(
     uiState: PayslipUiState,
+    stored: StoredPayslips,
     ledgerRecords: List<LedgerRecordEntity>,
     activeActionPayslip: ParsedPayslip?,
     pendingDeletePayslip: ParsedPayslip?,
@@ -127,6 +132,7 @@ private fun HistoryContent(
 ) {
     HistoryMainView(
         uiState = uiState,
+        stored = stored,
         ledgerRecords = ledgerRecords,
         activeActionPayslip = activeActionPayslip,
         pendingDeletePayslip = pendingDeletePayslip,

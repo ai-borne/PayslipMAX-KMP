@@ -11,6 +11,7 @@ import com.payslipmax.pdfparser.testing.modelDownloadTestModule
 import com.payslipmax.pdfparser.testing.preferencesTestModule
 import com.payslipmax.pdfparser.ui.PayslipViewModel
 import com.payslipmax.pdfparser.ui.settings.testPreferences
+import com.payslipmax.pdfparser.ui.testPayslipViewModel
 import com.payslipmax.pdfparser.ui.theme.AppStringsOnboarding
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -37,7 +38,7 @@ class AppOnboardingGateTest {
         Dispatchers.setMain(testDispatcher)
         val dao = FakePayslipDao()
         val repository = PayslipRepository(dao, FakePdfParser(), testDispatcher)
-        viewModel = PayslipViewModel(repository, AppSettingsStore(dao))
+        viewModel = testPayslipViewModel(repository, AppSettingsStore(dao))
         // App asks Koin for these, and the ones PayslipApplication started would open the real database and ask the real store.
         loadKoinModules(listOf(preferencesTestModule { testPreferences(dao) }, modelDownloadTestModule()))
     }

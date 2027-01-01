@@ -33,6 +33,7 @@ import com.payslipmax.pdfparser.ui.screens.guide.GuideSearchViewModel
 import com.payslipmax.pdfparser.ui.screens.guide.GuideViewModel
 import com.payslipmax.pdfparser.ui.setDevOverride
 import com.payslipmax.pdfparser.ui.setLockEnabled
+import com.payslipmax.pdfparser.ui.testPayslipViewModel
 import com.payslipmax.pdfparser.ui.theme.AppStrings
 import com.payslipmax.pdfparser.ui.theme.GuideStrings
 import kotlinx.coroutines.Dispatchers
@@ -74,7 +75,7 @@ class GuideTabInAppTest {
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
         val dao = FakePayslipDao()
-        viewModel = PayslipViewModel(PayslipRepository(dao, FakePdfParser(), Dispatchers.Unconfined), AppSettingsStore(dao), FakeFinancialIntelligenceRepository(dao))
+        viewModel = testPayslipViewModel(PayslipRepository(dao, FakePdfParser(), Dispatchers.Unconfined), AppSettingsStore(dao), FakeFinancialIntelligenceRepository(dao))
         composeRule.setContent {
             WithTestKoin(testAppModule(), guideModule) {
                 App(viewModel = viewModel, onPickPdf = {}, onOpenPdf = { _, _ -> }, guideNavState = guideNavState, onboardingManager = onboarding)

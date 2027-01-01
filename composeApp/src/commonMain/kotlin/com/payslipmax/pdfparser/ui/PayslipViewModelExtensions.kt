@@ -22,10 +22,10 @@ fun PayslipViewModel.seedMockData() {
 
 fun PayslipViewModel.clearAllData() {
     viewModelScope.launch {
-        _uiState.update { it.copy(isLoading = true, error = null, selectedPayslip = null) }
+        _uiState.update { it.copy(isLoading = true, error = null) }
         try {
             repository.clearAll()
-            _uiState.update { it.copy(isLoading = false, payslips = emptyList()) }
+            _uiState.update { it.copy(isLoading = false) }
         } catch (e: Exception) {
             _uiState.update { it.copy(isLoading = false, error = AppStrings.errorClearDataFailed) }
         }
@@ -98,27 +98,13 @@ fun PayslipViewModel.lockApp() {
     }
 }
 
-/**
- * Phase 5 — persists a single per-field correction for a low-confidence field and immediately
- * reflects the merged value in [PayslipUiState] (the observed flow also re-emits, but updating the
- * selected payslip here keeps the open replica screen in sync without waiting for re-collection).
- */
+/** Persists a single per-field correction for a low-confidence field; the stored list then shows the merged value everywhere. */
 fun PayslipViewModel.applyCorrection(
     dateStr: String,
     fieldKey: String,
     newValue: Double,
 ) {
-    viewModelScope.launch {
-        repository.saveCorrection(dateStr, fieldKey, newValue)
-        val merged = repository.getPayslipByDate(dateStr) ?: return@launch
-        _uiState.update { state ->
-            state.copy(
-                selectedPayslip =
-                    if (state.selectedPayslip?.dateStr == dateStr) merged else state.selectedPayslip,
-                payslips = state.payslips.map { if (it.dateStr == dateStr) merged else it },
-            )
-        }
-    }
+    viewModelScope.launch { repository.saveCorrection(dateStr, fieldKey, newValue) }
 }
 
 fun PayslipViewModel.resetPinWithPdf(
@@ -142,7 +128,7 @@ private suspend fun PayslipViewModel.resetPinIfOwner(
     val parsed = repository.parsePayslip(pdfBytes, password).getOrElse { return Result.failure(it) }
     // Asked of the database, never of a screen's state: "not read yet" must not pass for "no PAN typed".
     val typedPan = settingsStore.current().profilePanNumber
-    val knownPans = if (PanOwnership.isUsable(typedPan)) listOf(typedPan) else _uiState.value.payslips.map { it.officer.pan }
+    val knownPans = if (PanOwnership.isUsable(typedPan)) listOf(typedPan) else payslipStore.state.value.payslips.map { it.officer.pan }
     val refusal =
         when (PanOwnership.check(parsed.officer.pan, knownPans)) {
             PanCheck.MATCH -> null

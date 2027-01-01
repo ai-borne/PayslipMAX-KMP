@@ -20,6 +20,7 @@ import com.payslipmax.pdfparser.ui.selectHistoryDetailPayslip
 import com.payslipmax.pdfparser.ui.settings.PreferencesViewModel
 import com.payslipmax.pdfparser.ui.settings.testPreferences
 import com.payslipmax.pdfparser.ui.startEditingSession
+import com.payslipmax.pdfparser.ui.testPayslipViewModel
 import com.payslipmax.pdfparser.ui.theme.AppStrings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -76,7 +77,7 @@ class PayslipReplicaDetailScreenTest {
         fakeParser = FakePdfParser()
         repository = PayslipRepository(fakeDao, fakeParser, Dispatchers.Unconfined)
         runBlocking { fakeDao.insertPayslip(mockPayslip().toEncryptedEntity()) }
-        viewModel = PayslipViewModel(repository, AppSettingsStore(fakeDao))
+        viewModel = testPayslipViewModel(repository, AppSettingsStore(fakeDao))
         preferences = testPreferences(fakeDao)
         testDispatcher.scheduler.runCurrent()
         viewModel.selectHistoryDetailPayslip(testDateStr)

@@ -23,8 +23,8 @@ fun RetirementPlanningScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val uiState by viewModel.uiState.collectAsState()
-    val selected = uiState.selectedPayslip
+    val stored by viewModel.storedPayslips.collectAsState()
+    val selected = stored.selected
 
     val dsopFund = selected?.taxAndSavings?.dsopFund
     val initialBalance = dsopFund?.closingBalance ?: 0.0

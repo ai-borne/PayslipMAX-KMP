@@ -11,7 +11,7 @@ import com.payslipmax.pdfparser.guide.data.RoomGuideNotesRepository
 import com.payslipmax.pdfparser.guide.data.provideGuidePinsStorage
 import com.payslipmax.pdfparser.guide.data.provideGuideWhatsNewStorage
 import com.payslipmax.pdfparser.guide.domain.GuideProfileProvider
-import com.payslipmax.pdfparser.repository.PayslipRepository
+import com.payslipmax.pdfparser.repository.PayslipStore
 import com.payslipmax.pdfparser.ui.screens.guide.GuideNotesViewModel
 import com.payslipmax.pdfparser.ui.screens.guide.GuidePinsModel
 import com.payslipmax.pdfparser.ui.screens.guide.GuideSearchViewModel
@@ -34,8 +34,8 @@ val guideModule =
         // One repository per process, so the bundle is parsed once however many Guide screens ask.
         single<GuideRepository> { LazyGuideRepository(source = get(), dispatcher = Dispatchers.Default) }
         // App-scoped: switching tabs or locking the app keeps the loaded Guide; it holds no screen state.
-        // The profile is read from the stored payslips on device, only while an unlocked figure card is open.
-        single<GuideProfileProvider> { PayslipGuideProfileProvider { get<PayslipRepository>().getAllPayslips() } }
+        // The profile follows the app's one payslip list, only while an unlocked figure card is open, and waits until that list is loaded.
+        single<GuideProfileProvider> { PayslipGuideProfileProvider { get<PayslipStore>().loadedPayslips } }
         // Pins are plain card ids on the device (SharedPreferences / NSUserDefaults), not in the Room database or the backup.
         single<GuidePinsStorage> { provideGuidePinsStorage() }
         single { GuidePinsModel(storage = get()) }

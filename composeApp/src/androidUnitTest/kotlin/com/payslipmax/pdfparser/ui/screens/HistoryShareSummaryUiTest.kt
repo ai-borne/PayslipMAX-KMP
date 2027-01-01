@@ -19,6 +19,7 @@ import com.payslipmax.pdfparser.testing.FakePayslipDao
 import com.payslipmax.pdfparser.testing.FakePdfParser
 import com.payslipmax.pdfparser.ui.FakeFinancialIntelligenceRepository
 import com.payslipmax.pdfparser.ui.PayslipViewModel
+import com.payslipmax.pdfparser.ui.testPayslipViewModel
 import com.payslipmax.pdfparser.ui.theme.AppStrings
 import com.payslipmax.pdfparser.ui.theme.HistoryShareStrings
 import kotlinx.coroutines.Dispatchers
@@ -69,7 +70,7 @@ class HistoryShareSummaryUiTest {
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
         val repository = PayslipRepository(fakeDao, FakePdfParser(), Dispatchers.Unconfined)
-        viewModel = PayslipViewModel(repository, AppSettingsStore(fakeDao), FakeFinancialIntelligenceRepository(fakeDao))
+        viewModel = testPayslipViewModel(repository, AppSettingsStore(fakeDao), FakeFinancialIntelligenceRepository(fakeDao))
     }
 
     @AfterTest

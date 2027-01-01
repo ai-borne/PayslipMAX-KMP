@@ -30,10 +30,13 @@ import com.payslipmax.pdfparser.ui.PayslipViewModel
 import com.payslipmax.pdfparser.ui.screens.DashboardScreen
 import com.payslipmax.pdfparser.ui.screens.PayslipReplicaDetailScreen
 import com.payslipmax.pdfparser.ui.selectHistoryDetailPayslip
+import com.payslipmax.pdfparser.ui.testPayslipViewModel
 import com.payslipmax.pdfparser.ui.theme.AppStrings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -59,12 +62,13 @@ import kotlin.test.assertEquals
 abstract class ScreenOpenedLaterContract {
     private val main = StandardTestDispatcher(TestCoroutineScheduler())
 
-    // The settings have a clock of their own: Compose's waitForIdle also runs Main's, and would let the database answer.
+    // The settings have a clock of their own: Compose's waitForIdle also runs Main's, and would let the database answer. The `flow { }` is
+    // needed: the fake hands out a StateFlow, on which `flowOn` does nothing.
     private val storage = StandardTestDispatcher(TestCoroutineScheduler())
     private val dao = FakePayslipDao()
     private val slowDao =
         object : PayslipDao by dao {
-            override fun getSettingsFlow() = dao.getSettingsFlow().flowOn(storage)
+            override fun getSettingsFlow() = flow { emitAll(dao.getSettingsFlow()) }.flowOn(storage)
         }
     private lateinit var koin: KoinApplication
     private lateinit var viewModel: PayslipViewModel
@@ -103,7 +107,7 @@ abstract class ScreenOpenedLaterContract {
     /** The app has started and has read [settings]; from here on the database is silent. */
     private fun startApp(settings: AppSettingsEntity) {
         runBlocking { dao.insertSettings(settings) }
-        viewModel = PayslipViewModel(PayslipRepository(dao, FakePdfParser(), Dispatchers.Unconfined), koin.koin.get())
+        viewModel = testPayslipViewModel(PayslipRepository(dao, FakePdfParser(), Dispatchers.Unconfined), koin.koin.get())
         koin.koin.get<PreferencesViewModel>()
         repeat(2) {
             main.scheduler.runCurrent()

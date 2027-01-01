@@ -16,6 +16,7 @@ import com.payslipmax.pdfparser.testing.FakePayslipDao
 import com.payslipmax.pdfparser.testing.FakePdfParser
 import com.payslipmax.pdfparser.ui.PayslipViewModel
 import com.payslipmax.pdfparser.ui.modeldownload.testModelDownload
+import com.payslipmax.pdfparser.ui.testPayslipViewModel
 import com.payslipmax.pdfparser.ui.theme.AppStringsSupport
 import com.payslipmax.pdfparser.ui.theme.GemmaModelStrings
 import kotlinx.coroutines.Dispatchers
@@ -49,7 +50,7 @@ class SandboxModelDownloadUiTest {
     fun setUp() {
         Dispatchers.setMain(UnconfinedTestDispatcher())
         val dao = FakePayslipDao()
-        viewModel = PayslipViewModel(PayslipRepository(dao, FakePdfParser(), Dispatchers.Unconfined), AppSettingsStore(dao))
+        viewModel = testPayslipViewModel(PayslipRepository(dao, FakePdfParser(), Dispatchers.Unconfined), AppSettingsStore(dao))
     }
 
     @AfterTest

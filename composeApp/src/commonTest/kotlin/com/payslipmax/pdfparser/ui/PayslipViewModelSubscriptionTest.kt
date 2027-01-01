@@ -36,7 +36,7 @@ class PayslipViewModelSubscriptionTest {
         Dispatchers.setMain(testDispatcher)
         val dao = FakePayslipDao()
         val repository = PayslipRepository(dao, FakePdfParser(), Dispatchers.Unconfined)
-        viewModel = PayslipViewModel(repository, AppSettingsStore(dao), isFreeLaunchModeProvider = { false })
+        viewModel = testPayslipViewModel(repository, AppSettingsStore(dao), isFreeLaunchModeProvider = { false })
     }
 
     @AfterTest

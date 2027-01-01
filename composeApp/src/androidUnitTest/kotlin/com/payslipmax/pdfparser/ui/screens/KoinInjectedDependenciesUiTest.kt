@@ -25,6 +25,8 @@ import com.payslipmax.pdfparser.testing.FakePdfParser
 import com.payslipmax.pdfparser.testing.WithTestKoin
 import com.payslipmax.pdfparser.testing.testAppModule
 import com.payslipmax.pdfparser.ui.PayslipViewModel
+import com.payslipmax.pdfparser.ui.shownList
+import com.payslipmax.pdfparser.ui.testPayslipViewModel
 import com.payslipmax.pdfparser.ui.theme.AppStringsOnboarding
 import com.payslipmax.pdfparser.ui.theme.PayAuditEntryStrings
 import kotlinx.coroutines.Dispatchers
@@ -68,7 +70,7 @@ class KoinInjectedDependenciesUiTest {
         Dispatchers.setMain(testDispatcher)
         val dao = FakePayslipDao()
         runBlocking { listOf(7, 8).forEach { dao.insertPayslip(slip(it).toEncryptedEntity()) } }
-        viewModel = PayslipViewModel(PayslipRepository(dao, FakePdfParser(), Dispatchers.Unconfined), AppSettingsStore(dao))
+        viewModel = testPayslipViewModel(PayslipRepository(dao, FakePdfParser(), Dispatchers.Unconfined), AppSettingsStore(dao))
         testDispatcher.scheduler.runCurrent()
     }
 
@@ -91,7 +93,7 @@ class KoinInjectedDependenciesUiTest {
             val engine = { _: ParsedPayslip, _: ParsedPayslip?, _: List<ParsedPayslip> ->
                 EngineResult(healthScore = 0, anomalies = listOf(oneIssue), monthlySavingRate = 0.0, taxRatio = 0.0, timeline = oneMonthTimeline)
             }
-            val payslips = viewModel.uiState.value.payslips
+            val payslips = viewModel.shownList
 
             setContent {
                 WithTestKoin(testAppModule(payAuditEngine = engine)) {

@@ -128,7 +128,6 @@ private fun SecondarySettingsGroup(
     // 5. Data Management
     DataManagementSection(
         viewModel = viewModel,
-        uiState = uiState,
         onUpgradePrompt = onUpgradePrompt,
         onPickBackup = onPickBackup,
     )

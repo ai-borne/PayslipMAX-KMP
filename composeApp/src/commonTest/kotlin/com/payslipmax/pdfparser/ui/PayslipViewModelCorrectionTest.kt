@@ -50,7 +50,7 @@ class PayslipViewModelCorrectionTest {
             )
         val dao = FakePayslipDao()
         repository = PayslipRepository(dao, fakeParser, Dispatchers.Unconfined)
-        viewModel = PayslipViewModel(repository, AppSettingsStore(dao))
+        viewModel = testPayslipViewModel(repository, AppSettingsStore(dao))
     }
 
     @AfterTest
@@ -66,7 +66,7 @@ class PayslipViewModelCorrectionTest {
             viewModel.applyCorrection("08/2024", "basicPay", 999.0)
 
             val state = viewModel.uiState.value
-            assertEquals(999.0, state.selectedPayslip?.earnings?.basicPay)
-            assertEquals(999.0, state.payslips.first { it.dateStr == "08/2024" }.earnings.basicPay)
+            assertEquals(999.0, viewModel.shownMonth?.earnings?.basicPay)
+            assertEquals(999.0, viewModel.shownList.first { it.dateStr == "08/2024" }.earnings.basicPay)
         }
 }

@@ -54,18 +54,8 @@ fun PayslipViewModel.saveEditingSession(dateStr: String) {
         _uiState.update { it.copy(isLoading = true) }
         val corrections = _uiState.value.draftCorrections.values.toList()
         repository.saveAllCorrections(dateStr, corrections)
-        refreshAuditHistory()
-
-        val merged = repository.getPayslipByDate(dateStr)
-        _uiState.update { state ->
-            state.copy(
-                selectedPayslip = if (state.selectedPayslip?.dateStr == dateStr) merged else state.selectedPayslip,
-                isEditModeActive = false,
-                draftCorrections = emptyMap(),
-                isLoading = false,
-            )
-        }
-        observePayslips()
+        auditHistory.refresh()
+        _uiState.update { it.copy(isEditModeActive = false, draftCorrections = emptyMap(), isLoading = false) }
     }
 }
 

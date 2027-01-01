@@ -115,6 +115,8 @@ Steps: (a) a JVM test builds a PDF in-test with PDFBox, runs `extractTokenized`,
 | 33 | The iOS timing tests ran beside the build: each iOS gate was one parallel Gradle call, so composeApp's link (and the other test program) ran during them. `IosIndexPdfTest` failed on `main` after PR #48 (run #457, 3679 ms, limit 3000) | High (turns a good push red) | Low (gate script only) | `scripts/gates.sh` |
 | 34 | If an audit removes a letter while the officer has it open, pressing Save brings it back, because saving writes the copy taken when the letter was opened. The next audit of that month removes it again. Owner decision 2027-01-01: note it, no fix for now | Low | Low (one save path) | `RepresentationViewModel.updateDraft`, plan 17 P4 notes |
 | 35 | A failed or paused AI model download is asked for again only when Android builds the activity anew (fresh start, Back and reopen, dark-mode switch). Home and reopen does not ask, so after a dismiss nothing retries until then. Seen on the Pixel 2027-01-01; older than plan 17 P6, which kept it by owner decision | Low | Low (`App` would also ask when it comes back to the front) | `StartModelDownload`, plan 17 P6 notes |
+| 36 | The audit history is rebuilt from all payslips in two places: after a correction or re-parse, and after a restore. Both call the same repository function, so the rule itself is not doubled, only the two lines that fetch the payslips and handle a failure. Owner decision 2027-01-01: not merged in plan 17 P7, because the restore reports its own failure | Low | Low (one call, but inside the restore) | `AuditHistoryUpdater.refresh`, `PayslipBackupService.rebuildDerivedData` |
+| 37 | "Reset App & Clear Data" says it also wipes the passcode configuration, but it clears only the stored data: the PIN stays on. Seen on the Pixel 2027-01-01; older than plan 17 P7. Either the wipe must turn the lock off or the wording must change: owner decision, due with P10 | Low | Low (one settings write, or one line of text) | `clearAllData` in `PayslipViewModelExtensions.kt`, plan 17 P10 |
 
 - [ ] 29 · - [x] 30 (2027-01-01, test code only. **Cause, proven:** after a PDF preview has loaded, iOS's keyboard service, another process, tells the app to make a
       `UITextEffectsWindow`; iOS keeps that window until the app ends. Both window tests counted every visible window, so when it arrived after the first count the number never came
@@ -125,7 +127,7 @@ Steps: (a) a JVM test builds a PDF in-test with PDFBox, runs `extractTokenized`,
 - [x] 33 (2027-01-01, no app code. **Cause, measured on GitHub's Mac (3 processors):** 1281–1835 ms alone, up to 2977 ms beside composeApp's link; a 10-core Mac
       barely shows it (about 880 ms, up to 970). **Fix:** `ios-test` and `ios-test-all` link every test program first, then run the tests with `--max-workers=1`.
       `test_gate_wiring.py` runs both gates on a fake `gradlew`. The 3000 ms limit is unchanged.)
-- [ ] 34 · - [ ] 35
+- [ ] 34 · - [ ] 35 · - [ ] 36 · - [ ] 37
 
 ## Closed / accepted — no work
 

@@ -75,7 +75,7 @@ class PayslipViewModelAuditRefreshTest {
     fun savingACorrectionRefreshesThatMonthsLedgerRow() =
         runTest {
             storeAndAudit(slip("03/2017"))
-            val vm = PayslipViewModel(repository, AppSettingsStore(dao), intelligence)
+            val vm = testPayslipViewModel(repository, AppSettingsStore(dao), intelligence)
             assertEquals(100.0, dao.getLedgerRecordByDate("03/2017")?.basicPay)
 
             vm.updateDraftCorrection(SingleCorrection("basicPay", "BPAY", 55555.0, EntryCategory.EARNING, CorrectionType.EDITED, 100.0, "BPAY", 0L))
@@ -90,7 +90,7 @@ class PayslipViewModelAuditRefreshTest {
             storeAndAudit(slip("03/2017", basicPay = 1.0))
             dao.insertPayslipPdf(com.payslipmax.pdfparser.database.PayslipPdfEntity("03/2017", byteArrayOf(1)))
             parser.resultsByFilename = mapOf("03/2017.pdf" to Result.success(slip("03/2017", basicPay = 9999.0)))
-            val vm = PayslipViewModel(repository, AppSettingsStore(dao), intelligence)
+            val vm = testPayslipViewModel(repository, AppSettingsStore(dao), intelligence)
             var summary: Result<*>? = null
 
             vm.reparseAllPayslips("pw") { summary = it }
@@ -107,7 +107,7 @@ class PayslipViewModelAuditRefreshTest {
                 object : FinancialIntelligenceRepository(dao, Dispatchers.Unconfined) {
                     override suspend fun rebuildAuditHistory(payslips: List<ParsedPayslip>): Unit = error("boom")
                 }
-            val vm = PayslipViewModel(repository, AppSettingsStore(dao), broken)
+            val vm = testPayslipViewModel(repository, AppSettingsStore(dao), broken)
 
             vm.updateDraftCorrection(SingleCorrection("basicPay", "BPAY", 4444.0, EntryCategory.EARNING, CorrectionType.EDITED, 100.0, "BPAY", 0L))
             vm.saveEditingSession("03/2017")

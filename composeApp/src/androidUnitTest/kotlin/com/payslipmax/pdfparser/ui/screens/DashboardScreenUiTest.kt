@@ -20,6 +20,7 @@ import com.payslipmax.pdfparser.ui.PayslipViewModel
 import com.payslipmax.pdfparser.ui.onFilePicked
 import com.payslipmax.pdfparser.ui.settings.PreferencesViewModel
 import com.payslipmax.pdfparser.ui.settings.testPreferences
+import com.payslipmax.pdfparser.ui.testPayslipViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.runBlocking
@@ -54,7 +55,7 @@ class DashboardScreenUiTest {
         fakeDao = FakePayslipDao()
         fakeParser = FakePdfParser()
         repository = PayslipRepository(fakeDao, fakeParser, testDispatcher)
-        viewModel = PayslipViewModel(repository, AppSettingsStore(fakeDao))
+        viewModel = testPayslipViewModel(repository, AppSettingsStore(fakeDao))
         preferences = testPreferences(fakeDao)
         // These tests aren't exercising onboarding — pre-seed the coachmark as already-seen so
         // DashboardScreen's default OnboardingManager() doesn't render it over the assertions below.
@@ -213,7 +214,7 @@ class DashboardScreenUiTest {
     fun testRatingPromptFiresAfterSuccessSettlesNotBefore() =
         runComposeUiTest {
             val storage = FakeRatingPromptStorage(cleanSuccessCount = RatingPromptManager.FIRST_PROMPT_THRESHOLD - 1)
-            val ratingViewModel = PayslipViewModel(repository, AppSettingsStore(fakeDao), ratingPromptManager = RatingPromptManager(storage))
+            val ratingViewModel = testPayslipViewModel(repository, AppSettingsStore(fakeDao), ratingPromptManager = RatingPromptManager(storage))
             var requestCount = 0
             ratingViewModel.reviewRequester = { requestCount++ }
             fakeParser.result =

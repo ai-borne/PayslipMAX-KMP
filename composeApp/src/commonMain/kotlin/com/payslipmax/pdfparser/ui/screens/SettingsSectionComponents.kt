@@ -26,6 +26,7 @@ import com.payslipmax.pdfparser.ui.support.IssueReporter
 import com.payslipmax.pdfparser.ui.theme.AppDimensions
 import com.payslipmax.pdfparser.ui.theme.AppStrings
 import com.payslipmax.pdfparser.ui.theme.AppStringsPremium
+import kotlinx.coroutines.flow.first
 import org.koin.compose.koinInject
 
 @Composable
@@ -110,7 +111,6 @@ fun PreferencesSection(preferences: PreferencesViewModel = koinInject()) {
 @Composable
 fun DataManagementSection(
     viewModel: PayslipViewModel,
-    uiState: PayslipUiState,
     onUpgradePrompt: () -> Unit,
     onPickBackup: (onResult: (String) -> Unit) -> Unit,
     // One per process (docs/Plan/14a P7), so a backup or restore outlives this screen and the app lock.
@@ -120,7 +120,8 @@ fun DataManagementSection(
     SettingsCategoryCard {
         BackupRestoreSettingsCard(
             backup = backup,
-            contents = { BackupContents(payslips = uiState.payslips.size, part2Items = backup.part2ItemCount()) },
+            // Waits for the list: counted before it is read, a full phone would look empty and Restore would replace it without asking.
+            contents = { BackupContents(viewModel.storedPayslips.first { it.isLoaded }.payslips.size, backup.part2ItemCount()) },
             onPickBackup = onPickBackup,
             canBackup = viewModel.rememberHasAccess(com.payslipmax.pdfparser.subscription.FeatureGate.BACKUP_RESTORE),
             onUpgradePrompt = onUpgradePrompt,

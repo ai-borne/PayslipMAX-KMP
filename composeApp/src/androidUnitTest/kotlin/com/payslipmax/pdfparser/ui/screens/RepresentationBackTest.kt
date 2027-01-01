@@ -24,6 +24,7 @@ import com.payslipmax.pdfparser.ui.FakeFinancialIntelligenceRepository
 import com.payslipmax.pdfparser.ui.PayslipViewModel
 import com.payslipmax.pdfparser.ui.representation.RepresentationViewModel
 import com.payslipmax.pdfparser.ui.settings.testPreferences
+import com.payslipmax.pdfparser.ui.testPayslipViewModel
 import com.payslipmax.pdfparser.ui.theme.AppStrings
 import com.payslipmax.pdfparser.ui.theme.AppStringsPremium
 import kotlinx.coroutines.Dispatchers
@@ -68,7 +69,7 @@ class RepresentationBackTest {
     fun setUp() {
         Dispatchers.setMain(main)
         runBlocking { dao.insertRepresentationDraft(letter) }
-        viewModel = PayslipViewModel(PayslipRepository(dao, FakePdfParser(), Dispatchers.Unconfined), AppSettingsStore(dao))
+        viewModel = testPayslipViewModel(PayslipRepository(dao, FakePdfParser(), Dispatchers.Unconfined), AppSettingsStore(dao))
         representationViewModel = RepresentationViewModel(FakeFinancialIntelligenceRepository(dao))
         // Neither test hands the screen its letters: it asks Koin, as in the app. PayslipApplication has started Koin by now.
         loadKoinModules(listOf(module { single { representationViewModel } }, preferencesTestModule { testPreferences(dao) }, modelDownloadTestModule()))
@@ -109,7 +110,8 @@ class RepresentationBackTest {
         composeRule.setContent {
             App(viewModel = viewModel, onPickPdf = {}, onOpenPdf = { _, _ -> }, navState = navState, onboardingManager = onboarding)
         }
-        settle()
+        settle() // reads the lock setting; the screen is drawn only then
+        settle() // reads its letters
         editLetter()
 
         pressBack()
@@ -128,7 +130,8 @@ class RepresentationBackTest {
     fun backFromAnOpenLetterStopsBlockingTheSwipe() {
         val guardReports = mutableListOf<Boolean>()
         composeRule.setContent { RepresentationScreen(viewModel = viewModel, onBack = {}, onUnsavedStateChanged = { guardReports += it }) }
-        settle()
+        settle() // reads the lock setting; the screen is drawn only then
+        settle() // reads its letters
         editLetter()
         assertEquals(listOf(false, true), guardReports)
 
