@@ -19,11 +19,16 @@ import com.payslipmax.pdfparser.ui.*
 import com.payslipmax.pdfparser.ui.components.ScreenBackHeader
 import com.payslipmax.pdfparser.ui.components.detailScreenSafeArea
 import com.payslipmax.pdfparser.ui.platform.rememberClipboardCopier
+import com.payslipmax.pdfparser.ui.representation.RepresentationViewModel
 import com.payslipmax.pdfparser.ui.theme.AppDimensions
 import com.payslipmax.pdfparser.ui.theme.AppStrings
 import com.payslipmax.pdfparser.ui.theme.AppStringsPremium
 import com.payslipmax.pdfparser.utils.shareText
+import org.koin.compose.koinInject
 
+/**
+ * The letters come from [representationViewModel]; [viewModel] answers only the Premium check on PDF export and the upgrade sheet.
+ */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun RepresentationScreen(
@@ -31,8 +36,9 @@ fun RepresentationScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     onUnsavedStateChanged: (Boolean) -> Unit = {},
+    representationViewModel: RepresentationViewModel = koinInject(),
 ) {
-    val drafts by viewModel.representationDrafts.collectAsState()
+    val drafts by representationViewModel.drafts.collectAsState()
     var selectedDraft by remember { mutableStateOf<RepresentationDraftEntity?>(null) }
     var editedBody by remember { mutableStateOf("") }
     var showUpgradeSheet by remember { mutableStateOf(false) }
@@ -61,7 +67,7 @@ fun RepresentationScreen(
             editedBody = editedBody,
             onBodyChange = { editedBody = it },
             onSave = { draft ->
-                viewModel.updateRepresentationDraft(draft.copy(bodyText = editedBody))
+                representationViewModel.updateDraft(draft.copy(bodyText = editedBody))
                 selectedDraft = null
             },
             onCancel = { selectedDraft = null },

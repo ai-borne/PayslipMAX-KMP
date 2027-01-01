@@ -121,12 +121,6 @@ fun PayslipViewModel.updateProfileOverrides(
     }
 }
 
-fun PayslipViewModel.updateRepresentationDraft(draft: com.payslipmax.pdfparser.database.RepresentationDraftEntity) {
-    viewModelScope.launch {
-        financialIntelligenceRepository?.insertRepresentationDraft(draft)
-    }
-}
-
 /**
  * Phase 5 — persists a single per-field correction for a low-confidence field and immediately
  * reflects the merged value in [PayslipUiState] (the observed flow also re-emits, but updating the

@@ -104,19 +104,21 @@ Steps: (a) a JVM test builds a PDF in-test with PDFBox, runs `extractTokenized`,
 
 - [x] 27 (2026-11-07: decided to keep the nullable contract and make it true: a month outside 1..12 now yields no candidates, so the callers' existing null/skip paths apply instead of the invented `[5, 11]`. No `require`, so bad data cannot crash Pay Audit. Tests added.) · - [ ] 28 (open — deferred into Phase 5 item 17, reason above)
 
-## Phase 7 — Found during the view model split (2026-12-31)
+## Phase 7 — Found during the view model split (2026-12-31) and the item 30 fix (2027-01-01)
 
 | # | Item | Severity | Risk | Evidence |
 |---|---|---|---|---|
 | 29 | The `FinancialInsightEntity` rows are written by every audit but no screen reads them (the audit itself reads them back only to keep a row's date and archived flag). Owner decision 2027-01-01: keep for now | Low | Medium (dropping the table needs a migration; payslips exist only on the phone) | `FinancialIntelligenceRepository.kt`, plan 17 P2 notes |
 | 30 | Flaky Swift test: `ShareSheetWindowTests.test_closingTheShareSheetDeletesTheImageAndLeavesNoWindowOverTheApp` timed out once at "no window is left over the app" on a heavily loaded Mac; 12 of 12 repeats passed. Owner decision 2027-01-01: own short session, reproduce before fixing | Medium (can reject a good push) | Low (test only, unless the cause is in the app) | `iosApp/PayslipMaxTests/ShareSheetWindowTests.swift`, first push of PR #45 |
+| 31 | The first PDF preview once took over 10 s to open, so `PdfPreviewWindowTests.test_aNameThatClimbsOutOfTheTemporaryFolderIsKeptInside` timed out at "the preview opens". Seen once, on a fresh simulator copy under heavy artificial load, while reproducing item 30; cause not investigated. Reproduce before fixing; do not just wait longer | Low (could reject a good push) | Low (test only, unless the cause is in the app) | `iosApp/PayslipMaxTests/PdfPreviewWindowTests.swift` |
+| 32 | QuickLook can report a closed preview late (0.5 to 1.4 s, measured in repeated tests under load), and the app deletes the PDF's temporary copy at that point, by a fixed name. In theory, reopening the same payslip within that moment loses the new copy and shows a blank preview. Never seen in normal use | Low | Low (one file; the private copy must still be deleted on close) | `iosApp/iosApp/PdfPreviewPresenter.swift`, `previewControllerDidDismiss` |
 
 - [ ] 29 · - [x] 30 (2027-01-01, test code only. **Cause, proven:** after a PDF preview has loaded, iOS's keyboard service, another process, tells the app to make a
       `UITextEffectsWindow`; iOS keeps that window until the app ends. Both window tests counted every visible window, so when it arrived after the first count the number never came
       back down. Reproduced in existing tests under load: share sheet test 4 of 5, PDF preview test in 4 of 4 app runs; at the timeout that window was the only extra one, ours were
       hidden and the app's was key. The "app's window is not up yet" idea was wrong: no run started without it. **Fix:** both tests share `WindowTestCase.openWindows`, which leaves
       out that one class and compares the windows themselves, not a count. `OpenWindowsTests` opens the keyboard to make the window appear every time (red before the fix) and checks
-      that any other window left over is found. Same load after: 66 of 66 and 90 of 90. A window left open and an image kept each still fail the tests.)
+      that any other window left over is found. Same load after: 66 of 66 and 90 of 90. A window left open and an image kept each still fail the tests.) · - [ ] 31 · - [ ] 32
 
 ## Closed / accepted — no work
 

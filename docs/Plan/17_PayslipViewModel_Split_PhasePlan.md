@@ -1,7 +1,7 @@
 # PayslipViewModel Split — Phase Plan
 
 Status: drafted 2026-12-31 on branch `refactor/payslip-viewmodel-split` (from `main` at `ebb7f029`). Phase 0 done (baseline and this plan, no
-production code changed). **D1–D8 answered by the owner 2026-12-31; P1 and P1b done, P1c (faster checks) done, P2 and P3 done, P4 is next.** Source: item 4 of `15_TechDebt_Register_Nov2026.md`.
+production code changed). **D1–D8 answered by the owner 2026-12-31; P1 and P1b done, P1c (faster checks) done, P2 to P4 done, P5 is next.** Source: item 4 of `15_TechDebt_Register_Nov2026.md`.
 One phase per session, in order. No phase starts until the previous Phase Summary is accepted.
 
 ## The problem in plain words
@@ -348,6 +348,25 @@ release tests redo work even with no change.
 - Gate green: JVM 3762 debug and 3736 release (1 skipped, as before), iOS 2874, Swift 41, script tests 136. Fourteen deliberate breaks each failed a test. No phone walk, as planned.
 - `AppKoinModulesTest` is close to the 300-line limit. P4's scope test should go in a wiring test of its own, like `Part2WiringTest`.
 
+## P4 notes (2027-01-01)
+
+- `ui/representation/RepresentationViewModel` holds the list of letters and saves an edited one; the old property and function are gone. `RepresentationScreen` asks Koin for it
+  by default (rule 8), so `App.kt` and `MainViewController.kt` did not need a change. `PayslipViewModel` still answers the Premium check and the upgrade sheet there, until P11.
+- **It is a `single`, although only one screen uses it.** Rule 4 would make it a `factory` whose scope ends with the screen. Both things it holds must outlive a visit, as for
+  backup: a save that has started must finish after the screen closes, and the list must be there when the screen opens again. A `factory` would need a second, longer-lived
+  scope for the save and a loading state for the list. The list is watched only while a screen shows it, and stays in memory in between, as before.
+- **The empty message.** On the first visit after the app starts it can still show for a moment before the database answers, as before. On later visits it does not. On Android the
+  letters now also survive a dark-mode switch, which used to build a new, empty view model.
+- The screen tests are one class in `commonTest` (`RepresentationScreenContract`), run on Android and on Kotlin/Native. System Back is tested on Android inside the real `App`.
+- **Not covered by a test:** the line in `MainViewController` that hands the screen's report to `hasActiveUnsavedSubState`. It did not change; check it on the iPhone walk after P13.
+- **Seen, not changed:** saving writes back the copy taken when the letter was opened, so a letter the audit removed in the meantime returns. Confirmed with a throwaway
+  test. It needs an audit to finish while the letter is open, for example right after saving a correction. The next audit of that month removes the letter again. Owner to decide
+  whether it goes on the register.
+- **Trap for screen tests:** Compose's `waitForIdle()` also runs the test Main dispatcher, so a fake database answers by itself. Give it a clock of its own to see the screen
+  before it answers; the list's 5-second timeout then runs on that clock too.
+- Nothing was dropped or renamed. 14 new tests per JVM variant, 12 of them also on iOS: JVM 3776 debug and 3750 release (1 skipped, as before), iOS 2886, Swift 43, script
+  tests 136. Twelve deliberate breaks each failed a test. No phone walk, as planned.
+
 ## Owner decisions (closed)
 
 The owner accepted every recommendation as written, 2026-12-31.
@@ -371,4 +390,5 @@ The owner accepted every recommendation as written, 2026-12-31.
 - [x] P1c faster checks (2026-12-31; pre-push after a code change and CI's macOS queue stay over 5 minutes)
 - [x] P2 unused code removed (2026-12-31)
 - [x] P3 support report email moved to `IssueReporter` (2027-01-01)
-- [ ] P4 · [ ] P5 · [ ] P6 · [ ] P7 · [ ] P8 · [ ] P9 · [ ] P10 · [ ] P11 · [ ] P12 · [ ] P13 · [ ] P14
+- [x] P4 representation letters moved to `RepresentationViewModel` (2027-01-01)
+- [ ] P5 · [ ] P6 · [ ] P7 · [ ] P8 · [ ] P9 · [ ] P10 · [ ] P11 · [ ] P12 · [ ] P13 · [ ] P14
