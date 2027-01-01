@@ -6,7 +6,7 @@ import com.payslipmax.pdfparser.database.AppSettingsEntity
 import com.payslipmax.pdfparser.domain.AppIntegrityStatus
 import com.payslipmax.pdfparser.domain.FakeAppIntegrityChecker
 import com.payslipmax.pdfparser.insights.gemma.BaseModelInstallState
-import com.payslipmax.pdfparser.ui.PayslipViewModel
+import com.payslipmax.pdfparser.ui.testPayslipViewModel
 import com.payslipmax.pdfparser.ui.theme.GemmaModelStrings
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -34,7 +34,7 @@ class AppModelDownloadTest : AppModelDownloadHarness() {
     @Test
     fun theDownloadStartsEvenWhenTheIntegrityCheckBlocksTheApp() {
         openActivity {
-            PayslipViewModel(
+            testPayslipViewModel(
                 repository = koin.koin.get(),
                 settingsStore = koin.koin.get(),
                 appIntegrityChecker = FakeAppIntegrityChecker(AppIntegrityStatus.Sideloaded("test")),

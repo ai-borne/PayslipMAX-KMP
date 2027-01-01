@@ -20,6 +20,7 @@ import com.payslipmax.pdfparser.testing.FakePdfParser
 import com.payslipmax.pdfparser.ui.PayslipViewModel
 import com.payslipmax.pdfparser.ui.settings.PreferencesViewModel
 import com.payslipmax.pdfparser.ui.settings.testPreferences
+import com.payslipmax.pdfparser.ui.testPayslipViewModel
 import com.payslipmax.pdfparser.ui.theme.PayAuditStrings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -66,7 +67,7 @@ class DashboardHasNoPayAuditEntryTest {
                 taxAndSavings = null,
             )
         runBlocking { dao.insertPayslip(slip.toEncryptedEntity()) }
-        viewModel = PayslipViewModel(repository, AppSettingsStore(dao))
+        viewModel = testPayslipViewModel(repository, AppSettingsStore(dao))
         preferences = testPreferences(dao)
         testDispatcher.scheduler.runCurrent()
     }

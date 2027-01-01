@@ -44,7 +44,7 @@ class PayslipViewModelStartupTest {
             dao.insertSettings(AppSettingsEntity(isLockEnabled = true, appPinHash = "hash"))
 
             val viewModel =
-                PayslipViewModel(
+                testPayslipViewModel(
                     repository = repository,
                     settingsStore = AppSettingsStore(dao),
                     appIntegrityChecker = FakeAppIntegrityChecker(AppIntegrityStatus.Sideloaded("test")),

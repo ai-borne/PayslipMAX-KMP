@@ -12,6 +12,7 @@ import com.payslipmax.pdfparser.testing.SyntheticLeaveAccumulation.OVER_CAP_DAYS
 import com.payslipmax.pdfparser.testing.SyntheticLeaveAccumulation.payslip
 import com.payslipmax.pdfparser.testing.SyntheticLeaveAccumulation.table
 import com.payslipmax.pdfparser.ui.PayslipViewModel
+import com.payslipmax.pdfparser.ui.testPayslipViewModel
 import com.payslipmax.pdfparser.ui.theme.InsightsStrings
 import com.payslipmax.pdfparser.ui.theme.LeaveBankStrings
 import kotlinx.coroutines.Dispatchers
@@ -46,7 +47,7 @@ class InsightsLeaveWiringTest {
         Dispatchers.setMain(testDispatcher)
         val dao = FakePayslipDao()
         runBlocking { listOf(dec2025, jul2025).forEach { dao.insertPayslip(it.toEncryptedEntity()) } }
-        viewModel = PayslipViewModel(PayslipRepository(dao, FakePdfParser(), Dispatchers.Unconfined), AppSettingsStore(dao))
+        viewModel = testPayslipViewModel(PayslipRepository(dao, FakePdfParser(), Dispatchers.Unconfined), AppSettingsStore(dao))
         testDispatcher.scheduler.runCurrent()
     }
 

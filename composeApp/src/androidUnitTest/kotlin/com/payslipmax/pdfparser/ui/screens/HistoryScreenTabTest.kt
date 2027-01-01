@@ -9,6 +9,7 @@ import com.payslipmax.pdfparser.testing.FakePayslipDao
 import com.payslipmax.pdfparser.testing.FakePdfParser
 import com.payslipmax.pdfparser.ui.FakeFinancialIntelligenceRepository
 import com.payslipmax.pdfparser.ui.PayslipViewModel
+import com.payslipmax.pdfparser.ui.testPayslipViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.runBlocking
@@ -66,7 +67,7 @@ class HistoryScreenTabTest {
         fakeParser = FakePdfParser()
         repository = PayslipRepository(fakeDao, fakeParser, Dispatchers.Unconfined)
         financialRepository = FakeFinancialIntelligenceRepository(fakeDao)
-        viewModel = PayslipViewModel(repository, AppSettingsStore(fakeDao), financialRepository)
+        viewModel = testPayslipViewModel(repository, AppSettingsStore(fakeDao), financialRepository)
     }
 
     @AfterTest

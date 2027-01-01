@@ -47,7 +47,7 @@ class PayslipViewModelBillingTest {
                 )
 
             val viewModel =
-                PayslipViewModel(
+                testPayslipViewModel(
                     repository = repository,
                     settingsStore = AppSettingsStore(dao),
                     billingManager = fakeBillingManager,
@@ -77,7 +77,7 @@ class PayslipViewModelBillingTest {
                 )
 
             val viewModel =
-                PayslipViewModel(
+                testPayslipViewModel(
                     repository = repository,
                     settingsStore = AppSettingsStore(dao),
                     billingManager = fakeBillingManager,
@@ -107,7 +107,7 @@ class PayslipViewModelBillingTest {
                 )
 
             val viewModel =
-                PayslipViewModel(
+                testPayslipViewModel(
                     repository = repository,
                     settingsStore = AppSettingsStore(dao),
                     billingManager = fakeBillingManager,
@@ -137,7 +137,7 @@ class PayslipViewModelBillingTest {
                 )
 
             val viewModel =
-                PayslipViewModel(
+                testPayslipViewModel(
                     repository = repository,
                     settingsStore = AppSettingsStore(dao),
                     billingManager = fakeBillingManager,
@@ -168,7 +168,7 @@ class PayslipViewModelBillingTest {
                 )
 
             val viewModel =
-                PayslipViewModel(
+                testPayslipViewModel(
                     repository = repository,
                     settingsStore = AppSettingsStore(dao),
                     billingManager = fakeBillingManager,
@@ -194,7 +194,7 @@ class PayslipViewModelBillingTest {
                 )
 
             val viewModel =
-                PayslipViewModel(
+                testPayslipViewModel(
                     repository = repository,
                     settingsStore = AppSettingsStore(dao),
                     billingManager = fakeBillingManager,
@@ -223,7 +223,7 @@ class PayslipViewModelBillingTest {
                 )
 
             val viewModel =
-                PayslipViewModel(
+                testPayslipViewModel(
                     repository = repository,
                     settingsStore = AppSettingsStore(dao),
                     billingManager = fakeBillingManager,
@@ -254,7 +254,7 @@ class PayslipViewModelBillingTest {
                 )
 
             val viewModel =
-                PayslipViewModel(
+                testPayslipViewModel(
                     repository = repository,
                     settingsStore = AppSettingsStore(dao),
                     billingManager = fakeBillingManager,

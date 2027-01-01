@@ -46,7 +46,7 @@ class PayslipViewModelCorrectionSessionTest {
             )
         val dao = FakePayslipDao()
         repository = PayslipRepository(dao, fakeParser, Dispatchers.Unconfined)
-        viewModel = PayslipViewModel(repository, AppSettingsStore(dao))
+        viewModel = testPayslipViewModel(repository, AppSettingsStore(dao))
     }
 
     @AfterTest

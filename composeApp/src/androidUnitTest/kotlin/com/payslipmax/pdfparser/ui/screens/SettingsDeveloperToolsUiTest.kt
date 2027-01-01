@@ -19,6 +19,7 @@ import com.payslipmax.pdfparser.testing.modelDownloadTestModule
 import com.payslipmax.pdfparser.testing.preferencesTestModule
 import com.payslipmax.pdfparser.testing.supportTestModules
 import com.payslipmax.pdfparser.ui.PayslipViewModel
+import com.payslipmax.pdfparser.ui.testPayslipViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -61,7 +62,7 @@ class SettingsDeveloperToolsUiTest {
         Dispatchers.setMain(testDispatcher)
         ContextHolder.context = RuntimeEnvironment.getApplication()
         val dao = FakePayslipDao()
-        viewModel = PayslipViewModel(PayslipRepository(dao, FakePdfParser(), testDispatcher), AppSettingsStore(dao))
+        viewModel = testPayslipViewModel(PayslipRepository(dao, FakePdfParser(), testDispatcher), AppSettingsStore(dao))
         testDispatcher.scheduler.runCurrent()
     }
 

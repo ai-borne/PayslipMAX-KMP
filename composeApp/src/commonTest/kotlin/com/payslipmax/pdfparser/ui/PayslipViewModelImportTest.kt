@@ -42,7 +42,7 @@ class PayslipViewModelImportTest {
         fakeDao = FakePayslipDao()
         fakeParser = FakePdfParser()
         repository = PayslipRepository(fakeDao, fakeParser, Dispatchers.Unconfined)
-        viewModel = PayslipViewModel(repository, AppSettingsStore(fakeDao))
+        viewModel = testPayslipViewModel(repository, AppSettingsStore(fakeDao))
     }
 
     @AfterTest

@@ -43,7 +43,7 @@ class PayslipViewModelPinResetTest {
         Dispatchers.setMain(UnconfinedTestDispatcher())
         fakeParser = FakePdfParser()
         repository = PayslipRepository(dao, fakeParser, Dispatchers.Unconfined)
-        viewModel = PayslipViewModel(repository, AppSettingsStore(dao))
+        viewModel = testPayslipViewModel(repository, AppSettingsStore(dao))
         preferences = testPreferences(dao)
     }
 

@@ -54,7 +54,7 @@ class PayslipViewModelColdStartTest {
     }
 
     private fun startApp(billing: BillingManager = FakeBillingManager()) =
-        PayslipViewModel(repository = PayslipRepository(slowDao, parser, main), settingsStore = AppSettingsStore(slowDao), billingManager = billing).also(built::add)
+        testPayslipViewModel(repository = PayslipRepository(slowDao, parser, main), settingsStore = AppSettingsStore(slowDao), billingManager = billing).also(built::add)
 
     private suspend fun storePin() = stored.insertSettings(AppSettingsEntity(isLockEnabled = true, appPinHash = CryptoHelper.sha256(PIN)))
 

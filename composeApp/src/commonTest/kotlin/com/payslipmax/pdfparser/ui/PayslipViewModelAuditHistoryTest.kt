@@ -62,7 +62,7 @@ class PayslipViewModelAuditHistoryTest {
     @AfterTest
     fun tearDown() = Dispatchers.resetMain()
 
-    private fun viewModel() = PayslipViewModel(repository, AppSettingsStore(dao), intelligence)
+    private fun viewModel() = testPayslipViewModel(repository, AppSettingsStore(dao), intelligence)
 
     private fun slip(dateStr: String) =
         dateStr.split("/").let { (m, y) ->

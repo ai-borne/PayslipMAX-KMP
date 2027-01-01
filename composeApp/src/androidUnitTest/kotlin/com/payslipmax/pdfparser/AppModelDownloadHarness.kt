@@ -35,6 +35,8 @@ import com.payslipmax.pdfparser.ui.theme.GemmaModelStrings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -61,12 +63,13 @@ abstract class AppModelDownloadHarness {
 
     private val main = StandardTestDispatcher(TestCoroutineScheduler())
 
-    // The settings have a clock of their own: Compose's waitForIdle also runs Main's, and would let the database answer.
+    // The settings have a clock of their own: Compose's waitForIdle also runs Main's, and would let the database answer. The `flow { }` is
+    // needed: the fake hands out a StateFlow, on which `flowOn` does nothing.
     private val storage = StandardTestDispatcher(TestCoroutineScheduler())
     private val dao = FakePayslipDao()
     private val slowDao =
         object : PayslipDao by dao {
-            override fun getSettingsFlow() = dao.getSettingsFlow().flowOn(storage)
+            override fun getSettingsFlow() = flow { emitAll(dao.getSettingsFlow()) }.flowOn(storage)
         }
     protected val installer = FakeGemmaBaseModelInstaller()
     protected val telemetry = MockGemmaInstallTelemetry()

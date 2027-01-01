@@ -29,7 +29,7 @@ class PayslipViewModelDataErrorTest {
     @BeforeTest
     fun setUp() {
         Dispatchers.setMain(UnconfinedTestDispatcher())
-        viewModel = PayslipViewModel(PayslipRepository(dao, FakePdfParser(), Dispatchers.Unconfined), AppSettingsStore(dao))
+        viewModel = testPayslipViewModel(PayslipRepository(dao, FakePdfParser(), Dispatchers.Unconfined), AppSettingsStore(dao))
         dao.failClearAllWith = IllegalStateException("/data/user/0/in.aiborne.payslipmax/databases/payslips.db ABCDE1234F 98765.43")
     }
 

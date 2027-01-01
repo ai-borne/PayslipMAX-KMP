@@ -39,7 +39,7 @@ class PayslipViewModelHistoryTest {
         fakeDao = FakePayslipDao()
         fakeParser = FakePdfParser()
         repository = PayslipRepository(fakeDao, fakeParser, Dispatchers.Unconfined)
-        viewModel = PayslipViewModel(repository, AppSettingsStore(fakeDao))
+        viewModel = testPayslipViewModel(repository, AppSettingsStore(fakeDao))
     }
 
     @AfterTest
@@ -53,7 +53,7 @@ class PayslipViewModelHistoryTest {
             fakeDao.insertPayslip(createMockPayslip("08/2023").toEncryptedEntity())
             fakeDao.insertPayslip(createMockPayslip("09/2024").toEncryptedEntity())
 
-            val testViewModel = PayslipViewModel(repository, AppSettingsStore(fakeDao))
+            val testViewModel = testPayslipViewModel(repository, AppSettingsStore(fakeDao))
 
             assertEquals(setOf(2024), testViewModel.uiState.value.expandedHistoryYears)
         }
@@ -64,7 +64,7 @@ class PayslipViewModelHistoryTest {
             fakeDao.insertPayslip(createMockPayslip("08/2023").toEncryptedEntity())
             fakeDao.insertPayslip(createMockPayslip("09/2024").toEncryptedEntity())
 
-            val testViewModel = PayslipViewModel(repository, AppSettingsStore(fakeDao))
+            val testViewModel = testPayslipViewModel(repository, AppSettingsStore(fakeDao))
 
             testViewModel.toggleHistoryYearExpanded(2023)
             assertEquals(setOf(2024, 2023), testViewModel.uiState.value.expandedHistoryYears)
@@ -79,7 +79,7 @@ class PayslipViewModelHistoryTest {
             fakeDao.insertPayslip(createMockPayslip("08/2023").toEncryptedEntity())
             fakeDao.insertPayslip(createMockPayslip("09/2024").toEncryptedEntity())
 
-            val testViewModel = PayslipViewModel(repository, AppSettingsStore(fakeDao))
+            val testViewModel = testPayslipViewModel(repository, AppSettingsStore(fakeDao))
             testViewModel.toggleHistoryYearExpanded(2023)
             assertEquals(setOf(2024, 2023), testViewModel.uiState.value.expandedHistoryYears)
 
@@ -93,7 +93,7 @@ class PayslipViewModelHistoryTest {
         runTest {
             fakeDao.insertPayslip(createMockPayslip("08/2023").toEncryptedEntity())
             fakeDao.insertPayslip(createMockPayslip("09/2024").toEncryptedEntity())
-            val testViewModel = PayslipViewModel(repository, AppSettingsStore(fakeDao))
+            val testViewModel = testPayslipViewModel(repository, AppSettingsStore(fakeDao))
             testViewModel.toggleHistoryYearExpanded(2023)
             val expandedBefore = testViewModel.uiState.value.expandedHistoryYears
 
@@ -109,7 +109,7 @@ class PayslipViewModelHistoryTest {
     fun testSelectHistoryDetailPayslipSetsIdWithoutTouchingSelectedPayslip() =
         runTest {
             fakeDao.insertPayslip(createMockPayslip("08/2023").toEncryptedEntity())
-            val testViewModel = PayslipViewModel(repository, AppSettingsStore(fakeDao))
+            val testViewModel = testPayslipViewModel(repository, AppSettingsStore(fakeDao))
             val selectedBefore = testViewModel.uiState.value.selectedPayslip
 
             testViewModel.selectHistoryDetailPayslip("08/2023")

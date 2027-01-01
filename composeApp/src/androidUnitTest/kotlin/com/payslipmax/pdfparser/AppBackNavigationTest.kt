@@ -30,6 +30,7 @@ import com.payslipmax.pdfparser.ui.FakeFinancialIntelligenceRepository
 import com.payslipmax.pdfparser.ui.PayslipViewModel
 import com.payslipmax.pdfparser.ui.setPremiumEnabled
 import com.payslipmax.pdfparser.ui.settings.testPreferences
+import com.payslipmax.pdfparser.ui.testPayslipViewModel
 import com.payslipmax.pdfparser.ui.theme.AppStrings
 import com.payslipmax.pdfparser.ui.theme.AppStringsPremium
 import kotlinx.coroutines.Dispatchers
@@ -66,7 +67,7 @@ class AppBackNavigationTest {
         fakeDao = FakePayslipDao()
         val repository = PayslipRepository(fakeDao, FakePdfParser(), Dispatchers.Unconfined)
         viewModel =
-            PayslipViewModel(
+            testPayslipViewModel(
                 repository,
                 AppSettingsStore(fakeDao),
                 FakeFinancialIntelligenceRepository(fakeDao),

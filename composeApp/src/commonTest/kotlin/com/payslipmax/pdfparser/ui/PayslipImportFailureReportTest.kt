@@ -39,7 +39,7 @@ class PayslipImportFailureReportTest {
     fun aFailedImportReportsTheTypeAndAFixedCodeNeverTheMessageAndAnEncryptedPdfReportsNothing() =
         runTest {
             val reporter = com.payslipmax.pdfparser.testing.FakeCrashReporter()
-            val vm = PayslipViewModel(repository, AppSettingsStore(dao), crashReporter = reporter)
+            val vm = testPayslipViewModel(repository, AppSettingsStore(dao), crashReporter = reporter)
             fakeParser.result = Result.failure(Exception("UNRECOGNIZED_GRAMMAR in /data/user/0/x/Sunil-ABCDE1234F.pdf, net 98765.43"))
 
             vm.importPayslip(validPdfBytes, "pw", "Sunil-ABCDE1234F.pdf")

@@ -24,6 +24,7 @@ import com.payslipmax.pdfparser.testing.FakePdfParser
 import com.payslipmax.pdfparser.ui.PayslipViewModel
 import com.payslipmax.pdfparser.ui.UI_STOP_TIMEOUT_MS
 import com.payslipmax.pdfparser.ui.representation.RepresentationViewModel
+import com.payslipmax.pdfparser.ui.testPayslipViewModel
 import com.payslipmax.pdfparser.ui.theme.AppStrings
 import com.payslipmax.pdfparser.ui.theme.AppStringsPremium
 import kotlinx.coroutines.Dispatchers
@@ -78,7 +79,7 @@ abstract class RepresentationScreenContract {
     fun setUpScreen() {
         Dispatchers.setMain(main)
         runBlocking { listOf(newest, older).forEach { dao.insertRepresentationDraft(it) } }
-        viewModel = PayslipViewModel(PayslipRepository(dao, FakePdfParser(), Dispatchers.Unconfined), AppSettingsStore(dao))
+        viewModel = testPayslipViewModel(PayslipRepository(dao, FakePdfParser(), Dispatchers.Unconfined), AppSettingsStore(dao))
         representationViewModel = RepresentationViewModel(FinancialIntelligenceRepository(slowDao, storage))
     }
 

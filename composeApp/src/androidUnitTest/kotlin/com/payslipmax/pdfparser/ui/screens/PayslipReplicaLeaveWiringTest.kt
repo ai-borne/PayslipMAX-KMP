@@ -17,6 +17,7 @@ import com.payslipmax.pdfparser.ui.PayslipViewModel
 import com.payslipmax.pdfparser.ui.selectHistoryDetailPayslip
 import com.payslipmax.pdfparser.ui.settings.PreferencesViewModel
 import com.payslipmax.pdfparser.ui.settings.testPreferences
+import com.payslipmax.pdfparser.ui.testPayslipViewModel
 import com.payslipmax.pdfparser.ui.theme.AppStrings
 import com.payslipmax.pdfparser.ui.theme.LeaveBankStrings
 import kotlinx.coroutines.Dispatchers
@@ -58,7 +59,7 @@ class PayslipReplicaLeaveWiringTest {
             listOf(dec2025, jul2025).forEach { dao.insertPayslip(it.toEncryptedEntity()) }
             dao.insertPayslipPdf(PayslipPdfEntity(dec2025.dateStr, pdfBytes))
         }
-        viewModel = PayslipViewModel(PayslipRepository(dao, FakePdfParser(), Dispatchers.Unconfined), AppSettingsStore(dao))
+        viewModel = testPayslipViewModel(PayslipRepository(dao, FakePdfParser(), Dispatchers.Unconfined), AppSettingsStore(dao))
         preferences = testPreferences(dao)
         testDispatcher.scheduler.runCurrent()
     }

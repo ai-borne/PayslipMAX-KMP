@@ -54,7 +54,7 @@ class AiAutoRunIntegrationTest {
         Dispatchers.resetMain()
     }
 
-    private fun createViewModel() = PayslipViewModel(repository, AppSettingsStore(fakeDao), fakeFinancialRepo)
+    private fun createViewModel() = testPayslipViewModel(repository, AppSettingsStore(fakeDao), fakeFinancialRepo)
 
     private fun buildPayslip(dateStr: String): ParsedPayslip {
         val parts = dateStr.split("/")
