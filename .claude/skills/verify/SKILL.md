@@ -99,6 +99,3 @@ PASS you didn't observe.
 - The connected device in this environment tends to be the user's own physical device with real
   (de-identified-in-git, but real-on-device) payslip data already loaded — not a throwaway
   emulator. Don't run destructive actions (`Reset App & Clear Data` in Settings) without asking.
-- The footer on the Settings screen prints `PayslipMax iOS - Version x.y.z` even on the Android
-  build — a pre-existing string bug unrelated to most feature work; don't "fix" it as a drive-by
-  unless the task is actually about that screen.

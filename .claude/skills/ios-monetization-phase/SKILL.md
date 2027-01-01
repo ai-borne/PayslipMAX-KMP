@@ -51,8 +51,8 @@ user to check and paste a screenshot rather than assuming the last-known state s
 Before ending the session:
 
 1. Run the phase's exit-criteria commands for real; don't report green without having run them.
-2. Write a Phase Summary (tech debt / resolution / build+test status) per CLAUDE.md's Phase
-   Handoff Protocol, both in chat and by replacing that phase's `template`/placeholder text in
+2. Write a Phase Summary with every item in CLAUDE.md's Phase Handoff Protocol, both in chat and
+   by replacing that phase's `template`/placeholder text in
    `docs/Launch/08_ios_monetization_phaseplan.md` with the real result (see how Phase 0/1 did
    this — commit `6fc6690`).
 3. Update `07_platform_monetization_rollout.md` §0 "Current state" if anything there is now stale
