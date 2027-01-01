@@ -29,8 +29,14 @@ case "$gate" in
     assemble-release) ./gradlew :composeApp:assembleRelease $PLACEHOLDER_MODEL "$@" ;;
     check-release) python3 scripts/check_r8_guide.py && python3 scripts/check_merged_manifest.py ;;
     ios-link) ./gradlew :composeApp:linkDebugFrameworkIosSimulatorArm64 "$@" ;;
-    ios-test) ./gradlew iosSimulatorArm64Test "$@" ;;
-    ios-test-all) ./gradlew iosX64Test iosSimulatorArm64Test "$@" ;;
+    # The iOS tests assert timings, so nothing may run beside them: build every test program first, then one task at a time.
+    # --max-workers=1, not --no-parallel: with the configuration cache, Gradle still runs tasks side by side.
+    ios-test)
+        ./gradlew linkDebugTestIosSimulatorArm64 "$@" &&
+            ./gradlew iosSimulatorArm64Test "$@" --max-workers=1 ;;
+    ios-test-all)
+        ./gradlew linkDebugTestIosX64 linkDebugTestIosSimulatorArm64 "$@" &&
+            ./gradlew iosX64Test iosSimulatorArm64Test "$@" --max-workers=1 ;;
     *)
         echo "Unknown gate: '$gate' (see scripts/gates.sh)" >&2
         exit 2
