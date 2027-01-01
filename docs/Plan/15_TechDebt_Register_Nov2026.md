@@ -113,6 +113,7 @@ Steps: (a) a JVM test builds a PDF in-test with PDFBox, runs `extractTokenized`,
 | 31 | The first PDF preview once took over 10 s to open, so `PdfPreviewWindowTests.test_aNameThatClimbsOutOfTheTemporaryFolderIsKeptInside` timed out at "the preview opens". Seen once, on a fresh simulator copy under heavy artificial load, while reproducing item 30; cause not investigated. Reproduce before fixing; do not just wait longer | Low (could reject a good push) | Low (test only, unless the cause is in the app) | `iosApp/PayslipMaxTests/PdfPreviewWindowTests.swift` |
 | 32 | QuickLook can report a closed preview late (0.5 to 1.4 s, measured in repeated tests under load), and the app deletes the PDF's temporary copy at that point, by a fixed name. In theory, reopening the same payslip within that moment loses the new copy and shows a blank preview. Never seen in normal use | Low | Low (one file; the private copy must still be deleted on close) | `iosApp/iosApp/PdfPreviewPresenter.swift`, `previewControllerDidDismiss` |
 | 33 | The iOS timing tests ran beside the build: each iOS gate was one parallel Gradle call, so composeApp's link (and the other test program) ran during them. `IosIndexPdfTest` failed on `main` after PR #48 (run #457, 3679 ms, limit 3000) | High (turns a good push red) | Low (gate script only) | `scripts/gates.sh` |
+| 34 | If an audit removes a letter while the officer has it open, pressing Save brings it back, because saving writes the copy taken when the letter was opened. The next audit of that month removes it again. Owner decision 2027-01-01: note it, no fix for now | Low | Low (one save path) | `RepresentationViewModel.updateDraft`, plan 17 P4 notes |
 
 - [ ] 29 · - [x] 30 (2027-01-01, test code only. **Cause, proven:** after a PDF preview has loaded, iOS's keyboard service, another process, tells the app to make a
       `UITextEffectsWindow`; iOS keeps that window until the app ends. Both window tests counted every visible window, so when it arrived after the first count the number never came
@@ -123,6 +124,7 @@ Steps: (a) a JVM test builds a PDF in-test with PDFBox, runs `extractTokenized`,
 - [x] 33 (2027-01-01, no app code. **Cause, measured on GitHub's Mac (3 processors):** 1281–1835 ms alone, up to 2977 ms beside composeApp's link; a 10-core Mac
       barely shows it (about 880 ms, up to 970). **Fix:** `ios-test` and `ios-test-all` link every test program first, then run the tests with `--max-workers=1`.
       `test_gate_wiring.py` runs both gates on a fake `gradlew`. The 3000 ms limit is unchanged.)
+- [ ] 34
 
 ## Closed / accepted — no work
 
