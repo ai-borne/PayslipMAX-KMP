@@ -2,12 +2,15 @@ package com.payslipmax.pdfparser.smoke;
 
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertTrue;
 
 import android.os.Bundle;
 import android.os.SystemClock;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 import androidx.test.uiautomator.By;
+import androidx.test.uiautomator.BySelector;
+import androidx.test.uiautomator.StaleObjectException;
 import androidx.test.uiautomator.UiObject2;
 import androidx.test.uiautomator.Until;
 import java.util.List;
@@ -22,8 +25,8 @@ import org.junit.runner.RunWith;
  *
  * <p>It never commits a restore, so no synthetic row reaches the device's real data, and it prints and asserts only fixed copy and counts.
  * {@code scripts/run_guide_minified_smoke.sh} pushes the golden as {@value #GOLDEN_ON_DEVICE}, passes its counts from the manifest as
- * instrumentation arguments, and deletes the file afterwards. Back Up needs a Premium device (it is gated); a locked device fails here
- * with that said, since a skipped leg would prove nothing.
+ * instrumentation arguments, and deletes the file afterwards. Restore is free. Back Up needs Premium: on a locked device the test checks that
+ * it offers the upgrade and backs up nothing (docs/Plan/17 P8), so only a Premium device proves that the R8 build can write a backup.
  */
 @RunWith(AndroidJUnit4.class)
 public class BackupMinifiedSmokeTest extends SmokeBase {
@@ -31,6 +34,10 @@ public class BackupMinifiedSmokeTest extends SmokeBase {
     // The committed goldens' password (golden-backups/manifest.json): synthetic, public in the repo.
     private static final String PASSWORD = "BackupPass#1";
     private static final String WRONG_PASSWORD = "NotThePassword#1";
+    // Android's own file picker, not app copy.
+    private static final String PICKER_MENU = "Show roots";
+    private static final String PICKER_DOWNLOADS = "Downloads";
+    private static final String LOCKED_BACK_UP = SmokeStrings.premiumLockIcon + " " + SmokeStrings.settingsBackupSaveBtn;
     private static final long BACKUP_MS = 60_000L;
 
     @Test
@@ -51,12 +58,17 @@ public class BackupMinifiedSmokeTest extends SmokeBase {
 
     @Test
     public void theMinifiedAppBacksUpAndSaysHowMany() {
-        openBackupSheet();
+        boolean premium = openBackupSheet();
 
         setPassword(PASSWORD);
         List<UiObject2> fields = device.findObjects(By.clazz("android.widget.EditText"));
         assertNotNull("the confirm field is not shown", fields.size() > 1 ? fields.get(1) : null);
         fields.get(1).setText(PASSWORD);
+        if (!premium) {
+            assertOffersTheUpgrade(await(LOCKED_BACK_UP, "the locked Back Up"));
+            assertFalse("a locked Back Up made a backup", device.hasObject(By.textContains(SmokeStrings.labelPayslipsBackedUp)));
+            return;
+        }
         await(SmokeStrings.settingsBackupSaveBtn, "Back Up").click();
 
         // The system share sheet opens over the app when the file is ready; closing it (Back) shares nothing.
@@ -66,21 +78,20 @@ public class BackupMinifiedSmokeTest extends SmokeBase {
             if (!APP_ID.equals(device.getCurrentPackageName())) device.pressBack();
             device.waitForIdle();
         }
-        assertNotNull("Back Up did not end with the counts-only result in " + BACKUP_MS / 1000 + " s (is the device Premium? Back Up is gated)", null);
+        assertNotNull("Back Up did not end with the counts-only result in " + BACKUP_MS / 1000 + " s (a device without any payslip has nothing to back up)", null);
     }
 
-    private void openBackupSheet() {
-        launchApp();
-        dismissIfShown(SmokeStrings.onboardingSkip);
-        dismissIfShown(SmokeStrings.onboardingCoachmarkDismiss);
-        await(SmokeStrings.navigationSettings, "the Settings tab (is the app locked?)").click();
+    /** Returns whether the device has Premium. */
+    private boolean openBackupSheet() {
+        boolean premium = openAppAndReadPremium();
         scrollTo(SmokeStrings.settingsRowBackupLabel, "the Backup & Restore row");
         // The row can be found while it is still under the bottom bar: scroll a little further, then tap it where it has settled.
         device.swipe(device.getDisplayWidth() / 2, device.getDisplayHeight() * 7 / 10, device.getDisplayWidth() / 2, device.getDisplayHeight() * 5 / 10, 20);
         device.waitForIdle();
         SystemClock.sleep(1_000L); // Compose's own fling is invisible to UiAutomator's idle check
         await(SmokeStrings.settingsRowBackupLabel, "the Backup & Restore row after scrolling").click();
-        await(SmokeStrings.settingsBackupSaveBtn, "the Backup & Restore sheet");
+        await(premium ? SmokeStrings.settingsBackupSaveBtn : LOCKED_BACK_UP, "the Backup & Restore sheet");
+        return premium;
     }
 
     /** Replaces what the Backup Password field holds (the first text field on the sheet). */
@@ -91,12 +102,31 @@ public class BackupMinifiedSmokeTest extends SmokeBase {
         device.waitForIdle();
     }
 
-    /** Taps Restore and chooses the golden in the system file picker, which opens on the Downloads folder or the last one used. */
+    /**
+     * Taps Restore and chooses the golden in the system file picker. It opens on the last folder used, or on a new device on "Recent", which
+     * does not list a file that adb pushed; then the test goes to Downloads through the picker's menu, as an officer would.
+     */
     private void pickGolden() {
         await(SmokeStrings.restoreBtn, "Restore").click();
-        UiObject2 file = device.wait(Until.findObject(By.text(GOLDEN_ON_DEVICE)), LONG_MS);
-        assertNotNull("the file picker does not show " + GOLDEN_ON_DEVICE + " (did the script push it to Downloads?)", file);
-        file.click();
+        if (tapInPicker(By.text(GOLDEN_ON_DEVICE), SHORT_MS)) return;
+        if (tapInPicker(By.desc(PICKER_MENU), SHORT_MS)) tapInPicker(By.text(PICKER_DOWNLOADS), SHORT_MS);
+        assertTrue("the file picker does not show " + GOLDEN_ON_DEVICE + " (did the script push it to Downloads?)", tapInPicker(By.text(GOLDEN_ON_DEVICE), LONG_MS));
+    }
+
+    /** Taps what [selector] finds. The picker redraws while it slides in and loads, and what was found a moment ago is then gone: it is found again. */
+    private boolean tapInPicker(BySelector selector, long timeoutMs) {
+        for (int i = 0; i < 4; i++) {
+            UiObject2 found = device.wait(Until.findObject(selector), timeoutMs);
+            if (found == null) return false;
+            device.waitForIdle();
+            try {
+                found.click();
+                return true;
+            } catch (StaleObjectException redrawn) {
+                SystemClock.sleep(POLL_MS);
+            }
+        }
+        return false;
     }
 
     /** The preview line for the golden's counts, which the script reads from the manifest. */

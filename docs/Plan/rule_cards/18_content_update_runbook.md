@@ -134,8 +134,9 @@ R8 needs no keep rule, but run the cheap proof anyway:
 ```
 ./gradlew :composeApp:assembleMinifiedTest -PallowPlaceholderGemmaModel=true && python3 scripts/check_r8_guide.py
 ./gradlew :composeApp:minifyReleaseWithR8 -PallowPlaceholderGemmaModel=true
-scripts/run_guide_minified_smoke.sh      # needs the Pixel on adb; installs over the app, never uninstalls
+scripts/run_guide_minified_smoke.sh      # needs a running Android emulator, refuses a phone; never uninstalls
 ```
+Without Premium the smoke checks the locked card screen, not a card's sections; it prints which of the two it checked.
 Open a PR to `main`; merge when the gate is green.
 
 ## 6. Release (existing fastlane lanes; the owner approves every upload)

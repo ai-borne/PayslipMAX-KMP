@@ -40,7 +40,7 @@ the approved clickable preview, and `CLAUDE.md`. One branch per phase off `main`
 | Pins | Device only, not in backup (format stays v3). (10-07) |
 | Rates as of | `2026-01` (the DA 60% step) in `tools/config.py` `RATES_AS_OF`. (10-07) |
 | No official source | Exactly the cards with an empty cite (31). `compile.py` fails a GUIDANCE card that has a cite; GUIDANCE was removed from the 5 cited cards (RP-032, 037, 048, 054, 075). (10-07) |
-| CI emulator job | No. The `minifiedTest` smoke runs on the Pixel at phase exits and in pre-push when a device is attached. (10-07) |
+| CI emulator job | No. The `minifiedTest` smoke runs on the Pixel at phase exits and in pre-push when a device is attached. (10-07; since 2027-01-01 only on an emulator, plan 17 P8) |
 | Free vs paid | Premium with a free preview (tiles, titles, one-line answer, title search free; detail, cite, personalisation, pins, share, Pay Audit link Premium). Paywall on only after open points on main rate cards are cleared. (10-07) |
 
 Standing rules: own words only. CITE shows a primary authority only. Conflicts: TR 2014 beats the FAQ, and a
@@ -75,7 +75,7 @@ Facts today: release is minified and resource-shrunk; `proguard-rules.pro` has n
   `git-pre-push.sh` gains the `minifyReleaseWithR8` step, which neither hook runs today.
 - **Check 2, minified runtime smoke.** A `minifiedTest` build type (release R8 config, debug signing) and
   one black-box UiAutomator test in the self-instrumenting `:guideSmokeTest` module (`scripts/run_guide_minified_smoke.sh`): load and validate the bundle, then open Home, a case and a card. Run on the Pixel
-  at E2, E5, E8 and E9 exit, and in pre-push when a device is attached. A CI emulator job is added only if the owner wants it.
+  at E2, E5, E8 and E9 exit, and in pre-push when a device is attached (since 2027-01-01 only on an emulator, and also without Premium: plan 17 P8). A CI emulator job is added only if the owner wants it.
 - **Fail loudly in production.** The validator runs on every load. A failure shows an error with retry,
   never a blank tab, and reports only an error code through `TelemetrySanitizer`.
 - **iOS counterpart.** There is no R8, but compose resources must be in the app bundle: an iOS simulator test

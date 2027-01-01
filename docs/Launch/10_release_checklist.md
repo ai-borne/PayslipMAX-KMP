@@ -10,7 +10,7 @@ Items a release must not skip. Each one exists because a past release or review 
    - Decrypt and scan each for PII before committing. **Never regenerate or overwrite a golden that is already committed**: a golden is a file an app really wrote.
    - Run `./gradlew :shared:testDebugUnitTest --tests "*GoldenBackup*"` and `./gradlew :shared:iosSimulatorArm64Test --tests "*GoldenBackup*"`.
 2. **Bumping `PortableBackup.CURRENT_VERSION` needs a golden of the new format** (`GoldenBackupRestoreTest.everyFormatUpToTheCurrentOneHasAGolden` fails otherwise).
-3. **Run the minified device smoke** (`scripts/run_guide_minified_smoke.sh`) on the Pixel. It now includes the Backup & Restore preview of a v5 golden on the R8 build.
+3. **Run the minified device smoke** (`scripts/run_guide_minified_smoke.sh`) on an Android emulator; it refuses to run on a phone. It includes the Backup & Restore preview of a v5 golden on the R8 build. It prints `Premium state: LOCKED` or `PREMIUM`. **A LOCKED run does not prove that an open rule card, the pre-claim worksheet or writing a backup work on the R8 build**: check those three by hand on the Play test build with Premium.
 
 ## Release notes for the release that first writes backup format 6
 

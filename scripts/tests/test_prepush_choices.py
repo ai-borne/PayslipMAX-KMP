@@ -40,6 +40,32 @@ class SmokeDeviceTest(unittest.TestCase):
         self.assertEqual(self.pick(), "none")
 
 
+class SmokeScriptGuardTest(unittest.TestCase):
+    """The smoke script itself refuses a phone too: started by hand it used to install over whatever was attached."""
+
+    def run_with(self, listed, serial=None):
+        with tempfile.TemporaryDirectory() as tmp:
+            calls = os.path.join(tmp, "calls")
+            adb = os.path.join(tmp, "adb")
+            with open(adb, "w", encoding="utf-8") as fh:
+                fh.write(f"#!/bin/sh\necho \"$@\" >> '{calls}'\nprintf 'List of devices attached\\n{listed}\\tdevice\\n'\n")
+            os.chmod(adb, stat.S_IRWXU)
+            env = dict(os.environ, PATH=tmp + os.pathsep + os.environ["PATH"])
+            env.pop("ANDROID_SERIAL", None)
+            if serial:
+                env["ANDROID_SERIAL"] = serial
+            out = subprocess.run(["sh", script("run_guide_minified_smoke.sh")], env=env, check=False, capture_output=True, text=True, timeout=30)
+            made = open(calls, encoding="utf-8").read() if os.path.exists(calls) else ""
+        return out, made
+
+    def test_a_phone_is_refused_before_anything_is_built_or_installed(self):
+        for serial in (None, "39051FDJH00ABC"):
+            out, calls = self.run_with("39051FDJH00ABC", serial)
+            self.assertEqual(out.returncode, 1)
+            self.assertIn("never on a phone", out.stdout)
+            self.assertNotIn("install", calls)
+
+
 class PushScopeTest(unittest.TestCase):
     """A documents-only push skips the builds and tests, so anything else, or any doubt, must say `full`."""
 

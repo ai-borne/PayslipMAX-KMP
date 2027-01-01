@@ -129,7 +129,10 @@ Steps: (a) a JVM test builds a PDF in-test with PDFBox, runs `extractTokenized`,
 - [x] 33 (2027-01-01, no app code. **Cause, measured on GitHub's Mac (3 processors):** 1281–1835 ms alone, up to 2977 ms beside composeApp's link; a 10-core Mac
       barely shows it (about 880 ms, up to 970). **Fix:** `ios-test` and `ios-test-all` link every test program first, then run the tests with `--max-workers=1`.
       `test_gate_wiring.py` runs both gates on a fake `gradlew`. The 3000 ms limit is unchanged.)
-- [ ] 34 · - [ ] 35 · - [ ] 36 · - [ ] 37 · - [ ] 38 (stays open on purpose: nothing may delete these rows) · - [ ] 39 (plan 17 P8 pull request)
+- [ ] 34 · - [ ] 35 · - [ ] 36 · - [ ] 37 · - [ ] 38 (stays open on purpose: nothing may delete these rows)
+- [x] 39 (2027-01-01, plan 17 P8, test and script only. The smoke reads Settings, checks the open or the locked screens and prints which. The script picks an emulator and refuses a phone
+      before it builds. Passed locked on the real R8 build, and with Premium through a temporary local patch that was never committed. **Limit:** a locked run does not prove an open card, the
+      worksheet or writing a backup on R8; the release checklist says to check those by hand.)
 
 ## Closed / accepted — no work
 

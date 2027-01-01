@@ -245,7 +245,7 @@ Execution detail (phases P0–P9, gates, R8, security): `14a_BackupRestore_Execu
     caught by `FieldSourceWireTest` (mutations: a known value dropped on read caught by the golden, write order and a new enum value caught by the wire test).
   - Minified device smoke (`scripts/run_guide_minified_smoke.sh`, now 4 tests): Restore preview of the v5 golden through the system picker (a wrong password
     gives the fixed line, the right one the manifest counts, then Cancel) and a Back Up with the counts-only result. Owner chose preview only, so no
-    synthetic row reaches the device. Passed on the Pixel (Premium; Back Up is gated, so a locked device fails loudly). A wrong count makes it fail.
+    synthetic row reaches the device. Passed on the Pixel (Premium; Back Up is gated, so a locked device fails loudly; changed 2027-01-01 by plan 17 P8, a locked device now checks the locked Back Up). A wrong count makes it fail.
   - Found by running it: the Guide smoke was already failing (Phase 8 renamed Guide Home tiles). It now reads the tile names from `GuideStrings`.
     Shared helpers moved to `SmokeBase`.
   - `docs/Launch/10_release_checklist.md` (golden per release on both platforms, never regenerate; release notes "restore backups on the latest version" and the
