@@ -1,6 +1,8 @@
 package com.payslipmax.pdfparser.di
 
 import androidx.lifecycle.viewModelScope
+import com.payslipmax.pdfparser.billing.BillingManager
+import com.payslipmax.pdfparser.billing.FakeBillingManager
 import com.payslipmax.pdfparser.crypto.Secret
 import com.payslipmax.pdfparser.database.AppSettingsEntity
 import com.payslipmax.pdfparser.database.PayslipDao
@@ -35,6 +37,7 @@ import com.payslipmax.pdfparser.ui.screens.guide.part2.Part2LookupViewModel
 import com.payslipmax.pdfparser.ui.screens.guide.part2.isPart2Enabled
 import com.payslipmax.pdfparser.ui.screens.guide.preclaim.PreClaimViewModel
 import com.payslipmax.pdfparser.ui.screens.guide.preclaim.isPreClaimEnabled
+import com.payslipmax.pdfparser.ui.support.IssueReporter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancelAndJoin
@@ -111,6 +114,8 @@ class AppKoinModulesTest {
         koin.get<PayAuditViewModel>()
         // Resolved by every screen that gates onboarding; unbound it throws on the first composition.
         koin.get<OnboardingManager>()
+        // Resolved when Settings opens, for Report an Issue (plan 17 P3).
+        koin.get<IssueReporter>()
     }
 
     @Test
@@ -250,6 +255,27 @@ class AppKoinModulesTest {
 
         // A shared instance would outlive the screen that cancels its scope, and a later screen would get a dead model.
         assertNotSame(koin.payslipViewModel(), koin.payslipViewModel())
+    }
+
+    /**
+     * WHY (plan 17 P3): off a phone each answer of `provideBillingManager()` is a new throwaway fake, so "not the same" shows that Koin
+     * asks again every time. A `single` would keep a fake handed out too early until the app restarts (see SupportModuleAndroidTest).
+     */
+    @Test
+    fun theBillingManagerAndTheIssueReporterAreOnePerRequestSoAnEarlyFakeIsNeverKept() {
+        val koin = start()
+
+        assertNotSame(koin.get<BillingManager>(), koin.get<BillingManager>())
+        assertNotSame(koin.get<IssueReporter>(), koin.get<IssueReporter>())
+    }
+
+    @Test
+    fun purchasesTakeTheirBillingManagerFromTheBindingTheSupportReportUses() {
+        val billing = FakeBillingManager()
+        val koin = start(platformModules = listOf(module { single<BillingManager> { billing } }))
+
+        assertSame<BillingManager>(billing, koin.payslipViewModel().billingManager)
+        assertSame<BillingManager>(billing, koin.get<IssueReporter>().billingManager)
     }
 
     @Test

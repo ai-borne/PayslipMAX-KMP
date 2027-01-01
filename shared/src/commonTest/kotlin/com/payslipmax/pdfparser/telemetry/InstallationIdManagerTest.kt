@@ -1,21 +1,12 @@
 package com.payslipmax.pdfparser.telemetry
 
+import com.payslipmax.pdfparser.testing.FakeInstallationIdStorage
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 class InstallationIdManagerTest {
-    private class FakeInstallationIdStorage(
-        private var storedValue: String? = null,
-    ) : InstallationIdStorage {
-        override fun getInstallationId(): String? = storedValue
-
-        override fun saveInstallationId(id: String) {
-            storedValue = id
-        }
-    }
-
     @Test
     fun generatesValidFormatWhenNoStoredId() {
         val storage = FakeInstallationIdStorage(null)

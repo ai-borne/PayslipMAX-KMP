@@ -1,15 +1,17 @@
 package com.payslipmax.pdfparser.di
 
-import com.payslipmax.pdfparser.billing.BillingManager
 import com.payslipmax.pdfparser.domain.AppIntegrityChecker
 import com.payslipmax.pdfparser.insights.gemma.GemmaModelStorageManager
 import com.payslipmax.pdfparser.onboarding.OnboardingStorage
 import com.payslipmax.pdfparser.rating.RatingPromptManager
 import com.payslipmax.pdfparser.telemetry.GemmaInstallTelemetry
 import com.payslipmax.pdfparser.telemetry.InstallationIdStorage
+import com.payslipmax.pdfparser.ui.screens.PayAuditViewModel
 import kotlinx.coroutines.CoroutineDispatcher
 import org.koin.core.annotation.KoinExperimentalAPI
 import org.koin.dsl.module
+import org.koin.test.verify.definition
+import org.koin.test.verify.injectedParameters
 import org.koin.test.verify.verify
 import kotlin.test.Test
 
@@ -31,14 +33,14 @@ class AppModuleGraphTest {
                     InstallationIdStorage::class,
                     GemmaInstallTelemetry::class,
                     AppIntegrityChecker::class,
-                    BillingManager::class,
                     RatingPromptManager::class,
                     OnboardingStorage::class,
                     Function0::class,
                     Function1::class,
                     Function2::class,
-                    Function3::class,
                 ),
+            // Only Pay Audit defaults a three-argument function. Listed for it alone, so another class that takes one is still caught.
+            injections = injectedParameters(definition<PayAuditViewModel>(Function3::class)),
         )
     }
 }

@@ -1,7 +1,7 @@
 # PayslipViewModel Split — Phase Plan
 
 Status: drafted 2026-12-31 on branch `refactor/payslip-viewmodel-split` (from `main` at `ebb7f029`). Phase 0 done (baseline and this plan, no
-production code changed). **D1–D8 answered by the owner 2026-12-31; P1 and P1b done, P1c (faster checks) done, P2 done, P3 is next.** Source: item 4 of `15_TechDebt_Register_Nov2026.md`.
+production code changed). **D1–D8 answered by the owner 2026-12-31; P1 and P1b done, P1c (faster checks) done, P2 and P3 done, P4 is next.** Source: item 4 of `15_TechDebt_Register_Nov2026.md`.
 One phase per session, in order. No phase starts until the previous Phase Summary is accepted.
 
 ## The problem in plain words
@@ -331,6 +331,23 @@ release tests redo work even with no change.
   short session and pull request: reproduce under load first, then fix (register item 30).
 - A GitHub job that never got a machine (no step ran) may be re-run, and is always reported. A job that really failed is never just re-run.
 
+## P3 notes (2027-01-01)
+
+- `ui/support/IssueReporter` builds and sends the report; `PayslipViewModelSupportExtensions.kt` and the view model's `issueReportSender` are gone. A test pins the whole email,
+  character for character; it was green on the old code first. Every value is read when Send is pressed, never when the class is built.
+- **`BillingManager` is now bound in Koin, as a `factory`** (`billingModule()`). `provideBillingManager()` keeps the real manager for the whole process by itself. On Android it returns
+  a throwaway fake until the app context is set; a `single` would keep that fake until a restart, a `factory` asks again. In the app, Android sets the context before Koin starts, and on
+  iOS the answer depends only on the bundle ID, which never changes while the app runs. `SupportModuleAndroidTest` plays the early-fake case and fails with a `single`.
+- The view model takes its manager from the same binding, so purchases and the report cannot get different ones. Nothing else of Premium moved; that is P11.
+- `IssueReporter` is a `factory` too: no state, one screen, and it must not hold an early fake. `EmailSender` is its own type, so the graph test notices when it is not bound.
+- The ID at the bottom of Settings now comes from the same Koin `InstallationIdManager` as the one in the email. Before, each place made its own.
+- `AppModuleGraphTest`: `BillingManager` is off the unchecked list. `Function3` is still needed by `PayAuditViewModel`, so it is allowed for that class only. Every other entry was
+  removed in turn and is still needed.
+- **Koin trap for later phases:** an *included* module loads after the module that includes it, so a fake placed beside `includes(realModule())` loses. Load them as two modules.
+- The 12 support tests moved from `PayslipViewModelSupportExtensionsTest` to `IssueReporterTest` with their names unchanged. None dropped; 9 new ones per JVM variant, 4 of them also on iOS.
+- Gate green: JVM 3762 debug and 3736 release (1 skipped, as before), iOS 2874, Swift 41, script tests 136. Fourteen deliberate breaks each failed a test. No phone walk, as planned.
+- `AppKoinModulesTest` is close to the 300-line limit. P4's scope test should go in a wiring test of its own, like `Part2WiringTest`.
+
 ## Owner decisions (closed)
 
 The owner accepted every recommendation as written, 2026-12-31.
@@ -353,4 +370,5 @@ The owner accepted every recommendation as written, 2026-12-31.
 - [x] P1b an unread PAN is stored blank (2026-12-31)
 - [x] P1c faster checks (2026-12-31; pre-push after a code change and CI's macOS queue stay over 5 minutes)
 - [x] P2 unused code removed (2026-12-31)
-- [ ] P3 · [ ] P4 · [ ] P5 · [ ] P6 · [ ] P7 · [ ] P8 · [ ] P9 · [ ] P10 · [ ] P11 · [ ] P12 · [ ] P13 · [ ] P14
+- [x] P3 support report email moved to `IssueReporter` (2027-01-01)
+- [ ] P4 · [ ] P5 · [ ] P6 · [ ] P7 · [ ] P8 · [ ] P9 · [ ] P10 · [ ] P11 · [ ] P12 · [ ] P13 · [ ] P14

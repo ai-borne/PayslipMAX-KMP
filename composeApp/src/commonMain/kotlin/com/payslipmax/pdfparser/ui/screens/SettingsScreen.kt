@@ -134,7 +134,7 @@ private fun SecondarySettingsGroup(
     )
 
     // 6. Help & Support
-    HelpSupportSection(viewModel = viewModel, onNavigateTo = onNavigateTo)
+    HelpSupportSection(onNavigateTo = onNavigateTo)
 
     // Developer entitlement override (debug builds only; no-op in release)
     DeveloperOverrideSection(viewModel = viewModel)
