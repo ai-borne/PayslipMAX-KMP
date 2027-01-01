@@ -69,4 +69,41 @@ class PayslipCorrectionsTest {
         // Printed totals are authoritative and must not be recomputed by a line-item correction.
         assertEquals(original.summary, corrected.summary)
     }
+
+    // --- A line the officer added (docs/Plan/17 P8) ---
+
+    private val added = SingleCorrection("DEBX", "DEBX", 70.0, EntryCategory.DEDUCTION, CorrectionType.ADDED, null, "DEBX", 3L)
+
+    private fun amount(
+        amount: Double,
+        type: CorrectionType = CorrectionType.EDITED,
+    ) = SingleCorrection("DEBX", "DEBX", amount, EntryCategory.EARNING, type, 70.0, "DEBX", 0L)
+
+    /** WHY: the printed payslip has no such line, so stored as an edit the officer's line would disappear. */
+    @Test
+    fun aNewAmountLeavesAnAddedLineAddedOnItsOwnSide() {
+        val kept = amount(75.0).continuing(added)
+
+        assertEquals(added.copy(amount = 75.0), kept)
+        assertEquals(75.0, sample().applyCorrections(listOf(kept)).rawDeductions["DEBX"])
+        assertTrue("DEBX" !in sample().applyCorrections(listOf(amount(75.0))).rawDeductions, "premise: as an edit it is lost")
+    }
+
+    @Test
+    fun onlyAnAddedLineIsContinued() {
+        val edit = amount(75.0)
+        assertSame(edit, edit.continuing(null))
+        assertSame(edit, edit.continuing(added.copy(type = CorrectionType.EDITED)))
+
+        val deletion = amount(0.0, CorrectionType.DELETED)
+        assertSame(deletion, deletion.continuing(added), "deleting an added line must stay a deletion")
+    }
+
+    @Test
+    fun aDeletedLineIsTakenOffThePayslipAndRemembersWhatItWas() {
+        val deleted = deletedLine("incomeTax", "ITAX", EntryCategory.DEDUCTION, 25_000.0)
+
+        assertEquals(0.0, sample().applyCorrections(listOf(deleted)).deductions.incomeTax)
+        assertEquals(25_000.0 to "ITAX", deleted.originalAmount to deleted.originalCodeHead)
+    }
 }

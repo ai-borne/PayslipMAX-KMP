@@ -1,30 +1,19 @@
 package com.payslipmax.pdfparser.ui.screens
 
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performSemanticsAction
-import androidx.compose.ui.test.performTextInput
-import androidx.compose.ui.test.performTextReplacement
-import androidx.compose.ui.test.runComposeUiTest
-import com.payslipmax.pdfparser.database.toCorrectionEntity
-import com.payslipmax.pdfparser.database.toCorrectionList
 import com.payslipmax.pdfparser.domain.CorrectionType
 import com.payslipmax.pdfparser.domain.EntryCategory
 import com.payslipmax.pdfparser.domain.SingleCorrection
-import com.payslipmax.pdfparser.testing.SyntheticMonths
-import com.payslipmax.pdfparser.ui.selectHistoryDetailPayslip
 import com.payslipmax.pdfparser.ui.shownMonth
 import com.payslipmax.pdfparser.ui.theme.AppStrings
-import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -36,54 +25,7 @@ import kotlin.test.assertTrue
  * saved here feed every other screen. Run on Android by `CorrectionScreenTest` and on Kotlin/Native by `CorrectionScreenIosTest`.
  */
 @OptIn(ExperimentalTestApi::class)
-abstract class CorrectionScreenContract : MonthScreenHarness() {
-    private val payslip = SyntheticMonths.payslip(2024, 8, dsopBalance = 2_200_000.0).copy(fieldConfidence = mapOf("basicPay" to 0.1f))
-    private val month = payslip.dateStr
-    private var leftThePage by mutableStateOf(false)
-
-    private fun onThePayslipPage(
-        stored: List<SingleCorrection> = emptyList(),
-        steps: ComposeUiTest.() -> Unit,
-    ) = runComposeUiTest {
-        if (stored.isNotEmpty()) runBlocking { dao.insertCorrection(stored.toCorrectionEntity(month)) }
-        startAppWith(payslip)
-        viewModel.selectHistoryDetailPayslip(month)
-        openScreen { if (!leftThePage) PayslipReplicaDetailScreen(viewModel = viewModel, onBack = { leftThePage = true }) }
-        waitForIdle()
-        steps()
-    }
-
-    private fun ComposeUiTest.tap(what: SemanticsMatcher) {
-        onNode(what and hasClickAction()).performSemanticsAction(SemanticsActions.OnClick)
-        waitForIdle()
-    }
-
-    private fun ComposeUiTest.tap(text: String) = tap(hasText(text))
-
-    private fun ComposeUiTest.changeAmount(
-        line: String,
-        amount: String,
-    ) {
-        tap(line)
-        onNodeWithText(AppStrings.correctionDialogAmountLabel).performTextReplacement(amount)
-        tap(AppStrings.correctionSave)
-    }
-
-    private fun ComposeUiTest.addLine(
-        button: String,
-        code: String,
-        amount: String,
-    ) {
-        tap(button)
-        onNodeWithText(AppStrings.correctionDialogCodeHeadLabel).performTextInput(code)
-        onNodeWithText(AppStrings.correctionDialogAmountLabel).performTextInput(amount)
-        tap(AppStrings.correctionDialogSaveDraft)
-    }
-
-    private fun ComposeUiTest.isEditing() = isShown(AppStrings.correctionSessionApply)
-
-    private fun storedCorrections() = runBlocking { dao.getCorrectionByDate(month)?.toCorrectionList() }
-
+abstract class CorrectionScreenContract : CorrectionScreenHarness() {
     @Test
     fun aChangedAmountIsStoredOnlyWhenApplied() =
         onThePayslipPage {
@@ -157,9 +99,7 @@ abstract class CorrectionScreenContract : MonthScreenHarness() {
     @Test
     fun aFieldFixedOutsideEditModeIsStoredAtOnce() =
         onThePayslipPage {
-            tap(hasContentDescription(AppStrings.correctionIndicatorDesc))
-            onNodeWithText(AppStrings.correctionDialogAmountLabel).performTextReplacement("160000")
-            tap(AppStrings.correctionSave)
+            fixBasicPay()
 
             assertFalse(isEditing())
             assertEquals(160_000.0, viewModel.shownMonth?.earnings?.basicPay)
@@ -189,6 +129,62 @@ abstract class CorrectionScreenContract : MonthScreenHarness() {
             viewModel.deletePayslip(month)
             waitForIdle()
             assertTrue(leftThePage)
+        }
+
+    /** WHY: an added line is on no printed payslip, so only its draft knows its side. Changed before Apply, it used to end up on the other side. */
+    @Test
+    fun anAddedLineChangedBeforeApplyStaysOnItsSide() =
+        onThePayslipPage {
+            tap(AppStrings.replicaEditLabel)
+            addLine(ADD_EARNING, "XTRA", "500")
+            addLine(ADD_DEDUCTION, "DEBX", "70")
+            changeAmount("XTRA", "510")
+            changeAmount("DEBX", "75")
+            tap(AppStrings.correctionSessionApply)
+
+            assertEquals(mapOf("XTRA" to 510.0), viewModel.shownMonth?.rawEarnings)
+            assertEquals(mapOf("DEBX" to 75.0), viewModel.shownMonth?.rawDeductions)
+        }
+
+    /** WHY: stored as an edit, the line would match no line of the payslip and be gone from every screen (register item 38). */
+    @Test
+    fun anAddedLineChangedInALaterSessionIsStillThere() =
+        onThePayslipPage {
+            tap(AppStrings.replicaEditLabel)
+            addLine(ADD_EARNING, "XTRA", "500")
+            tap(AppStrings.correctionSessionApply)
+            tap(AppStrings.replicaEditLabel)
+            changeAmount("XTRA", "650")
+            tap(AppStrings.correctionSessionApply)
+
+            assertEquals(mapOf("XTRA" to 650.0), viewModel.shownMonth?.rawEarnings)
+            assertTrue(isShown("XTRA"))
+        }
+
+    @Test
+    fun aFixedFieldKeepsTheLinesAddedEarlier() =
+        onThePayslipPage {
+            tap(AppStrings.replicaEditLabel)
+            addLine(ADD_DEDUCTION, "DEBX", "70")
+            tap(AppStrings.correctionSessionApply)
+            fixBasicPay()
+
+            assertEquals(mapOf("DEBX" to 70.0), viewModel.shownMonth?.rawDeductions)
+            assertEquals(160_000.0, viewModel.shownMonth?.earnings?.basicPay)
+        }
+
+    /** WHY: the iPhone's own Back shortens the list of open pages and asks the page nothing. Edits left alive would wait for the next payslip. */
+    @Test
+    fun aPageTakenOffFromOutsideTakesItsEditsAlong() =
+        onThePayslipPage {
+            tap(AppStrings.replicaEditLabel)
+            changeAmount("BPAY", "160000")
+
+            navState.truncateTo(0)
+            waitForIdle()
+
+            assertFalse(isEditing())
+            assertNull(storedCorrections())
         }
 
     private companion object {

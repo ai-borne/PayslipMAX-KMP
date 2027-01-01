@@ -1,22 +1,13 @@
 package com.payslipmax.pdfparser.ui.screens
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -25,7 +16,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import com.payslipmax.pdfparser.domain.EntryCategory
@@ -41,9 +31,11 @@ fun PayslipReplicaScreen(
     onBackClick: () -> Unit,
     onViewPdfClick: (String) -> Unit,
     modifier: Modifier = Modifier,
-    onCorrectField: (fieldKey: String, newValue: Double) -> Unit = { _, _ -> },
+    onCorrectField: (SingleCorrection) -> Unit = {},
     isEditModeActive: Boolean = false,
     draftCorrections: Map<String, SingleCorrection> = emptyMap(),
+    isSavingDraft: Boolean = false,
+    correctionFailure: String? = null,
     onStartEditing: () -> Unit = {},
     onUpdateDraft: (SingleCorrection) -> Unit = {},
     onDeleteDraft: (fieldKey: String, codeHead: String, category: EntryCategory, originalAmount: Double?) -> Unit = { _, _, _, _ -> },
@@ -55,6 +47,7 @@ fun PayslipReplicaScreen(
     leaveSection: (@Composable () -> Unit)? = null,
 ) {
     var activeGlossaryItem by remember { mutableStateOf<Pair<String, String>?>(null) }
+    val isBannerShown = isEditModeActive || correctionFailure != null
 
     Box(modifier = modifier.fillMaxSize()) {
         Column(
@@ -65,7 +58,7 @@ fun PayslipReplicaScreen(
                     .detailScreenSafeArea()
                     .verticalScroll(rememberScrollState())
                     .padding(AppDimensions.PaddingMedium)
-                    .then(if (isEditModeActive) Modifier.padding(bottom = AppDimensions.BannerClearance) else Modifier),
+                    .then(if (isBannerShown) Modifier.padding(bottom = AppDimensions.BannerClearance) else Modifier),
         ) {
             ReplicaSections(
                 payslip, onBackClick, onViewPdfClick, onCorrectField, isEditModeActive, draftCorrections, onStartEditing, onUpdateDraft, onDeleteDraft,
@@ -74,8 +67,8 @@ fun PayslipReplicaScreen(
             )
         }
 
-        if (isEditModeActive) {
-            BottomConfirmationBanner(draftCorrections.size, onCancelSession, onSaveSession)
+        if (isBannerShown) {
+            CorrectionBanner(isEditModeActive, draftCorrections.size, isSavingDraft, correctionFailure, onCancelSession, onSaveSession)
         }
 
         activeGlossaryItem?.let { (code, desc) ->
@@ -100,56 +93,4 @@ private fun GlossaryDialog(
             }
         },
     )
-}
-
-@Composable
-private fun BoxScope.BottomConfirmationBanner(
-    draftCount: Int,
-    onCancelSession: () -> Unit,
-    onSaveSession: () -> Unit,
-) {
-    Card(
-        modifier =
-            Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .padding(AppDimensions.PaddingMedium),
-        elevation = CardDefaults.cardElevation(defaultElevation = AppDimensions.CardElevation),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-    ) {
-        Row(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .padding(AppDimensions.PaddingMedium),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = "${AppStrings.correctionSessionActivePrefix} ($draftCount)",
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.weight(1f),
-            )
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = onCancelSession) {
-                    Text(
-                        text = AppStrings.correctionSessionDiscard,
-                        color = MaterialTheme.colorScheme.error,
-                        maxLines = 1,
-                        softWrap = false,
-                    )
-                }
-                Spacer(modifier = Modifier.width(AppDimensions.SpacingSmall))
-                Button(onClick = onSaveSession) {
-                    Text(
-                        text = AppStrings.correctionSessionApply,
-                        maxLines = 1,
-                        softWrap = false,
-                    )
-                }
-            }
-        }
-    }
 }

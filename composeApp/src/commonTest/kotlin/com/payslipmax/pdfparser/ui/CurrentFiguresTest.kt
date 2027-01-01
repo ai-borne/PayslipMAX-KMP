@@ -4,7 +4,10 @@ import androidx.lifecycle.viewModelScope
 import com.payslipmax.pdfparser.database.AppSettingsEntity
 import com.payslipmax.pdfparser.database.BackupRows
 import com.payslipmax.pdfparser.database.toEncryptedEntity
+import com.payslipmax.pdfparser.domain.CorrectionType
+import com.payslipmax.pdfparser.domain.EntryCategory
 import com.payslipmax.pdfparser.domain.ParsedPayslip
+import com.payslipmax.pdfparser.domain.SingleCorrection
 import com.payslipmax.pdfparser.insights.EngineResult
 import com.payslipmax.pdfparser.insights.WealthOptimizationEngine
 import com.payslipmax.pdfparser.rating.RatingPromptManager
@@ -16,6 +19,7 @@ import com.payslipmax.pdfparser.testing.FakePayslipDao
 import com.payslipmax.pdfparser.testing.FakePdfParser
 import com.payslipmax.pdfparser.testing.SyntheticMonths
 import com.payslipmax.pdfparser.testing.WatchedPayslipsDao
+import com.payslipmax.pdfparser.ui.corrections.testCorrections
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
@@ -81,9 +85,10 @@ class CurrentFiguresTest {
             startAppWith(may2023, august2024)
             assertEquals(1, dao.readers)
 
+            val corrections = viewModel.testCorrections()
             repeat(3) {
-                viewModel.startEditingSession("08/2024")
-                viewModel.saveEditingSession("08/2024")
+                corrections.start("08/2024")
+                corrections.save()
             }
 
             assertEquals(1, dao.readers)
@@ -117,7 +122,8 @@ class CurrentFiguresTest {
     fun aMonthImportedAgainKeepsTheOfficersCorrections() =
         runTest {
             startAppWith(may2023, august2024)
-            viewModel.applyCorrection("08/2024", "basicPay", 160_000.0)
+            val raised = SingleCorrection("basicPay", "BPAY", 160_000.0, EntryCategory.EARNING, CorrectionType.EDITED, null, null, 0L)
+            viewModel.testCorrections().fixOneField("08/2024", raised)
             assertEquals(160_000.0, viewModel.shownMonth?.earnings?.basicPay, "premise: the correction is shown")
 
             import(august2024)

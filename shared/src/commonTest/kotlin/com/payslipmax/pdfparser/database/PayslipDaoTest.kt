@@ -1,6 +1,7 @@
 package com.payslipmax.pdfparser.database
 
 import com.payslipmax.pdfparser.testing.FakePayslipDao
+import com.payslipmax.pdfparser.testing.toCorrectionEntity
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -60,7 +61,7 @@ class PayslipDaoTest {
 
             val fetched = dao.getCorrectionByDate("04/2024")
             assertNotNull(fetched)
-            assertEquals(corrections, fetched.toCorrectionMap(password))
+            assertEquals(corrections, fetched.toCorrectionList(password).associate { it.fieldKey to it.amount })
 
             val all = dao.getAllCorrections().first()
             assertEquals(1, all.size)

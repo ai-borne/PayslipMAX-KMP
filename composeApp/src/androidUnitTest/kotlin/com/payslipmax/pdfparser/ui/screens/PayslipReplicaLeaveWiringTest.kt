@@ -14,6 +14,7 @@ import com.payslipmax.pdfparser.testing.SyntheticLeaveAccumulation.OVER_CAP_DAYS
 import com.payslipmax.pdfparser.testing.SyntheticLeaveAccumulation.payslip
 import com.payslipmax.pdfparser.testing.SyntheticLeaveAccumulation.table
 import com.payslipmax.pdfparser.ui.PayslipViewModel
+import com.payslipmax.pdfparser.ui.corrections.testCorrections
 import com.payslipmax.pdfparser.ui.selectHistoryDetailPayslip
 import com.payslipmax.pdfparser.ui.settings.PreferencesViewModel
 import com.payslipmax.pdfparser.ui.settings.testPreferences
@@ -77,7 +78,7 @@ class PayslipReplicaLeaveWiringTest {
     fun aDecemberPayslipShowsTheLeaveSectionExactlyWhenTheKillSwitchIsOn() =
         runComposeUiTest {
             viewModel.selectHistoryDetailPayslip(dec2025.dateStr)
-            setContent { PayslipReplicaDetailScreen(viewModel = viewModel, preferences = preferences, onBack = {}) }
+            setContent { PayslipReplicaDetailScreen(viewModel = viewModel, preferences = preferences, corrections = viewModel.testCorrections(), onBack = {}) }
             testDispatcher.scheduler.runCurrent()
 
             onNodeWithText(AppStrings.pdfCardTapHint).assertExists()
@@ -89,7 +90,7 @@ class PayslipReplicaLeaveWiringTest {
     fun aMonthWithoutATableNeverShowsTheLeaveSection() =
         runComposeUiTest {
             viewModel.selectHistoryDetailPayslip(jul2025.dateStr)
-            setContent { PayslipReplicaDetailScreen(viewModel = viewModel, preferences = preferences, onBack = {}) }
+            setContent { PayslipReplicaDetailScreen(viewModel = viewModel, preferences = preferences, corrections = viewModel.testCorrections(), onBack = {}) }
             testDispatcher.scheduler.runCurrent()
 
             onNodeWithText(AppStrings.pdfCardTapHint).assertExists()
@@ -101,7 +102,7 @@ class PayslipReplicaLeaveWiringTest {
         runComposeUiTest {
             val opened = mutableListOf<Pair<ByteArray, String>>()
             viewModel.selectHistoryDetailPayslip(dec2025.dateStr)
-            setContent { PayslipReplicaDetailScreen(viewModel = viewModel, preferences = preferences, onBack = {}, onOpenPdf = { bytes, name -> opened += bytes to name }) }
+            setContent { PayslipReplicaDetailScreen(viewModel = viewModel, preferences = preferences, corrections = viewModel.testCorrections(), onBack = {}, onOpenPdf = { bytes, name -> opened += bytes to name }) }
             testDispatcher.scheduler.runCurrent()
 
             onNodeWithText(AppStrings.pdfCardTapHint).performClick()

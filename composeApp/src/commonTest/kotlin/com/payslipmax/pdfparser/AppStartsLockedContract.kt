@@ -21,6 +21,7 @@ import com.payslipmax.pdfparser.testing.FakePayslipDao
 import com.payslipmax.pdfparser.testing.FakePdfParser
 import com.payslipmax.pdfparser.testing.SyntheticMonths
 import com.payslipmax.pdfparser.ui.PayslipViewModel
+import com.payslipmax.pdfparser.ui.corrections.testCorrections
 import com.payslipmax.pdfparser.ui.modeldownload.testModelDownload
 import com.payslipmax.pdfparser.ui.screens.guide.GuideViewModel
 import com.payslipmax.pdfparser.ui.settings.testPreferences
@@ -79,6 +80,7 @@ abstract class AppStartsLockedContract {
                         single { OnboardingManager(FakeOnboardingStorage(hasCompletedOnboarding = true, hasSeenUploadCoachmark = true)) }
                         single { testPreferences(dao) }
                         single { testModelDownload() }
+                        single { viewModel.testCorrections() }
                         single { GuideViewModel(FakeGuideRepository(), FakeCrashReporter(), UnconfinedTestDispatcher()) }
                     },
                 )

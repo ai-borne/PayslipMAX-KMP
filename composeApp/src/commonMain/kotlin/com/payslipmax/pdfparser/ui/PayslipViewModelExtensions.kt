@@ -98,15 +98,6 @@ fun PayslipViewModel.lockApp() {
     }
 }
 
-/** Persists a single per-field correction for a low-confidence field; the stored list then shows the merged value everywhere. */
-fun PayslipViewModel.applyCorrection(
-    dateStr: String,
-    fieldKey: String,
-    newValue: Double,
-) {
-    viewModelScope.launch { repository.saveCorrection(dateStr, fieldKey, newValue) }
-}
-
 fun PayslipViewModel.resetPinWithPdf(
     pdfBytes: ByteArray,
     password: String,

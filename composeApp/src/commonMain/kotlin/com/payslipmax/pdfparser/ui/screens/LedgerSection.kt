@@ -27,6 +27,7 @@ import com.payslipmax.pdfparser.domain.CorrectionType
 import com.payslipmax.pdfparser.domain.EntryCategory
 import com.payslipmax.pdfparser.domain.ParsedPayslip
 import com.payslipmax.pdfparser.domain.SingleCorrection
+import com.payslipmax.pdfparser.domain.deletedLine
 import com.payslipmax.pdfparser.domain.diagnosticSuggestionFor
 import com.payslipmax.pdfparser.domain.isFieldDiagnosed
 import com.payslipmax.pdfparser.domain.isFieldGemmaSourced
@@ -48,7 +49,7 @@ fun LedgerSection(
     payslip: ParsedPayslip,
     modifier: Modifier = Modifier,
     onItemClick: (code: String, desc: String) -> Unit,
-    onCorrectField: (fieldKey: String, newValue: Double) -> Unit = { _, _ -> },
+    onCorrectField: (SingleCorrection) -> Unit = {},
     isEditModeActive: Boolean = false,
     draftCorrections: Map<String, SingleCorrection> = emptyMap(),
     onUpdateDraft: (SingleCorrection) -> Unit = {},
@@ -185,7 +186,7 @@ private fun DialogHandles(
     draftCorrections: Map<String, SingleCorrection>,
     onUpdateDraft: (SingleCorrection) -> Unit,
     onDeleteDraft: (fieldKey: String, codeHead: String, category: EntryCategory, originalAmount: Double?) -> Unit,
-    onCorrectField: (fieldKey: String, newValue: Double) -> Unit,
+    onCorrectField: (SingleCorrection) -> Unit,
     onDismissEditing: () -> Unit,
     onDismissAddingEarning: () -> Unit,
     onDismissAddingDeduction: () -> Unit,
@@ -219,40 +220,37 @@ private fun EditDialog(
     draftCorrections: Map<String, SingleCorrection>,
     onUpdateDraft: (SingleCorrection) -> Unit,
     onDeleteDraft: (fieldKey: String, codeHead: String, category: EntryCategory, originalAmount: Double?) -> Unit,
-    onCorrectField: (fieldKey: String, newValue: Double) -> Unit,
+    onCorrectField: (SingleCorrection) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val isEarning = getCreditsList(payslip).any { it.fieldKey == line.fieldKey } || line.isAdded
-    val isDeletedInitial = draftCorrections[line.fieldKey]?.type == CorrectionType.DELETED
+    val draft = draftCorrections[line.fieldKey]
     val original = if (line.isAdded) null else line.amount
-    val category = if (isEarning) EntryCategory.EARNING else EntryCategory.DEDUCTION
+    val isCredit = getCreditsList(payslip).any { it.fieldKey == line.fieldKey }
+    // A line just added is in neither list of the payslip yet; its draft knows its side.
+    val category = draft?.category?.takeIf { line.isAdded } ?: if (isCredit) EntryCategory.EARNING else EntryCategory.DEDUCTION
     LedgerCorrectionDialog(
         line = LedgerLine(line.code, line.amount, line.desc, line.fieldKey),
-        isEarning = isEarning,
-        isDeletedInitial = isDeletedInitial,
+        isEarning = category == EntryCategory.EARNING,
+        isDeletedInitial = draft?.type == CorrectionType.DELETED,
         reasons = if (payslip.needsReview) payslip.reviewReasons else emptyList(),
         diagnosticHint = payslip.diagnosticSuggestionFor(line.fieldKey),
         onDismiss = onDismiss,
         onConfirm = { fieldKey, codeHead, amount, isDelete ->
-            if (isEditModeActive) {
-                if (isDelete) {
-                    onDeleteDraft(fieldKey, codeHead, category, original)
-                } else {
-                    onUpdateDraft(
-                        SingleCorrection(
-                            fieldKey = fieldKey,
-                            codeHead = codeHead,
-                            amount = amount,
-                            category = category,
-                            type = if (line.isAdded) CorrectionType.ADDED else CorrectionType.EDITED,
-                            originalAmount = original,
-                            originalCodeHead = codeHead,
-                            timestamp = 0L,
-                        ),
-                    )
-                }
-            } else {
-                onCorrectField(fieldKey, amount)
+            val edited =
+                SingleCorrection(
+                    fieldKey = fieldKey,
+                    codeHead = codeHead,
+                    amount = amount,
+                    category = category,
+                    type = if (line.isAdded) CorrectionType.ADDED else CorrectionType.EDITED,
+                    originalAmount = original,
+                    originalCodeHead = codeHead,
+                    timestamp = 0L,
+                )
+            when {
+                !isEditModeActive -> onCorrectField(if (isDelete) deletedLine(fieldKey, codeHead, category, original) else edited)
+                isDelete -> onDeleteDraft(fieldKey, codeHead, category, original)
+                else -> onUpdateDraft(edited)
             }
             onDismiss()
         },

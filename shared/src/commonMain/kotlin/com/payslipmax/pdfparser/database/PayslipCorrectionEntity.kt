@@ -74,31 +74,6 @@ fun PayslipCorrectionEntity.toCorrectionList(key: SealKey): List<SingleCorrectio
     }
 }
 
-fun PayslipCorrectionEntity.toCorrectionMap(password: String = CryptoHelper.getDatabaseSecretKey()): Map<String, Double> {
-    return toCorrectionList(password).associate { it.fieldKey to it.amount }
-}
-
-fun Map<String, Double>.toCorrectionEntity(
-    dateStr: String,
-    password: String = CryptoHelper.getDatabaseSecretKey(),
-): PayslipCorrectionEntity {
-    val list =
-        this.map { (key, value) ->
-            val isEarning = isEarningsField(key)
-            SingleCorrection(
-                fieldKey = key,
-                codeHead = getCodeHeadForField(key, isEarning),
-                amount = value,
-                category = if (isEarning) EntryCategory.EARNING else EntryCategory.DEDUCTION,
-                type = if (value == 0.0) CorrectionType.DELETED else CorrectionType.EDITED,
-                originalAmount = null,
-                originalCodeHead = null,
-                timestamp = 0L,
-            )
-        }
-    return list.toCorrectionEntity(dateStr, password)
-}
-
 private fun isEarningsField(key: String): Boolean {
     val stdKey = PayslipPatternConfig.creditKeysMapping[key] ?: key
     if (stdKey in PayslipPatternConfig.creditKeysMapping.values) return true

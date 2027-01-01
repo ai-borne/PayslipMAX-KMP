@@ -8,9 +8,9 @@ import com.payslipmax.pdfparser.testing.FakePayslipDao
 import com.payslipmax.pdfparser.testing.FakePdfParser
 import com.payslipmax.pdfparser.testing.SyntheticMonths
 import com.payslipmax.pdfparser.ui.PayslipViewModel
-import com.payslipmax.pdfparser.ui.cancelEditingSession
+import com.payslipmax.pdfparser.ui.corrections.CorrectionSessionViewModel
+import com.payslipmax.pdfparser.ui.corrections.testCorrections
 import com.payslipmax.pdfparser.ui.settings.testPreferences
-import com.payslipmax.pdfparser.ui.startEditingSession
 import com.payslipmax.pdfparser.ui.testPayslipViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -35,6 +35,7 @@ import kotlin.test.assertTrue
 @OptIn(ExperimentalCoroutinesApi::class)
 class EditingSwipeGuardIosTest {
     private lateinit var viewModel: PayslipViewModel
+    private lateinit var corrections: CorrectionSessionViewModel
 
     @BeforeTest
     fun setUp() {
@@ -42,11 +43,13 @@ class EditingSwipeGuardIosTest {
         val dao = FakePayslipDao()
         runBlocking { dao.insertPayslip(SyntheticMonths.payslip(2024, 8, dsopBalance = 2_200_000.0).toEncryptedEntity()) }
         viewModel = testPayslipViewModel(PayslipRepository(dao, FakePdfParser(), Dispatchers.Unconfined), AppSettingsStore(dao))
+        corrections = viewModel.testCorrections()
         startKoin {
             modules(
                 module {
                     single { testPreferences(dao) }
                     single { viewModel }
+                    single { corrections }
                 },
             )
         }
@@ -64,10 +67,10 @@ class EditingSwipeGuardIosTest {
         val host = IosNavHost(onPickPdf = {}, onOpenPdf = { _, _ -> }, onPickBackup = {}, pushScreen = {}, requestPop = {})
         assertFalse(host.hasActiveUnsavedSubState())
 
-        viewModel.startEditingSession("08/2024")
+        corrections.start("08/2024")
         assertTrue(host.hasActiveUnsavedSubState())
 
-        viewModel.cancelEditingSession()
+        corrections.cancel()
         assertFalse(host.hasActiveUnsavedSubState())
     }
 }

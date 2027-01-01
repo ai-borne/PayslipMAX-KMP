@@ -27,6 +27,7 @@ import com.payslipmax.pdfparser.testing.FakePayslipDao
 import com.payslipmax.pdfparser.testing.FakePdfParser
 import com.payslipmax.pdfparser.testing.SyntheticLeaveAccumulation
 import com.payslipmax.pdfparser.ui.PayslipViewModel
+import com.payslipmax.pdfparser.ui.corrections.testCorrections
 import com.payslipmax.pdfparser.ui.screens.DashboardScreen
 import com.payslipmax.pdfparser.ui.screens.PayslipReplicaDetailScreen
 import com.payslipmax.pdfparser.ui.selectHistoryDetailPayslip
@@ -86,6 +87,7 @@ abstract class ScreenOpenedLaterContract {
                     module {
                         single { AppSettingsStore(slowDao) }
                         single<GemmaInstallTelemetry> { FakeGemmaInstallTelemetry() }
+                        single { viewModel.testCorrections() }
                         single { OnboardingManager(FakeOnboardingStorage(hasCompletedOnboarding = true, hasSeenUploadCoachmark = true)) }
                     },
                 )

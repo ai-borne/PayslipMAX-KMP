@@ -55,6 +55,30 @@ fun ParsedPayslip.applyCorrections(corrections: List<SingleCorrection>): ParsedP
     )
 }
 
+/**
+ * This correction as it must be kept when [added] is what the officer added under the same key before, null if nothing. An added line is not
+ * on the printed payslip, so a new amount must leave it an added line on its own side: as an edit it would match no line and be lost.
+ */
+fun SingleCorrection.continuing(added: SingleCorrection?): SingleCorrection =
+    if (added?.type == CorrectionType.ADDED && type == CorrectionType.EDITED) added.copy(amount = amount) else this
+
+/** The correction that takes a line off the payslip. It keeps what the line was. */
+fun deletedLine(
+    fieldKey: String,
+    codeHead: String,
+    category: EntryCategory,
+    originalAmount: Double?,
+) = SingleCorrection(
+    fieldKey = fieldKey,
+    codeHead = codeHead,
+    amount = 0.0,
+    category = category,
+    type = CorrectionType.DELETED,
+    originalAmount = originalAmount,
+    originalCodeHead = codeHead,
+    timestamp = 0L,
+)
+
 fun ParsedPayslip.applyCorrections(corrections: Map<String, Double>): ParsedPayslip {
     if (corrections.isEmpty()) return this
 

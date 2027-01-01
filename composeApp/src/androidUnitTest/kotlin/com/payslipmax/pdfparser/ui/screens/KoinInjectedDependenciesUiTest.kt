@@ -25,6 +25,7 @@ import com.payslipmax.pdfparser.testing.FakePdfParser
 import com.payslipmax.pdfparser.testing.WithTestKoin
 import com.payslipmax.pdfparser.testing.testAppModule
 import com.payslipmax.pdfparser.ui.PayslipViewModel
+import com.payslipmax.pdfparser.ui.corrections.correctionsTestModule
 import com.payslipmax.pdfparser.ui.shownList
 import com.payslipmax.pdfparser.ui.testPayslipViewModel
 import com.payslipmax.pdfparser.ui.theme.AppStringsOnboarding
@@ -153,7 +154,7 @@ class KoinInjectedDependenciesUiTest {
     fun appHidesTheOnboardingCarouselWhenKoinsStorageHasCompletedIt() =
         runComposeUiTest {
             setContent {
-                WithTestKoin(testAppModule(storage = FakeOnboardingStorage(hasCompletedOnboarding = true, hasSeenUploadCoachmark = true))) {
+                WithTestKoin(testAppModule(storage = FakeOnboardingStorage(hasCompletedOnboarding = true, hasSeenUploadCoachmark = true)), correctionsTestModule { viewModel }) {
                     App(viewModel = viewModel, onPickPdf = {}, onOpenPdf = { _, _ -> })
                 }
             }
@@ -166,7 +167,7 @@ class KoinInjectedDependenciesUiTest {
     fun appShowsTheOnboardingCarouselWhenKoinsStorageHasNotCompletedIt() =
         runComposeUiTest {
             setContent {
-                WithTestKoin(testAppModule(storage = FakeOnboardingStorage(hasCompletedOnboarding = false))) {
+                WithTestKoin(testAppModule(storage = FakeOnboardingStorage(hasCompletedOnboarding = false)), correctionsTestModule { viewModel }) {
                     App(viewModel = viewModel, onPickPdf = {}, onOpenPdf = { _, _ -> })
                 }
             }

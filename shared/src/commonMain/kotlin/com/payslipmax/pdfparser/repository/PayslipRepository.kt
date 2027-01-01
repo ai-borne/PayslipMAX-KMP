@@ -114,37 +114,24 @@ class PayslipRepository(
     /**
      * Retrieves a payslip by its specific date string (e.g. "08/2024").
      */
-    suspend fun getPayslipByDate(dateStr: String): ParsedPayslip? {
-        val parsed = payslipDao.getPayslipByDate(dateStr)?.toDomain() ?: return null
-        val corrections = payslipDao.getCorrectionByDate(dateStr) ?: return parsed
-        return parsed.applyCorrections(corrections.toCorrectionList())
-    }
-
-    suspend fun getPayslipCorrections(dateStr: String): PayslipCorrectionEntity? =
+    suspend fun getPayslipByDate(dateStr: String): ParsedPayslip? =
         withContext(dispatcher) {
-            payslipDao.getCorrectionByDate(dateStr)
+            payslipDao.getPayslipByDate(dateStr)?.toDomain()?.applyCorrections(getCorrections(dateStr))
         }
 
+    /** The corrections stored for a month, in the order they were made; none when nothing was corrected. */
+    suspend fun getCorrections(dateStr: String): List<SingleCorrection> =
+        withContext(dispatcher) { payslipDao.getCorrectionByDate(dateStr)?.toCorrectionList().orEmpty() }
+
+    /**
+     * Stores the corrections of a month, encrypted at rest, in place of the ones before. They are kept apart from the parsed payslip and merged
+     * on read, so the original parse is preserved.
+     */
     suspend fun saveAllCorrections(
         dateStr: String,
         corrections: List<SingleCorrection>,
     ) = withContext(dispatcher) {
         payslipDao.insertCorrection(corrections.toCorrectionEntity(dateStr))
-    }
-
-    /**
-     * Persists a single user correction for a low-confidence field, encrypted at rest. Corrections are
-     * stored separately from the parsed payslip and merged on read, so the original parse is preserved.
-     * Re-runs over the existing correction set for the month so multiple fields accumulate.
-     */
-    suspend fun saveCorrection(
-        dateStr: String,
-        fieldKey: String,
-        newValue: Double,
-    ) = withContext(dispatcher) {
-        val existing = payslipDao.getCorrectionByDate(dateStr)?.toCorrectionMap() ?: emptyMap()
-        val updated = existing + (fieldKey to newValue)
-        payslipDao.insertCorrection(updated.toCorrectionEntity(dateStr))
     }
 
     /**

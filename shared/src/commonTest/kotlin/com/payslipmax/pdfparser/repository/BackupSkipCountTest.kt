@@ -1,7 +1,6 @@
 package com.payslipmax.pdfparser.repository
 
 import com.payslipmax.pdfparser.crypto.Secret
-import com.payslipmax.pdfparser.database.toCorrectionEntity
 import com.payslipmax.pdfparser.database.toEntity
 import com.payslipmax.pdfparser.guide.domain.GuideNote
 import com.payslipmax.pdfparser.part2.data.Part2Backup
@@ -16,6 +15,7 @@ import com.payslipmax.pdfparser.repository.backup.PdfBackupRow
 import com.payslipmax.pdfparser.repository.backup.toBackupRow
 import com.payslipmax.pdfparser.testing.FakePayslipDao
 import com.payslipmax.pdfparser.testing.SyntheticBank
+import com.payslipmax.pdfparser.testing.toCorrectionEntity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest

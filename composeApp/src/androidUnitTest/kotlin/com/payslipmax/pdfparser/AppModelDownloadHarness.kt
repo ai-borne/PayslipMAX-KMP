@@ -14,6 +14,7 @@ import androidx.lifecycle.viewModelScope
 import com.payslipmax.pdfparser.database.AppSettingsEntity
 import com.payslipmax.pdfparser.database.PayslipDao
 import com.payslipmax.pdfparser.di.appKoinModules
+import com.payslipmax.pdfparser.di.correctionModule
 import com.payslipmax.pdfparser.di.modelDownloadModule
 import com.payslipmax.pdfparser.di.payslipStoreModule
 import com.payslipmax.pdfparser.di.payslipStoreScope
@@ -96,7 +97,7 @@ abstract class AppModelDownloadHarness {
                 single(payslipStoreScope) { CoroutineScope(SupervisorJob() + main) } // so the test decides when the payslips are read
             }
         // The module functions again, because `appModule` keeps the singles it built for an earlier test.
-        koin = koinApplication { modules(appKoinModules(listOf(testAppModule(), settingsModule(), modelDownloadModule(), payslipStoreModule(), leaves))) }
+        koin = koinApplication { modules(appKoinModules(listOf(testAppModule(), settingsModule(), modelDownloadModule(), payslipStoreModule(), correctionModule(), leaves))) }
         composeRule.setContent {
             current?.let { viewModel ->
                 KoinIsolatedContext(koin) {
