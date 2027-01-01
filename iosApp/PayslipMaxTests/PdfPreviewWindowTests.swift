@@ -14,44 +14,13 @@ import composeApp
 @testable import PayslipMax
 
 @MainActor
-final class PdfPreviewWindowTests: XCTestCase {
-
-    private var composeWindow: UIWindow?
-
-    private var scene: UIWindowScene {
-        get throws { try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first) }
-    }
+final class PdfPreviewWindowTests: WindowTestCase {
 
     /// The preview on screen, wherever it was presented from: only a visible window counts.
     private var preview: QLPreviewController? {
         get throws {
             try scene.windows.filter { !$0.isHidden }.lazy.compactMap { $0.rootViewController?.presentedViewController as? QLPreviewController }.first
         }
-    }
-
-    /// A key window above the app's, as Compose's window for a sheet is.
-    private func openComposeLikeWindow() throws {
-        let window = UIWindow(windowScene: try scene)
-        window.windowLevel = .alert + 1
-        window.rootViewController = UIViewController()
-        window.makeKeyAndVisible()
-        composeWindow = window
-    }
-
-    /// What Compose does when its last sheet closes.
-    private func closeComposeLikeWindow() {
-        composeWindow?.rootViewController = nil
-        composeWindow?.isHidden = true
-        composeWindow = nil
-    }
-
-    private func wait(_ what: String, until condition: () throws -> Bool) rethrows {
-        let deadline = Date().addingTimeInterval(10)
-        while Date() < deadline {
-            if try condition() { return }
-            RunLoop.current.run(until: Date().addingTimeInterval(0.05))
-        }
-        XCTFail("timed out: \(what)")
     }
 
     private let fileName = "PayslipMax-test.pdf"
@@ -98,7 +67,7 @@ final class PdfPreviewWindowTests: XCTestCase {
     }
 
     func test_closingThePreviewDeletesThePrivateCopyAndLeavesNoWindowOverTheApp() throws {
-        let before = try scene.windows.filter { !$0.isHidden }.count
+        let before = try openWindows
         openPreview()
         try wait("the preview opens") { try preview != nil }
         XCTAssertTrue(FileManager.default.fileExists(atPath: filePath), "the preview reads the file while it is open")
@@ -106,7 +75,7 @@ final class PdfPreviewWindowTests: XCTestCase {
         try closePreview()
 
         XCTAssertFalse(FileManager.default.fileExists(atPath: filePath), "a payslip PDF must not stay in the temporary folder")
-        try wait("no window is left over the app") { try scene.windows.filter { !$0.isHidden }.count == before }
+        try wait("no window is left over the app") { try openWindows == before }
         let key = try XCTUnwrap(try scene.windows.first(where: \.isKeyWindow), "the app can take input again")
         XCTAssertEqual(key.windowLevel, .normal, "the app's own window is key again")
     }

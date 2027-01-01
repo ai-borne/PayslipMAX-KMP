@@ -109,9 +109,14 @@ Steps: (a) a JVM test builds a PDF in-test with PDFBox, runs `extractTokenized`,
 | # | Item | Severity | Risk | Evidence |
 |---|---|---|---|---|
 | 29 | The `FinancialInsightEntity` rows are written by every audit but no screen reads them (the audit itself reads them back only to keep a row's date and archived flag). Owner decision 2027-01-01: keep for now | Low | Medium (dropping the table needs a migration; payslips exist only on the phone) | `FinancialIntelligenceRepository.kt`, plan 17 P2 notes |
-| 30 | Flaky Swift test: `ShareSheetWindowTests.test_closingTheShareSheetDeletesTheImageAndLeavesNoWindowOverTheApp` timed out once at "no window is left over the app" on a heavily loaded Mac; 12 of 12 repeats passed. Unproven idea: it counts windows before the app's own window is up. Owner decision 2027-01-01: own short session, reproduce before fixing | Medium (can reject a good push) | Low (test only, unless the cause is in the app) | `iosApp/PayslipMaxTests/ShareSheetWindowTests.swift`, first push of PR #45 |
+| 30 | Flaky Swift test: `ShareSheetWindowTests.test_closingTheShareSheetDeletesTheImageAndLeavesNoWindowOverTheApp` timed out once at "no window is left over the app" on a heavily loaded Mac; 12 of 12 repeats passed. Owner decision 2027-01-01: own short session, reproduce before fixing | Medium (can reject a good push) | Low (test only, unless the cause is in the app) | `iosApp/PayslipMaxTests/ShareSheetWindowTests.swift`, first push of PR #45 |
 
-- [ ] 29 · - [ ] 30
+- [ ] 29 · - [x] 30 (2027-01-01, test code only. **Cause, proven:** after a PDF preview has loaded, iOS's keyboard service, another process, tells the app to make a
+      `UITextEffectsWindow`; iOS keeps that window until the app ends. Both window tests counted every visible window, so when it arrived after the first count the number never came
+      back down. Reproduced in existing tests under load: share sheet test 4 of 5, PDF preview test in 4 of 4 app runs; at the timeout that window was the only extra one, ours were
+      hidden and the app's was key. The "app's window is not up yet" idea was wrong: no run started without it. **Fix:** both tests share `WindowTestCase.openWindows`, which leaves
+      out that one class and compares the windows themselves, not a count. `OpenWindowsTests` opens the keyboard to make the window appear every time (red before the fix) and checks
+      that any other window left over is found. Same load after: 66 of 66 and 90 of 90. A window left open and an image kept each still fail the tests.)
 
 ## Closed / accepted — no work
 
