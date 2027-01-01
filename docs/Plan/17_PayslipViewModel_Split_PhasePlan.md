@@ -262,7 +262,8 @@ in the debug and the release variant alike.
 
 - **Pre-push after a code change.** R8 (about 100 s), the iOS test builds and tests (about 140 s), the Swift tests (about 70 s) and `check`
   (about 80 s) run one after another. Running R8 beside the iOS linker ran out of memory at 4 GB, and at 6 GB it swapped and took longer.
-  The iOS tests assert timings, so they keep the Mac to themselves.
+  The iOS tests assert timings, so they keep the Mac to themselves. (Corrected 2027-01-01: at first this held only between the push check's stages.
+  Inside each iOS gate the build still ran beside the tests, until item 33 of the register: build first, then one test program at a time.)
 - **CI from start to finish.** GitHub often makes a macOS job wait 5 to 16 minutes, and several times gave none at all ("The job was not acquired by
   Runner"). With runners free and a warm cache the jobs fit inside 5 minutes; no complete warm run has yet been that quick end to end.
   Warm times come from temporary branches; `main` gets its cache on the first run after this merges.

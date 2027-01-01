@@ -2,6 +2,10 @@
 
 import os
 import re
+import shutil
+import stat
+import subprocess
+import tempfile
 import unittest
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
@@ -59,6 +63,49 @@ class PrePushTest(unittest.TestCase):
         order = [self.push.index(f'"$GATES" {gate}') for gate in ("check -q", "assemble-release", "ios-test-all")]
         self.assertEqual(order, sorted(order))
         self.assertNotIn(" &\n", self.push)
+
+
+class IosGatesTest(unittest.TestCase):
+    """The iOS tests assert timings. On CI's 3-processor Mac, composeApp's link beside the index PDF test took it from about 1.5 s up to
+    3 s, and run #457 failed. So each iOS gate builds every test program first, then runs the tests one at a time. Runs gates.sh itself,
+    with a fake gradlew that records what it was asked to do."""
+
+    GATES = {"ios-test": ["iosSimulatorArm64"], "ios-test-all": ["iosX64", "iosSimulatorArm64"]}
+
+    def run_gate(self, gate, *args, failing_call=0):
+        with tempfile.TemporaryDirectory() as tmp:
+            os.mkdir(os.path.join(tmp, "scripts"))
+            for name in ("gates.sh", "gate_env.sh"):
+                shutil.copy(os.path.join(ROOT, "scripts", name), os.path.join(tmp, "scripts", name))
+            gradlew = os.path.join(tmp, "gradlew")
+            with open(gradlew, "w", encoding="utf-8") as fh:
+                fh.write(f'#!/bin/sh\necho "$*" >> calls\n[ "$(wc -l < calls)" -ne {failing_call} ] || exit 7\n')
+            os.chmod(gradlew, stat.S_IRWXU)
+            # CI=true keeps gate_env.sh from looking for a JDK, so this runs the same on Linux and on a Mac.
+            done = subprocess.run(["sh", os.path.join(tmp, "scripts", "gates.sh"), gate, *args], env=dict(os.environ, CI="true"))
+            return done.returncode, [line.split() for line in read(tmp, "calls").splitlines()]
+
+    def test_every_test_program_is_linked_before_any_test_runs_and_tests_run_one_at_a_time(self):
+        for gate, targets in self.GATES.items():
+            with self.subTest(gate):
+                status, calls = self.run_gate(gate)
+                self.assertEqual(status, 0)
+                link = [f"linkDebugTest{target[0].upper()}{target[1:]}" for target in targets]
+                # --max-workers=1: one task at a time. --no-parallel is not enough once the configuration cache is on.
+                self.assertEqual(calls, [link, [f"{target}Test" for target in targets] + ["--max-workers=1"]])
+
+    def test_extra_arguments_reach_both_parts(self):
+        for gate in self.GATES:
+            with self.subTest(gate):
+                _, calls = self.run_gate(gate, "-q")
+                self.assertEqual(["-q" in call for call in calls], [True, True], calls)
+
+    def test_a_failure_in_either_part_fails_the_gate_and_a_failed_build_runs_no_test(self):
+        for gate in self.GATES:
+            for part in (1, 2):
+                with self.subTest(gate=gate, failing_part=part):
+                    status, calls = self.run_gate(gate, failing_call=part)
+                    self.assertEqual((status, len(calls)), (7, part))
 
 
 class CiCacheTest(unittest.TestCase):

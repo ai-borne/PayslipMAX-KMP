@@ -112,6 +112,7 @@ Steps: (a) a JVM test builds a PDF in-test with PDFBox, runs `extractTokenized`,
 | 30 | Flaky Swift test: `ShareSheetWindowTests.test_closingTheShareSheetDeletesTheImageAndLeavesNoWindowOverTheApp` timed out once at "no window is left over the app" on a heavily loaded Mac; 12 of 12 repeats passed. Owner decision 2027-01-01: own short session, reproduce before fixing | Medium (can reject a good push) | Low (test only, unless the cause is in the app) | `iosApp/PayslipMaxTests/ShareSheetWindowTests.swift`, first push of PR #45 |
 | 31 | The first PDF preview once took over 10 s to open, so `PdfPreviewWindowTests.test_aNameThatClimbsOutOfTheTemporaryFolderIsKeptInside` timed out at "the preview opens". Seen once, on a fresh simulator copy under heavy artificial load, while reproducing item 30; cause not investigated. Reproduce before fixing; do not just wait longer | Low (could reject a good push) | Low (test only, unless the cause is in the app) | `iosApp/PayslipMaxTests/PdfPreviewWindowTests.swift` |
 | 32 | QuickLook can report a closed preview late (0.5 to 1.4 s, measured in repeated tests under load), and the app deletes the PDF's temporary copy at that point, by a fixed name. In theory, reopening the same payslip within that moment loses the new copy and shows a blank preview. Never seen in normal use | Low | Low (one file; the private copy must still be deleted on close) | `iosApp/iosApp/PdfPreviewPresenter.swift`, `previewControllerDidDismiss` |
+| 33 | The iOS timing tests ran beside the build: each iOS gate was one parallel Gradle call, so composeApp's link (and the other test program) ran during them. `IosIndexPdfTest` failed on `main` after PR #48 (run #457, 3679 ms, limit 3000) | High (turns a good push red) | Low (gate script only) | `scripts/gates.sh` |
 
 - [ ] 29 · - [x] 30 (2027-01-01, test code only. **Cause, proven:** after a PDF preview has loaded, iOS's keyboard service, another process, tells the app to make a
       `UITextEffectsWindow`; iOS keeps that window until the app ends. Both window tests counted every visible window, so when it arrived after the first count the number never came
@@ -119,6 +120,9 @@ Steps: (a) a JVM test builds a PDF in-test with PDFBox, runs `extractTokenized`,
       hidden and the app's was key. The "app's window is not up yet" idea was wrong: no run started without it. **Fix:** both tests share `WindowTestCase.openWindows`, which leaves
       out that one class and compares the windows themselves, not a count. `OpenWindowsTests` opens the keyboard to make the window appear every time (red before the fix) and checks
       that any other window left over is found. Same load after: 66 of 66 and 90 of 90. A window left open and an image kept each still fail the tests.) · - [ ] 31 · - [ ] 32
+- [x] 33 (2027-01-01, no app code. **Cause, measured on GitHub's Mac (3 processors):** 1281–1835 ms alone, up to 2977 ms beside composeApp's link; a 10-core Mac
+      barely shows it (about 880 ms, up to 970). **Fix:** `ios-test` and `ios-test-all` link every test program first, then run the tests with `--max-workers=1`.
+      `test_gate_wiring.py` runs both gates on a fake `gradlew`. The 3000 ms limit is unchanged.)
 
 ## Closed / accepted — no work
 
