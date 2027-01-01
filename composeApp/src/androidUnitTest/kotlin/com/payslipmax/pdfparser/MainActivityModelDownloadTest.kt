@@ -1,7 +1,9 @@
 package com.payslipmax.pdfparser
 
-import android.os.Looper
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.test.core.app.ActivityScenario
 import com.payslipmax.pdfparser.database.PayslipDao
+import com.payslipmax.pdfparser.di.modelDownloadModule
 import com.payslipmax.pdfparser.insights.gemma.AndroidGemmaBaseModelInstaller
 import com.payslipmax.pdfparser.insights.gemma.GemmaBaseModelInstaller
 import com.payslipmax.pdfparser.parser.PdfParser
@@ -15,14 +17,12 @@ import com.payslipmax.pdfparser.testing.preferencesTestModule
 import com.payslipmax.pdfparser.testing.testAppModule
 import com.payslipmax.pdfparser.ui.settings.testPreferences
 import kotlinx.coroutines.Dispatchers
+import org.junit.Rule
 import org.junit.runner.RunWith
 import org.koin.core.context.loadKoinModules
 import org.koin.core.context.stopKoin
 import org.koin.dsl.module
-import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.Shadows.shadowOf
-import org.robolectric.android.controller.ActivityController
 import org.robolectric.annotation.Config
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -36,6 +36,10 @@ import kotlin.test.assertEquals
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class MainActivityModelDownloadTest {
+    // Empty: the activity is launched by the test, after its fakes are in Koin.
+    @get:Rule
+    val composeRule = createEmptyComposeRule()
+
     private val atInstall = mutableListOf<String>()
     private var preferencesBuilt = false
     private val installer =
@@ -45,7 +49,7 @@ class MainActivityModelDownloadTest {
                 atInstall += "$question, preferences ${if (preferencesBuilt) "built" else "missing"}"
             },
         )
-    private lateinit var activity: ActivityController<MainActivity>
+    private lateinit var activity: ActivityScenario<MainActivity>
 
     @BeforeTest
     fun setUp() {
@@ -54,6 +58,7 @@ class MainActivityModelDownloadTest {
         loadKoinModules(
             listOf(
                 testAppModule(),
+                modelDownloadModule(),
                 preferencesTestModule { testPreferences(dao).also { preferencesBuilt = true } },
                 module {
                     single<PayslipDao> { dao }
@@ -66,7 +71,6 @@ class MainActivityModelDownloadTest {
             ),
         )
         assertEquals(0, installer.installs, "starting Koin must not start the download")
-        activity = Robolectric.buildActivity(MainActivity::class.java)
     }
 
     @AfterTest
@@ -76,7 +80,10 @@ class MainActivityModelDownloadTest {
         stopKoin()
     }
 
-    private fun settle() = shadowOf(Looper.getMainLooper()).idle()
+    private fun launchActivity() {
+        activity = ActivityScenario.launch(MainActivity::class.java)
+        composeRule.waitForIdle()
+    }
 
     /**
      * WHY: the store asks its mobile data question through the handler. Without one, the question never appears and the download waits for
@@ -84,19 +91,17 @@ class MainActivityModelDownloadTest {
      */
     @Test
     fun theDataQuestionAndThePreferencesAreReadyBeforeTheDownloadStarts() {
-        activity.setup()
-        settle()
+        launchActivity()
 
         assertEquals(listOf("can ask, preferences built"), atInstall)
     }
 
     @Test
     fun aRecreatedActivityAsksForAMissingModelAgain() {
-        activity.setup()
-        settle()
+        launchActivity()
 
         activity.recreate()
-        settle()
+        composeRule.waitForIdle()
 
         assertEquals(2, installer.installs)
     }

@@ -21,6 +21,7 @@ import com.payslipmax.pdfparser.testing.FakePayslipDao
 import com.payslipmax.pdfparser.testing.FakePdfParser
 import com.payslipmax.pdfparser.testing.WithTestKoin
 import com.payslipmax.pdfparser.testing.backupViewModelTestModule
+import com.payslipmax.pdfparser.testing.modelDownloadTestModule
 import com.payslipmax.pdfparser.testing.preferencesTestModule
 import com.payslipmax.pdfparser.testing.supportTestModules
 import com.payslipmax.pdfparser.ui.PayslipViewModel
@@ -79,7 +80,7 @@ class ReportIssueFromSettingsUiTest {
 
     private fun ComposeUiTest.showSettings() {
         val support = supportTestModules(emailSender = { to, subject, body -> sent += SentEmail(to, subject, body) }, billingManager = billing)
-        setContent { WithTestKoin(preferencesTestModule(), backupViewModelTestModule(testDispatcher), *support) { SettingsScreen(viewModel = viewModel, onNavigateTo = {}) } }
+        setContent { WithTestKoin(preferencesTestModule(), modelDownloadTestModule(), backupViewModelTestModule(testDispatcher), *support) { SettingsScreen(viewModel = viewModel, onNavigateTo = {}) } }
         testDispatcher.scheduler.runCurrent()
     }
 

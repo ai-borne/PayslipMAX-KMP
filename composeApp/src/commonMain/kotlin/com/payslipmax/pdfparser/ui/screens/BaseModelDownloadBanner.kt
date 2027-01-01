@@ -24,12 +24,23 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import com.payslipmax.pdfparser.ui.PayslipUiState
+import com.payslipmax.pdfparser.ui.modeldownload.ModelDownloadUiState
+import com.payslipmax.pdfparser.ui.modeldownload.ModelDownloadViewModel
 import com.payslipmax.pdfparser.ui.theme.AppDimensions
 import com.payslipmax.pdfparser.ui.theme.GemmaModelStrings
+import org.koin.compose.koinInject
+
+/** The banner over the app's one model download. */
+@Composable
+fun BaseModelDownloadBanner(modelDownload: ModelDownloadViewModel = koinInject()) {
+    val uiState by modelDownload.uiState.collectAsState()
+    BaseModelDownloadBanner(uiState = uiState, onResumeDownload = modelDownload::resumeModelDownload, onDismiss = modelDownload::dismissModelBanner)
+}
 
 /**
  * Modern, slim, non-blocking capsule banner for Tier 6 Gemma model background installation.
@@ -41,7 +52,7 @@ import com.payslipmax.pdfparser.ui.theme.GemmaModelStrings
  */
 @Composable
 fun BaseModelDownloadBanner(
-    uiState: PayslipUiState,
+    uiState: ModelDownloadUiState,
     modifier: Modifier = Modifier,
     onResumeDownload: () -> Unit = {},
     onDismiss: () -> Unit = {},
@@ -89,7 +100,7 @@ fun BaseModelDownloadBanner(
 
 @Composable
 private fun BannerHeader(
-    uiState: PayslipUiState,
+    uiState: ModelDownloadUiState,
     hasError: Boolean,
     contentColor: Color,
     modifier: Modifier = Modifier,
@@ -122,7 +133,7 @@ private fun BannerHeader(
 
 @Composable
 private fun BannerActions(
-    uiState: PayslipUiState,
+    uiState: ModelDownloadUiState,
     hasError: Boolean,
     contentColor: Color,
     onResumeDownload: () -> Unit,
@@ -166,13 +177,13 @@ private fun BannerActions(
     }
 }
 
-internal fun isModelBannerVisible(uiState: PayslipUiState): Boolean {
+internal fun isModelBannerVisible(uiState: ModelDownloadUiState): Boolean {
     val hasError = uiState.modelDownloadError != null && !uiState.modelDownloadError.contains("-15")
     return !uiState.isModelBannerDismissed && (uiState.isDownloadingModel || uiState.isWaitingForWifi || hasError)
 }
 
 internal fun resolveBannerTitle(
-    uiState: PayslipUiState,
+    uiState: ModelDownloadUiState,
     hasError: Boolean,
 ): String =
     when {
@@ -184,7 +195,7 @@ internal fun resolveBannerTitle(
     }
 
 internal fun resolveBannerSubtitle(
-    uiState: PayslipUiState,
+    uiState: ModelDownloadUiState,
     hasError: Boolean,
 ): String =
     when {

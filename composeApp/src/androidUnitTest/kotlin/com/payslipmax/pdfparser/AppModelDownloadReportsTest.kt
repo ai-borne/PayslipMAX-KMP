@@ -3,10 +3,18 @@ package com.payslipmax.pdfparser
 import androidx.compose.ui.test.onNodeWithText
 import com.payslipmax.pdfparser.database.AppSettingsEntity
 import com.payslipmax.pdfparser.insights.gemma.BaseModelInstallState
+import com.payslipmax.pdfparser.logging.Logger
+import com.payslipmax.pdfparser.telemetry.CrashReporter
+import com.payslipmax.pdfparser.testing.FakeCrashReporter
 import org.junit.runner.RunWith
+import org.koin.core.context.loadKoinModules
+import org.koin.core.context.stopKoin
+import org.koin.dsl.module
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowLog
+import java.io.ByteArrayOutputStream
+import java.io.PrintStream
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -28,7 +36,7 @@ class AppModelDownloadReportsTest : AppModelDownloadHarness() {
         assertTrue(bannerIsShown(), "the failure is still there to retry")
     }
 
-    /** Today's behaviour: the dismiss is forgotten with the old view model. */
+    /** The owner's choice (2027-01-01): a dark-mode switch does not undo a tap. Before P6 it did. */
     @Test
     fun aDismissedBannerAfterTheActivityIsRecreated() {
         launchApp()
@@ -37,20 +45,20 @@ class AppModelDownloadReportsTest : AppModelDownloadHarness() {
 
         openActivity()
 
-        assertTrue(bannerIsShown())
+        assertFalse(bannerIsShown())
+        assertEquals(2, installer.installs, "the retry still runs")
     }
 
-    /** Today's behaviour: the old view model keeps listening, so each one reports the same install. */
+    /** WHY: before P6 the old view model kept listening, so each recreated activity counted the same install once more. */
     @Test
     fun whatIsReportedAfterTheActivityIsRecreated() {
         launchApp()
         openActivity()
 
         report(BaseModelInstallState.Installed("/model"))
-        assertEquals(listOf("gemma_install_success", "gemma_install_success"), sentEvents())
-
         openActivity()
-        assertEquals(3, sentEvents().size, "and once more for an install that is long over")
+
+        assertEquals(listOf("gemma_install_success"), sentEvents())
     }
 
     // --- Telemetry and logs ---
@@ -83,13 +91,25 @@ class AppModelDownloadReportsTest : AppModelDownloadHarness() {
     /** WHY: the store's own error text can hold a path or an address. The officer sees a fixed sentence, and nothing else gets the text. */
     @Test
     fun theRawErrorTextReachesNeitherScreenNorTelemetryNorLog() {
-        launchApp()
-
-        report(BaseModelInstallState.Failed(RAW_ERROR))
+        // `Logger` writes to standard output and to the crash reporter of the Koin that PayslipApplication started.
+        val crashReporter = FakeCrashReporter()
+        loadKoinModules(module { single<CrashReporter> { crashReporter } })
+        val printed = ByteArrayOutputStream()
+        val console = System.out
+        System.setOut(PrintStream(printed))
+        try {
+            launchApp()
+            report(BaseModelInstallState.Failed(RAW_ERROR))
+            Logger.w("premise", "this line is seen")
+        } finally {
+            System.setOut(console)
+            stopKoin()
+        }
 
         assertEquals(listOf("gemma_install_failed"), sentEvents())
-        assertFalse(RAW_ERROR in telemetry.loggedEvents.toString())
         composeRule.onNodeWithText(RAW_ERROR, substring = true).assertDoesNotExist()
-        assertTrue(ShadowLog.getLogs().none { RAW_ERROR in it.msg.orEmpty() || RAW_ERROR in it.throwable?.message.orEmpty() })
+        val logged = printed.toString() + crashReporter.logs + ShadowLog.getLogs().map { "${it.msg} ${it.throwable?.message}" }
+        assertEquals(2, Regex("this line is seen").findAll(logged).count(), "premise: the console and the crash reporter are both watched")
+        assertFalse(RAW_ERROR in logged + telemetry.loggedEvents)
     }
 }

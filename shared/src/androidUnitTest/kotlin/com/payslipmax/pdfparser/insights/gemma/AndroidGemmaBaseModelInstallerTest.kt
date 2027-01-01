@@ -36,10 +36,9 @@ private class FakeGemmaAssetPackGateway : GemmaAssetPackGateway {
 class AndroidGemmaBaseModelInstallerTest {
     @Test
     fun initialStateIsNotStartedAndTheGatewayProviderIsNotInvokedEagerly() {
-        // PayslipViewModel's default constructor argument builds one of these on every plain-JVM
-        // unit test that doesn't inject a fake; if the real Play Core gateway were resolved eagerly
-        // here (as it is not — only from install()), every such test would crash on construction
-        // since ContextHolder.context is never set outside a real Android runtime.
+        // A test that builds the real Koin graph on a plain JVM gets one of these; if the real Play Core
+        // gateway were resolved eagerly here (as it is not — only from install()), it would crash on
+        // construction since ContextHolder.context is never set outside a real Android runtime.
         var providerCalls = 0
         val installer =
             AndroidGemmaBaseModelInstaller(

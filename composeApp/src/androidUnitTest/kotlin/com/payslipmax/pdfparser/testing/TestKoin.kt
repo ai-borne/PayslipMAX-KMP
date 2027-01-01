@@ -13,6 +13,7 @@ import com.payslipmax.pdfparser.repository.BackupTelemetry
 import com.payslipmax.pdfparser.repository.PayslipBackupService
 import com.payslipmax.pdfparser.telemetry.InstallationIdManager
 import com.payslipmax.pdfparser.ui.backup.BackupRestoreViewModel
+import com.payslipmax.pdfparser.ui.modeldownload.testModelDownload
 import com.payslipmax.pdfparser.ui.screens.PayAuditEngine
 import com.payslipmax.pdfparser.ui.screens.PayAuditViewModel
 import com.payslipmax.pdfparser.ui.screens.guide.GuideViewModel
@@ -40,6 +41,8 @@ fun testAppModule(
         single { OnboardingManager(storage) }
         // App, Dashboard and the payslip take theme and profile from it. A test that stores settings adds preferencesTestModule after this one.
         single { testPreferences() }
+        // App asks for the AI model at launch and draws its banner; Settings' sandbox simulates it.
+        single { testModelDownload() }
         // App() warms the Guide up after launch (GuideWarmUp), so any test that renders App resolves it, over a fake bundle.
         single { GuideViewModel(FakeGuideRepository(), FakeCrashReporter(), UnconfinedTestDispatcher()) }
         factory {
@@ -56,6 +59,9 @@ fun testAppModule(
  * for, so a test may declare this module before it has replaced the Main dispatcher.
  */
 fun preferencesTestModule(preferences: () -> PreferencesViewModel = { testPreferences() }): Module = module { single { preferences() } }
+
+/** The app's one AI model download (docs/Plan/17 P6) over a fake store. Built when first asked for, as above. Settings and `App` need it. */
+fun modelDownloadTestModule(): Module = module { single { testModelDownload() } }
 
 /**
  * The app's one backup view model (docs/Plan/14a P7), which Settings' Data Management section takes from Koin, over fakes: a screen

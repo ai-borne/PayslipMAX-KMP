@@ -37,8 +37,6 @@ class AppModelDownloadTest : AppModelDownloadHarness() {
             PayslipViewModel(
                 repository = koin.koin.get(),
                 settingsStore = koin.koin.get(),
-                gemmaBaseModelInstaller = installer,
-                gemmaInstallTelemetry = telemetry,
                 appIntegrityChecker = FakeAppIntegrityChecker(AppIntegrityStatus.Sideloaded("test")),
             )
         }

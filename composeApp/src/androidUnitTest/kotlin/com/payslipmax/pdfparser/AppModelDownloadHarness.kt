@@ -14,6 +14,7 @@ import androidx.lifecycle.viewModelScope
 import com.payslipmax.pdfparser.database.AppSettingsEntity
 import com.payslipmax.pdfparser.database.PayslipDao
 import com.payslipmax.pdfparser.di.appKoinModules
+import com.payslipmax.pdfparser.di.modelDownloadModule
 import com.payslipmax.pdfparser.di.settingsModule
 import com.payslipmax.pdfparser.insights.gemma.BaseModelInstallState
 import com.payslipmax.pdfparser.insights.gemma.GemmaBaseModelInstaller
@@ -28,6 +29,7 @@ import com.payslipmax.pdfparser.testing.FakePdfParser
 import com.payslipmax.pdfparser.testing.MockGemmaInstallTelemetry
 import com.payslipmax.pdfparser.testing.testAppModule
 import com.payslipmax.pdfparser.ui.PayslipViewModel
+import com.payslipmax.pdfparser.ui.modeldownload.ModelDownloadViewModel
 import com.payslipmax.pdfparser.ui.settings.PreferencesViewModel
 import com.payslipmax.pdfparser.ui.theme.GemmaModelStrings
 import kotlinx.coroutines.Dispatchers
@@ -85,8 +87,8 @@ abstract class AppModelDownloadHarness {
                 single<GemmaBaseModelInstaller> { installer }
                 single<GemmaInstallTelemetry> { telemetry }
             }
-        // settingsModule() again, because `appModule` keeps the singles it built for an earlier test.
-        koin = koinApplication { modules(appKoinModules(listOf(testAppModule(), settingsModule(), leaves))) }
+        // The two module functions again, because `appModule` keeps the singles it built for an earlier test.
+        koin = koinApplication { modules(appKoinModules(listOf(testAppModule(), settingsModule(), modelDownloadModule(), leaves))) }
         composeRule.setContent {
             current?.let { viewModel ->
                 KoinIsolatedContext(koin) {
@@ -98,7 +100,8 @@ abstract class AppModelDownloadHarness {
 
     @AfterTest
     fun tearDown() {
-        val scopes = activities.map { it.viewModelScope } + koin.koin.get<PreferencesViewModel>().viewModelScope
+        val singles = listOf(koin.koin.get<PreferencesViewModel>(), koin.koin.get<ModelDownloadViewModel>())
+        val scopes = (activities + singles).map { it.viewModelScope }
         scopes.forEach { it.cancel() }
         readDatabase()
         koin.close()
@@ -107,7 +110,9 @@ abstract class AppModelDownloadHarness {
 
     protected fun store(settings: AppSettingsEntity) = runBlocking { dao.insertSettings(settings) }
 
+    /** Draws, runs what drawing started (opening the app asks for the model), and draws the result. */
     protected fun settle() {
+        composeRule.waitForIdle()
         main.scheduler.runCurrent()
         composeRule.waitForIdle()
     }

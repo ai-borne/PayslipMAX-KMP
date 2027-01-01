@@ -14,10 +14,9 @@ import kotlinx.coroutines.flow.asStateFlow
  * `AssetPackManager`/`Task` machinery.
  *
  * [gatewayProvider] is invoked lazily, only from inside [install]'s try/catch, rather than as an
- * eagerly-evaluated constructor default — `PayslipViewModel`'s default constructor argument builds
- * one of these on every plain-JVM unit test that doesn't inject a fake, where `ContextHolder.context`
- * is never set; resolving Play Core eagerly would crash every such test at construction time instead
- * of degrading to [BaseModelInstallState.Failed] like any other install failure.
+ * eagerly-evaluated constructor default — a test that builds the real Koin graph on a plain JVM gets
+ * one of these, where `ContextHolder.context` is never set; resolving Play Core eagerly would crash at
+ * construction time instead of degrading to [BaseModelInstallState.Failed] like any other install failure.
  */
 class AndroidGemmaBaseModelInstaller(
     private val gatewayProvider: () -> GemmaAssetPackGateway = {

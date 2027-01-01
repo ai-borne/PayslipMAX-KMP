@@ -1,15 +1,13 @@
-package com.payslipmax.pdfparser.ui
+package com.payslipmax.pdfparser.ui.modeldownload
 
+import androidx.lifecycle.viewModelScope
 import com.payslipmax.pdfparser.insights.gemma.BaseModelInstallState
-import com.payslipmax.pdfparser.insights.gemma.GemmaModelFileOps
-import com.payslipmax.pdfparser.insights.gemma.GemmaModelStorageManager
-import com.payslipmax.pdfparser.repository.AppSettingsStore
-import com.payslipmax.pdfparser.repository.PayslipRepository
 import com.payslipmax.pdfparser.testing.FakeGemmaBaseModelInstaller
-import com.payslipmax.pdfparser.testing.FakePayslipDao
-import com.payslipmax.pdfparser.testing.FakePdfParser
+import com.payslipmax.pdfparser.testing.FakeGemmaInstallTelemetry
+import com.payslipmax.pdfparser.testing.MockGemmaInstallTelemetry
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
@@ -24,31 +22,24 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * TDD tests for Gemma Base Model background install lifecycle in [PayslipViewModel].
- * Verifies that NeedsUserConfirmation / WaitingForWifi states are mapped to [isWaitingForWifi]
- * rather than confusing users with false fatal download errors.
+ * The life of the AI model download in [ModelDownloadViewModel] (docs/Plan/17 P6). NeedsUserConfirmation and waiting for Wi-Fi map to
+ * [ModelDownloadUiState.isWaitingForWifi], so nobody is told that a paused download has failed. Moved from
+ * `PayslipViewModelGemmaDownloadTest` and, where a test says so, from two others.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
-class PayslipViewModelGemmaDownloadTest {
-    private val testDispatcher = UnconfinedTestDispatcher()
-    private var fakeInstaller = FakeGemmaBaseModelInstaller()
-    private lateinit var viewModel: PayslipViewModel
+class ModelDownloadViewModelTest {
+    private val fakeInstaller = FakeGemmaBaseModelInstaller()
+    private lateinit var viewModel: ModelDownloadViewModel
 
     @BeforeTest
     fun setUp() {
-        Dispatchers.setMain(testDispatcher)
-        val dao = FakePayslipDao()
-        val repository = PayslipRepository(dao, FakePdfParser(), Dispatchers.Unconfined)
-        viewModel =
-            PayslipViewModel(
-                repository = repository,
-                settingsStore = AppSettingsStore(dao),
-                gemmaBaseModelInstaller = fakeInstaller,
-            )
+        Dispatchers.setMain(UnconfinedTestDispatcher())
+        viewModel = testModelDownload(fakeInstaller)
     }
 
     @AfterTest
     fun tearDown() {
+        viewModel.viewModelScope.cancel()
         Dispatchers.resetMain()
     }
 
@@ -180,20 +171,71 @@ class PayslipViewModelGemmaDownloadTest {
     @Test
     fun aModelThatIsAlreadyOnThePhoneIsNotAskedForAgain() =
         runTest {
-            fakeInstaller = FakeGemmaBaseModelInstaller()
-            val ready =
-                GemmaModelStorageManager(
-                    storageDir = { "/models" },
-                    fileOps =
-                        object : GemmaModelFileOps {
-                            override fun exists(path: String) = true
-                        },
-                    isDeviceSupported = { true },
-                )
-            val dao = FakePayslipDao()
-            PayslipViewModel(PayslipRepository(dao, FakePdfParser(), Dispatchers.Unconfined), AppSettingsStore(dao), null, fakeInstaller, ready)
-            advanceUntilIdle()
+            val installer = FakeGemmaBaseModelInstaller()
 
+            testModelDownload(installer, modelIsOnThePhone = true).ensureModelInstalled()
+
+            assertEquals(0, installer.installs)
+        }
+
+    /** Moved from PayslipViewModelStartupTest, whose view model no longer starts the download. */
+    @Test
+    fun aMissingModelIsAskedForOnceAndTheDownloadIsFollowed() =
+        runTest {
+            fakeInstaller.emit(BaseModelInstallState.NeedsUserConfirmation)
+
+            viewModel.ensureModelInstalled()
+
+            assertEquals(1, fakeInstaller.installs, "a missing model must be asked for once")
+            assertTrue(viewModel.uiState.value.isWaitingForWifi, "the model download must be followed")
+        }
+
+    /** WHY: whoever builds the model first must not start the download by it, or it could start before the store can ask its question. */
+    @Test
+    fun buildingItAsksForNothing() =
+        runTest {
             assertEquals(0, fakeInstaller.installs)
+        }
+
+    /** Moved from GemmaInstallTelemetryIntegrationTest with its name. */
+    @Test
+    fun testInstallStatePropagationToTelemetry() =
+        runTest {
+            val fakeTelemetry = FakeGemmaInstallTelemetry()
+            testModelDownload(fakeInstaller, fakeTelemetry)
+
+            fakeInstaller.emit(BaseModelInstallState.Downloading(0.25f))
+
+            assertEquals(listOf(BaseModelInstallState.NotStarted, BaseModelInstallState.Downloading(0.25f)), fakeTelemetry.trackedStates)
+        }
+
+    /** WHY: every recreated activity opens the app again. Before P6 each one added a listener, and one install was counted several times. */
+    @Test
+    fun openingTheAppAgainRetriesButReportsEachStateOnce() =
+        runTest {
+            val telemetry = MockGemmaInstallTelemetry().apply { setTelemetryEnabled(true) }
+            val installer = FakeGemmaBaseModelInstaller()
+            val model = testModelDownload(installer, telemetry)
+            model.ensureModelInstalled()
+            model.ensureModelInstalled()
+            assertEquals(2, installer.installs, "a model still missing is asked for again")
+
+            installer.emit(BaseModelInstallState.Failed("made up"))
+            model.ensureModelInstalled()
+            installer.emit(BaseModelInstallState.Installed("/model"))
+
+            assertEquals(listOf("gemma_install_failed", "gemma_install_success"), telemetry.loggedEvents.map { it.first })
+        }
+
+    /** The owner's choice (2027-01-01): only Resume or a fresh start of the app brings a dismissed banner back. */
+    @Test
+    fun openingTheAppAgainOrALaterFailureLeavesTheBannerDismissed() =
+        runTest {
+            viewModel.dismissModelBanner()
+
+            viewModel.ensureModelInstalled()
+            fakeInstaller.emit(BaseModelInstallState.Failed("made up"))
+
+            assertTrue(viewModel.uiState.value.isModelBannerDismissed)
         }
 }

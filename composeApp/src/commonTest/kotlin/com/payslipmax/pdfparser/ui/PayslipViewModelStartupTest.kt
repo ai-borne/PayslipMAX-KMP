@@ -5,12 +5,8 @@ import com.payslipmax.pdfparser.billing.SubscriptionState
 import com.payslipmax.pdfparser.database.AppSettingsEntity
 import com.payslipmax.pdfparser.domain.AppIntegrityStatus
 import com.payslipmax.pdfparser.domain.FakeAppIntegrityChecker
-import com.payslipmax.pdfparser.insights.gemma.BaseModelInstallState
-import com.payslipmax.pdfparser.insights.gemma.GemmaModelFileOps
-import com.payslipmax.pdfparser.insights.gemma.GemmaModelStorageManager
 import com.payslipmax.pdfparser.repository.AppSettingsStore
 import com.payslipmax.pdfparser.repository.PayslipRepository
-import com.payslipmax.pdfparser.testing.FakeGemmaBaseModelInstaller
 import com.payslipmax.pdfparser.testing.FakePayslipDao
 import com.payslipmax.pdfparser.testing.FakePdfParser
 import kotlinx.coroutines.Dispatchers
@@ -27,15 +23,12 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
- * WHY (docs/Plan/17 P2): everything the app does by itself at launch is started from the view model's `init`. Nobody calls these steps
- * by hand, so if an edit to `init` drops one, no other test need notice. Each step is checked by its result.
+ * WHY (docs/Plan/17 P2): most of what the app does by itself at launch is started from the view model's `init`. Nobody calls these steps
+ * by hand, so if an edit to `init` drops one, no other test need notice. Each step is checked by its result. The AI model download left in
+ * P6: `ModelDownloadViewModelTest` and `AppModelDownloadTest` check that one.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class PayslipViewModelStartupTest {
-    private object NoModelOnDisk : GemmaModelFileOps {
-        override fun exists(path: String) = false
-    }
-
     @BeforeTest
     fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
 
@@ -49,14 +42,11 @@ class PayslipViewModelStartupTest {
             val repository = PayslipRepository(dao, FakePdfParser(), Dispatchers.Unconfined)
             repository.seedMockData()
             dao.insertSettings(AppSettingsEntity(isLockEnabled = true, appPinHash = "hash"))
-            val installer = FakeGemmaBaseModelInstaller().apply { emit(BaseModelInstallState.NeedsUserConfirmation) }
 
             val viewModel =
                 PayslipViewModel(
                     repository = repository,
                     settingsStore = AppSettingsStore(dao),
-                    gemmaBaseModelInstaller = installer,
-                    gemmaModelStorage = GemmaModelStorageManager(storageDir = { "/none" }, fileOps = NoModelOnDisk, isDeviceSupported = { true }),
                     appIntegrityChecker = FakeAppIntegrityChecker(AppIntegrityStatus.Sideloaded("test")),
                     billingManager = FakeBillingManager(SubscriptionState.Active()).apply { fakeFormattedPrice = "price" },
                 )
@@ -66,8 +56,6 @@ class PayslipViewModelStartupTest {
             assertTrue(state.payslips.isNotEmpty() && !state.isLoading, "the payslips must load")
             assertTrue(state.isAppLocked, "the settings must load, and an app with a PIN must start locked")
             assertTrue(state.isPremiumEnabled, "the store's subscription must be followed")
-            assertTrue(state.isWaitingForWifi, "the model download must be followed")
-            assertEquals(1, installer.installs, "a missing model must be asked for once")
             assertEquals("price", viewModel.premiumPriceState.value, "the price must be fetched")
         }
 }

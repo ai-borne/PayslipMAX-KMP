@@ -4,7 +4,6 @@ import androidx.lifecycle.viewModelScope
 import com.payslipmax.pdfparser.database.PayslipDao
 import com.payslipmax.pdfparser.parser.PdfParser
 import com.payslipmax.pdfparser.repository.AppSettingsStore
-import com.payslipmax.pdfparser.telemetry.GemmaInstallTelemetry
 import com.payslipmax.pdfparser.testing.FakePdfParser
 import com.payslipmax.pdfparser.ui.PayslipViewModel
 import com.payslipmax.pdfparser.ui.settings.PreferencesViewModel
@@ -22,7 +21,6 @@ import org.koin.dsl.module
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
-import kotlin.test.assertNotSame
 import kotlin.test.assertSame
 
 /**
@@ -61,18 +59,6 @@ class SettingsWiringTest {
     @Test
     fun thePreferencesAreOneLoadedInstanceForEveryScreen() {
         assertSame(koin.get<PreferencesViewModel>(), koin.get<PreferencesViewModel>())
-    }
-
-    /** WHY: the opt-out is remembered inside the instance. With one of its own, the model download would go on reporting after an opt-out. */
-    @Test
-    fun theModelDownloadReportsThroughTheInstanceSettingsSwitchesOff() {
-        val telemetry = koin.get<PreferencesViewModel>().installTelemetry
-        val (first, recreated) = payslipViewModel() to payslipViewModel()
-
-        assertNotSame(first, recreated, "premise: a recreated activity gets a new view model")
-        assertSame(telemetry, first.gemmaInstallTelemetry)
-        assertSame(telemetry, recreated.gemmaInstallTelemetry)
-        assertSame(telemetry, koin.get<GemmaInstallTelemetry>())
     }
 
     /** WHY: changes wait for each other only inside one store. With two, a theme change and a PIN reset could undo each other again (bug B6). */

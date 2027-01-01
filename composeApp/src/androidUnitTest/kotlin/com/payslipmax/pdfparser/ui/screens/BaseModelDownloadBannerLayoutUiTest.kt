@@ -15,7 +15,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
-import com.payslipmax.pdfparser.ui.PayslipUiState
+import com.payslipmax.pdfparser.ui.modeldownload.ModelDownloadUiState
 import com.payslipmax.pdfparser.ui.theme.GemmaModelStrings
 import org.junit.Rule
 import org.junit.runner.RunWith
@@ -37,13 +37,13 @@ class BaseModelDownloadBannerLayoutUiTest {
     @get:Rule
     val composeRule = createAndroidComposeRule<ComponentActivity>()
 
-    private val failed = PayslipUiState(modelDownloadError = "No space left on device")
+    private val failed = ModelDownloadUiState(modelDownloadError = "No space left on device")
 
     /** The banner on a screen [widthDp] wide (the emulator's 308 or a usual 412) with the font at [fontScale]. */
     private fun show(
         widthDp: Int,
         fontScale: Float,
-        state: PayslipUiState = failed,
+        state: ModelDownloadUiState = failed,
     ) = composeRule.setContent {
         val base = LocalDensity.current
         CompositionLocalProvider(LocalDensity provides Density(base.density, fontScale)) {

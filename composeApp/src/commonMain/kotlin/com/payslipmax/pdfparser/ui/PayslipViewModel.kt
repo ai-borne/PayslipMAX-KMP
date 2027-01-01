@@ -4,15 +4,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.payslipmax.pdfparser.domain.ParsedPayslip
 import com.payslipmax.pdfparser.insights.WealthOptimizationEngine
-import com.payslipmax.pdfparser.insights.gemma.GemmaBaseModelInstaller
-import com.payslipmax.pdfparser.insights.gemma.GemmaModelStorageManager
-import com.payslipmax.pdfparser.insights.gemma.provideGemmaBaseModelInstaller
 import com.payslipmax.pdfparser.rating.RatingPromptManager
 import com.payslipmax.pdfparser.rating.requestReview
 import com.payslipmax.pdfparser.repository.AppSettingsStore
 import com.payslipmax.pdfparser.repository.PayslipRepository
-import com.payslipmax.pdfparser.telemetry.GemmaInstallTelemetry
-import com.payslipmax.pdfparser.telemetry.provideGemmaInstallTelemetry
 import com.payslipmax.pdfparser.telemetry.recordPdfImportFailure
 import com.payslipmax.pdfparser.ui.theme.AppStrings
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -29,9 +24,6 @@ class PayslipViewModel(
     internal val repository: PayslipRepository,
     internal val settingsStore: AppSettingsStore,
     internal val financialIntelligenceRepository: com.payslipmax.pdfparser.repository.FinancialIntelligenceRepository? = null,
-    internal val gemmaBaseModelInstaller: GemmaBaseModelInstaller = provideGemmaBaseModelInstaller(),
-    internal val gemmaModelStorage: GemmaModelStorageManager = GemmaModelStorageManager(),
-    internal val gemmaInstallTelemetry: GemmaInstallTelemetry = provideGemmaInstallTelemetry(),
     internal val appIntegrityChecker: com.payslipmax.pdfparser.domain.AppIntegrityChecker = com.payslipmax.pdfparser.domain.provideAppIntegrityChecker(),
     internal val billingManager: com.payslipmax.pdfparser.billing.BillingManager = com.payslipmax.pdfparser.billing.provideBillingManager(),
     internal val isFreeLaunchModeProvider: () -> Boolean = { com.payslipmax.pdfparser.subscription.isFreeLaunchModePlatform() },
@@ -87,7 +79,6 @@ class PayslipViewModel(
         observePayslips()
         observeSettings()
         observeSubscriptionLifecycle()
-        installGemmaBaseModel()
         refreshPremiumPrice()
     }
 
@@ -103,6 +94,25 @@ class PayslipViewModel(
     fun refreshPremiumPrice() {
         viewModelScope.launch {
             billingManager.getFormattedPrice()?.let { _premiumPriceState.value = it }
+        }
+    }
+
+    /** The app lock and Premium, until P12 and P11. Every value comes from the database, so the first one may decide whether the app starts locked. */
+    private fun observeSettings() {
+        var isFirstSettingsLoad = true
+        viewModelScope.launch {
+            settingsStore.settings.collect { settings ->
+                val isFirst = isFirstSettingsLoad
+                isFirstSettingsLoad = false
+                _uiState.update {
+                    it.copy(
+                        isPremiumEnabled = settings.isPremiumEnabled,
+                        isLockEnabled = settings.isLockEnabled,
+                        appPinHash = settings.appPinHash,
+                        isAppLocked = settings.isLockEnabled && (isFirst || it.isAppLocked),
+                    )
+                }
+            }
         }
     }
 
