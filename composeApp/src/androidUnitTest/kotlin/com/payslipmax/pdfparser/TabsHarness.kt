@@ -3,6 +3,7 @@ package com.payslipmax.pdfparser
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performSemanticsAction
 import com.payslipmax.pdfparser.database.toEncryptedEntity
@@ -27,7 +28,12 @@ abstract class TabsHarness : RealAppHarness() {
             FinancialIntelligenceRepository(dao, Dispatchers.Unconfined).rebuildAuditHistory(payslips)
         }
 
-    private fun scrolling() = composeRule.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)).onFirst()
+    /** Waits for the page: the payslips come from a real background thread, and GitHub's machine was once slower than any fixed wait. */
+    private fun scrolling(): SemanticsNodeInteraction {
+        val pages = composeRule.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
+        composeRule.waitUntil(WAIT_MS) { pages.fetchSemanticsNodes().isNotEmpty() }
+        return pages.onFirst()
+    }
 
     /** A list reports 500 for each item above the first one on screen, plus how far that one is scrolled. */
     protected fun place() = scrolling().fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange].value()

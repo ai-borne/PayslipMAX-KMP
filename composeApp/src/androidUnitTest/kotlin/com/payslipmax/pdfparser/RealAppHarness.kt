@@ -125,13 +125,15 @@ abstract class RealAppHarness {
         composeRule.waitUntil(WAIT_MS) { composeRule.onAllNodes(hasScrollToIndexAction()).fetchSemanticsNodes().isNotEmpty() }
 
     /** False when the list has no such row, for example because its year is closed. */
-    protected fun scrollListTo(text: String): Boolean =
-        try {
+    protected fun scrollListTo(text: String): Boolean {
+        waitForTheList()
+        return try {
             composeRule.onNode(hasScrollToIndexAction()).performScrollToNode(hasText(text))
             true
         } catch (_: AssertionError) {
             false
         }
+    }
 
     protected companion object {
         const val PIN = "2580"

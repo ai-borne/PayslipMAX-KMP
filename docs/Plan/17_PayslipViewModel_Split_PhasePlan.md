@@ -580,6 +580,7 @@ Each was reproduced with a throwaway test before anything changed.
   `TabScrollMemoryTest.eachTabHasItsOwnPlaceAlsoWhenNoneIsShownAndAfterAndroidRestoresThem`. None dropped.
 - **Trap for later phases:** Robolectric's clock stands still, so a wait on `Dispatchers.Main` in the real app never ends by itself; use `shadowOf(Looper.getMainLooper()).idleFor(…)`. `RealAppHarness` is the
   real `MainActivity` for tests that must really rebuild it. Store the ledger rows with the payslips (`TabsHarness`), or the launch repair adds the card late and the test depends on luck.
+  Wait for the page itself, never a fixed time: three of these tests failed once on GitHub, where the payslips were read later than on any run here.
 - **Proof:** JVM 4001 debug (3967 before) and 3974 release (3940, 1 skipped), iOS 3070 (3052), Swift 43, scripts 142, corpus 139 of 139, R8 release build and iOS link green. 18 deliberate breaks, all
   caught. Four got through at first: two tests were made stronger and two were added.
 - **Walked on the Pixel** (a separate app with made-up payslips, dark-mode switches proven by the system log), all as wanted, with and without a PIN: the newest year stays closed, the four tabs' places, a

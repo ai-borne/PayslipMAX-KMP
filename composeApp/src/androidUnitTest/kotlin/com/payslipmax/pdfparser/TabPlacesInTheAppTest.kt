@@ -134,8 +134,8 @@ class TabPlacesInTheAppTest : TabsHarness() {
         runBlocking { dao.deletePayslip("08/2024") }
         settle()
 
+        waitFor(AppStrings.historyHeaderDescription)
         assertFalse(isShown(AppStrings.explorerHeader))
-        assertTrue(isShown(AppStrings.historyHeaderDescription))
     }
 
     @Test
@@ -157,12 +157,13 @@ class TabPlacesInTheAppTest : TabsHarness() {
     fun aYearThatWasTheNewestStaysOpenWhenANewerOneIsImportedBeforeHistoryIsOpened() {
         launch()
         openTab(AppStrings.navigationHome)
+        place() // waits until the payslips have been read: 2024 has been the newest year
 
         runBlocking { dao.insertPayslip(SyntheticMonths.payslip(2025, 1, dsopBalance = 1_300_000.0).toEncryptedEntity()) }
         settle()
 
         openHistory()
-        assertTrue(scrollListTo("2025"), "premise: it is there")
+        composeRule.waitUntil(WAIT_MS) { scrollListTo("2025") }
         assertTrue(scrollListTo("August"))
     }
 
@@ -175,8 +176,8 @@ class TabPlacesInTheAppTest : TabsHarness() {
         startAFreshProcess()
         rebuild()
 
+        waitFor(AppStrings.historyHeaderDescription)
         assertFalse(isShown(AppStrings.explorerHeader))
-        assertTrue(isShown(AppStrings.historyHeaderDescription))
     }
 
     private companion object {
