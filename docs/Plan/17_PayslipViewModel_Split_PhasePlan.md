@@ -1,7 +1,7 @@
 # PayslipViewModel Split — Phase Plan
 
 Status: drafted 2026-12-31 on branch `refactor/payslip-viewmodel-split` (from `main` at `ebb7f029`). Phase 0 done (baseline and this plan, no
-production code changed). **D1–D8 answered by the owner 2026-12-31; P1 and P1b done, P1c (faster checks) done, P2 to P10 done, P11 is next.** Source: item 4 of `15_TechDebt_Register_Nov2026.md`.
+production code changed). **D1–D8 answered by the owner 2026-12-31; P1 and P1b done, P1c (faster checks) done, P2 to P11 done, P12 is next.** Source: item 4 of `15_TechDebt_Register_Nov2026.md`.
 One phase per session, in order. No phase starts until the previous Phase Summary is accepted.
 
 ## The problem in plain words
@@ -724,6 +724,39 @@ expiry locks the app; the price has the right currency; a dark-mode switch under
 | S8 | The fallback manager granted Premium on Restore. Not reachable in a normal store build; by reading, it is on a rooted Android phone that poses as a test device and an iPhone copy signed under another bundle ID |
 | S9 | An error thrown by the store call was not caught and would close the app |
 
+### Notes
+
+- **Who owns what.** `SubscriptionManager` (`shared`) decides whether Premium is open and is the stored flag's one writer. `PurchaseViewModel` runs one purchase or restore at a time and grants nothing.
+  `PremiumPriceViewModel` keeps the last price. None of them holds a billing manager: they ask `BillingSource`, so a stand-in handed out early is left as soon as the real one exists.
+- **A screen asks with `rememberHasAccess(gate)`**, and a button with `SubscriptionManager.hasAccess(gate)`. Nothing else reads `isPremiumEnabled`. `SubscriptionManager.setDevOverride` is the only way to change the override.
+- **Store results are typed.** `RevenueCatResults.kt` turns the store's codes into `PurchaseResult` and `PurchaseFailure`; `PurchaseStatus.kt` turns those into lines A to J. The store's own text, the purchase token
+  and the user ID go no further than that first file.
+- **Nothing is drawn until both the lock setting and the stored Premium answer are read** (`App`, and the Android splash). On the iPhone that is the plain background, as since P7.
+- **`App` starts what must run above the lock in `WorkAboveTheLock`.** The price is read there, once per start, as before.
+- The fake billing manager is in `shared-test-fixtures` now. What ships instead is `NoStoreBillingManager`, which refuses everything and says "unknown".
+- **Limits, known:** a store that never answers keeps buying blocked until the app restarts (Q11). The result of a purchase whose sheet was closed waits until a sheet opens again (Q8).
+- **Koin `single`s, for P13b to look at again:** `SubscriptionManager`, `PurchaseViewModel` and `PremiumPriceViewModel`. The first must stay one per process (two would disagree about the override); a purchase must
+  outlive its sheet and a dark-mode switch.
+- **Tests replaced:**
+  - `PayslipViewModelBillingTest` (8): a purchase and a restore by `SubscriptionLifecycleSyncTest.aConfirmedPurchaseOrRestoreOpensPremiumAndIsStored`, a cancelled one by
+    `PurchaseViewModelTest.aCancelledOneLeavesNothingToSay`, a failed restore by `SubscriptionOwnerTest` and `SubscriptionLifecycleSyncTest`, and the four price tests by `PremiumPriceViewModelTest`.
+  - `PayslipViewModelSubscriptionTest` (3) by `AccessRulesTest` and `SubscriptionManagerTest`.
+  - `PurchaseSheetOutcomeTest` (4) and `PremiumUpgradeBottomSheetTest` (8) by `PurchaseStatusTest`.
+  - `PayslipViewModelColdStartTest.premiumIsWrittenOnlyWhenItChanges` by `SubscriptionOwnerTest.theStoresAnswerIsWrittenOnceAndOnlyWhenItChangesSomething`.
+  - `AiAutoRunIntegrationTest.testPremiumFlagOnReflectedInUiState`, `testPremiumFlagOffReflectedInUiState` and `testForceFreeSuppressesPremiumAccess` by `SubscriptionLifecycleSyncTest` and `AccessRulesTest`.
+  - `SubscriptionLifecycleSyncTest` moved to `ui/premium/`. `PayslipViewModelStartupTest` and `PayslipViewModelSettingsTest` lost only what they said about Premium and the price.
+- **Gate:** JVM 4099 debug (4077 before) and 4072 release (4050, 1 skipped), iOS 3155 (3138), Swift 43, scripts 142, corpus 139 of 139, R8 release build and iOS link green. 20 deliberate breaks, all caught.
+  One got through at first (drawing before it is known who has Premium), so `AppStartsLockedContract.nothingShowsBeforeItIsKnownWhoHasPremium` was added.
+- **Walked on the Pixel** (a separate app, `in.aiborne.payslipmax.p11walk`, debug build, invented payslips, its store connection taken out so that no purchase was possible), all as wanted. Locked with the override:
+  the Settings card, every row of Premium features, Insights with its insight cards, a Guide card, the TA/DA worksheet, the Orders Bank and Back Up; Restore stays free. The sheet says "Pricing unavailable". A dark-mode
+  switch brought the sheet back in Settings, Premium features, Insights, the Guide card, the TA/DA worksheet and the Orders Bank; a closed sheet stayed closed, and the override stayed. Unlocked: Tax Planner,
+  DSOP Simulator, Pay Audit, letters, calculators and the Guide card. An open Guide card and Insights locked and unlocked at once. With a PIN set, a switch under the open sheet showed only the lock screen, also after
+  a wrong PIN, and the sheet came back after the right one. No crash, and nothing about the store in the log. **Not walked (tests only):** a letter's PDF, the leave table and Pay Audit's findings while locked; the
+  real store connection starting on a phone; a flash of locks too short for the tool that reads the screen.
+- **For P12:** `App` waits for two answers, `isLockSettingRead` and `SubscriptionManager.isRead`; keep both. `PremiumInTheAppTest` shows that a sheet left open stays behind the lock, and must stay green.
+- **For Play's test track before the release, and the iPhone walk after P13b:** the list "Only a sandbox purchase can prove" above, and: who has Premium sees no locks flash at launch; a start without a
+  connection keeps Premium; a theme switch with the sheet open brings the sheet back, and with a PIN set never over the lock screen.
+
 ## Owner decisions (closed)
 
 The owner accepted every recommendation as written, 2026-12-31.
@@ -749,4 +782,4 @@ The owner accepted every recommendation as written, 2026-12-31.
 - [x] P3 support report email moved to `IssueReporter` (2027-01-01)
 - [x] P4 representation letters moved to `RepresentationViewModel` (2027-01-01)
 - [x] P5 settings row has one owner, preferences moved to `PreferencesViewModel` (2027-01-01)
-- [x] P6 · [x] P7 (2027-01-01) · [x] P8 (2027-01-02) · [x] P9 (2027-01-02) · [x] P10 (2027-01-02) · [ ] P11 · [ ] P12 · [ ] P13 · [ ] P13b · [ ] P14
+- [x] P6 · [x] P7 (2027-01-01) · [x] P8 (2027-01-02) · [x] P9 (2027-01-02) · [x] P10 (2027-01-02) · [x] P11 (2027-01-02) · [ ] P12 · [ ] P13 · [ ] P13b · [ ] P14
