@@ -15,6 +15,7 @@ import com.payslipmax.pdfparser.testing.WithTestKoin
 import com.payslipmax.pdfparser.testing.preferencesTestModule
 import com.payslipmax.pdfparser.ui.PayslipViewModel
 import com.payslipmax.pdfparser.ui.platform.FriendOfferStore
+import com.payslipmax.pdfparser.ui.premium.premiumTestModule
 import com.payslipmax.pdfparser.ui.screens.friendoffer.FriendOfferSettingsEntry
 import com.payslipmax.pdfparser.ui.screens.friendoffer.isFriendOfferEnabled
 import com.payslipmax.pdfparser.ui.testPayslipViewModel
@@ -63,14 +64,11 @@ class AccountSubscriptionSectionUiTest {
 
     @Composable
     private fun Section(enabled: Boolean? = null) {
-        WithTestKoin(preferencesTestModule()) {
-            val state = viewModel.uiState.value
+        WithTestKoin(preferencesTestModule(), premiumTestModule()) {
             if (enabled == null) {
-                AccountSubscriptionSection(viewModel = viewModel, uiState = state, onUpgradePrompt = {}, onNavigateTo = {})
+                AccountSubscriptionSection(onUpgradePrompt = {}, onNavigateTo = {})
             } else {
                 AccountSubscriptionSection(
-                    viewModel = viewModel,
-                    uiState = state,
                     onUpgradePrompt = {},
                     onNavigateTo = {},
                     friendOfferEntry = {

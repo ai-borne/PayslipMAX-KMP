@@ -20,16 +20,19 @@ import com.payslipmax.pdfparser.testing.FakeOnboardingStorage
 import com.payslipmax.pdfparser.testing.FakePayslipDao
 import com.payslipmax.pdfparser.testing.FakePdfParser
 import com.payslipmax.pdfparser.testing.SyntheticMonths
+import com.payslipmax.pdfparser.testing.testSubscriptions
 import com.payslipmax.pdfparser.ui.PayslipViewModel
 import com.payslipmax.pdfparser.ui.corrections.testCorrections
 import com.payslipmax.pdfparser.ui.datatools.dataToolsTestBindings
 import com.payslipmax.pdfparser.ui.history.testHistory
 import com.payslipmax.pdfparser.ui.modeldownload.testModelDownload
+import com.payslipmax.pdfparser.ui.premium.premiumTestBindings
 import com.payslipmax.pdfparser.ui.screens.guide.GuideViewModel
 import com.payslipmax.pdfparser.ui.settings.testPreferences
 import com.payslipmax.pdfparser.ui.shownList
 import com.payslipmax.pdfparser.ui.testPayslipViewModel
 import com.payslipmax.pdfparser.ui.theme.AppStrings
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
@@ -51,6 +54,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 /**
  * WHY (docs/Plan/17 P7, owner decision 2027-01-01): with a PIN set, no payslip may show before the lock setting has been read. The list can be
@@ -66,6 +70,15 @@ abstract class AppStartsLockedContract {
     private val slowDao =
         object : PayslipDao by dao {
             override fun getSettingsFlow() = flow { emitAll(dao.getSettingsFlow()) }.flowOn(storage)
+        }
+    private var premiumAnswer = CompletableDeferred(Unit)
+    private val premiumDao =
+        object : PayslipDao by dao {
+            override fun getSettingsFlow() =
+                flow {
+                    premiumAnswer.await()
+                    emitAll(dao.getSettingsFlow())
+                }
         }
     private val payslip = SyntheticMonths.payslip(2024, 8, dsopBalance = 2_200_000.0)
     private lateinit var koin: KoinApplication
@@ -85,6 +98,7 @@ abstract class AppStartsLockedContract {
                         single { viewModel.testCorrections() }
                         single { viewModel.testHistory() }
                         dataToolsTestBindings()
+                        premiumTestBindings { testSubscriptions(premiumDao) }
                         single { GuideViewModel(FakeGuideRepository(), FakeCrashReporter(), UnconfinedTestDispatcher()) }
                     },
                 )
@@ -127,6 +141,21 @@ abstract class AppStartsLockedContract {
             readTheSettings()
             assertNoPayslipIsShown()
             onNodeWithText(AppStrings.lockScreenTitle).assertExists()
+        }
+
+    /** Only the answer on Premium is missing here: an app that did not wait for it would draw locks for an officer who paid (docs/Plan/17 P11). */
+    @Test
+    fun nothingShowsBeforeItIsKnownWhoHasPremium() =
+        runComposeUiTest {
+            premiumAnswer = CompletableDeferred()
+            openApp(AppSettingsEntity())
+            readTheSettings()
+            assertTrue(viewModel.uiState.value.isLockSettingRead, "premise: the lock setting has been read")
+            assertEquals(0, onAllNodesWithText(AppStrings.navigationSettings).fetchSemanticsNodes().size)
+
+            premiumAnswer.complete(Unit)
+            waitForIdle()
+            onNodeWithText(AppStrings.navigationSettings).assertExists()
         }
 
     @Test

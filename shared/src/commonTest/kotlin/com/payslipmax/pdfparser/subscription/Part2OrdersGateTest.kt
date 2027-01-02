@@ -1,5 +1,9 @@
 package com.payslipmax.pdfparser.subscription
 
+import com.payslipmax.pdfparser.database.AppSettingsEntity
+import com.payslipmax.pdfparser.testing.FakePayslipDao
+import com.payslipmax.pdfparser.testing.testSubscriptions
+import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
@@ -11,40 +15,35 @@ import kotlin.test.assertTrue
  * screens' rule (tested there), because storage never asks the gate.
  */
 class Part2OrdersGateTest {
-    private fun release(
+    private suspend fun release(
         premium: Boolean,
         freeLaunch: Boolean = false,
-    ) = SubscriptionManager(
-        isPremiumEnabledProvider = { premium },
-        isDebugBuildProvider = { false },
-        isFreeLaunchModeProvider = { freeLaunch },
-        isTestFlightBuildProvider = { false },
+    ) = testSubscriptions(
+        FakePayslipDao().apply { insertSettings(AppSettingsEntity(isPremiumEnabled = premium)) },
+        isFreeLaunch = { freeLaunch },
     )
 
     @Test
-    fun aReleaseBuildWithoutEntitlementIsLockedAndWithItIsOpen() {
-        assertFalse(release(premium = false).hasAccess(FeatureGate.PART2_ORDERS))
-        assertTrue(release(premium = true).hasAccess(FeatureGate.PART2_ORDERS))
-    }
+    fun aReleaseBuildWithoutEntitlementIsLockedAndWithItIsOpen() =
+        runTest {
+            assertFalse(release(premium = false).hasAccess(FeatureGate.PART2_ORDERS))
+            assertTrue(release(premium = true).hasAccess(FeatureGate.PART2_ORDERS))
+        }
 
     @Test
-    fun freeLaunchModeOpensItLikeEveryGate() {
-        assertTrue(release(premium = false, freeLaunch = true).hasAccess(FeatureGate.PART2_ORDERS))
-    }
+    fun freeLaunchModeOpensItLikeEveryGate() =
+        runTest {
+            assertTrue(release(premium = false, freeLaunch = true).hasAccess(FeatureGate.PART2_ORDERS))
+        }
 
     @Test
-    fun theDebugOverridesReachBothStates() {
-        val debug =
-            SubscriptionManager(
-                isPremiumEnabledProvider = { false },
-                isDebugBuildProvider = { true },
-                isFreeLaunchModeProvider = { false },
-                isTestFlightBuildProvider = { false },
-            )
-        assertTrue(debug.hasAccess(FeatureGate.PART2_ORDERS), "FORCE_PRO is the debug default")
-        debug.setDevOverride(DevOverride.FORCE_FREE)
-        assertFalse(debug.hasAccess(FeatureGate.PART2_ORDERS), "FORCE_FREE reaches the locked Bank")
-        debug.setDevOverride(DevOverride.FOLLOW_FLAG)
-        assertFalse(debug.hasAccess(FeatureGate.PART2_ORDERS), "following the flag, an unentitled officer is locked")
-    }
+    fun theDebugOverridesReachBothStates() =
+        runTest {
+            val debug = testSubscriptions(isDebug = { true })
+            assertTrue(debug.hasAccess(FeatureGate.PART2_ORDERS), "FORCE_PRO is the debug default")
+            debug.setDevOverride(DevOverride.FORCE_FREE)
+            assertFalse(debug.hasAccess(FeatureGate.PART2_ORDERS), "FORCE_FREE reaches the locked Bank")
+            debug.setDevOverride(DevOverride.FOLLOW_FLAG)
+            assertFalse(debug.hasAccess(FeatureGate.PART2_ORDERS), "following the flag, an unentitled officer is locked")
+        }
 }

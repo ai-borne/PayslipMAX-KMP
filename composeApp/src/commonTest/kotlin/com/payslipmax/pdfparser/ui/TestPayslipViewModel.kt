@@ -1,8 +1,6 @@
 package com.payslipmax.pdfparser.ui
 
 import androidx.lifecycle.viewModelScope
-import com.payslipmax.pdfparser.billing.BillingManager
-import com.payslipmax.pdfparser.billing.provideBillingManager
 import com.payslipmax.pdfparser.domain.AppIntegrityChecker
 import com.payslipmax.pdfparser.domain.ParsedPayslip
 import com.payslipmax.pdfparser.domain.provideAppIntegrityChecker
@@ -13,7 +11,6 @@ import com.payslipmax.pdfparser.repository.AuditHistoryUpdater
 import com.payslipmax.pdfparser.repository.FinancialIntelligenceRepository
 import com.payslipmax.pdfparser.repository.PayslipRepository
 import com.payslipmax.pdfparser.repository.PayslipStore
-import com.payslipmax.pdfparser.subscription.isFreeLaunchModePlatform
 import com.payslipmax.pdfparser.telemetry.CrashReporter
 import com.payslipmax.pdfparser.telemetry.provideCrashReporter
 import com.payslipmax.pdfparser.testing.FakePayslipDao
@@ -31,8 +28,6 @@ fun testPayslipViewModel(
     settingsStore: AppSettingsStore,
     financialIntelligenceRepository: FinancialIntelligenceRepository? = null,
     appIntegrityChecker: AppIntegrityChecker = provideAppIntegrityChecker(),
-    billingManager: BillingManager = provideBillingManager(),
-    isFreeLaunchModeProvider: () -> Boolean = { isFreeLaunchModePlatform() },
     ratingPromptManager: RatingPromptManager = RatingPromptManager(),
     crashReporter: CrashReporter = provideCrashReporter(),
     payslipStore: PayslipStore? = null,
@@ -50,8 +45,6 @@ fun testPayslipViewModel(
         wipes = dataTools.wiper.wipes,
         financialIntelligenceRepository = financialIntelligenceRepository,
         appIntegrityChecker = appIntegrityChecker,
-        billingManager = billingManager,
-        isFreeLaunchModeProvider = isFreeLaunchModeProvider,
         ratingPromptManager = ratingPromptManager,
         crashReporter = crashReporter,
     ).also { it.viewModelScope.coroutineContext.job.invokeOnCompletion { scope.cancel() } }

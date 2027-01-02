@@ -9,9 +9,6 @@ import com.payslipmax.pdfparser.domain.ParsedPayslip
 import com.payslipmax.pdfparser.domain.PayslipSummary
 import com.payslipmax.pdfparser.repository.AppSettingsStore
 import com.payslipmax.pdfparser.repository.PayslipRepository
-import com.payslipmax.pdfparser.subscription.DevOverride
-import com.payslipmax.pdfparser.subscription.FeatureGate
-import com.payslipmax.pdfparser.subscription.isDebugBuild
 import com.payslipmax.pdfparser.testing.FakePayslipDao
 import com.payslipmax.pdfparser.testing.FakePdfParser
 import kotlinx.coroutines.Dispatchers
@@ -25,14 +22,12 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
-import kotlin.test.assertTrue
 
 /**
  * Integration tests verifying the deterministic offline intelligence engine integration with
- * the ViewModel. Cloud Gemini / AI auto-run removed; tests now cover offline premium gate
- * and payslip selection flow.
+ * the ViewModel. Cloud Gemini / AI auto-run removed; tests now cover the payslip
+ * selection flow.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class AiAutoRunIntegrationTest {
@@ -75,33 +70,6 @@ class AiAutoRunIntegrationTest {
         )
     }
 
-    // ── Premium flag ON → isPremiumEnabled reflects it ────────────────────────
-
-    @Test
-    fun testPremiumFlagOnReflectedInUiState() =
-        runTest {
-            val vm = createViewModel()
-            fakeDao.insertPayslip(buildPayslip("08/2024").toEncryptedEntity())
-            advanceUntilIdle()
-
-            vm.setPremiumEnabled(true)
-            advanceUntilIdle()
-
-            assertTrue(vm.uiState.value.isPremiumEnabled)
-        }
-
-    // ── Premium flag OFF → isPremiumEnabled is false ──────────────────────────
-
-    @Test
-    fun testPremiumFlagOffReflectedInUiState() =
-        runTest {
-            val vm = createViewModel()
-            vm.setPremiumEnabled(false)
-            advanceUntilIdle()
-
-            assertFalse(vm.uiState.value.isPremiumEnabled)
-        }
-
     // ── Payslip loads → selectedPayslip is set ────────────────────────────────
 
     @Test
@@ -131,20 +99,5 @@ class AiAutoRunIntegrationTest {
             advanceUntilIdle()
 
             assertEquals("07/2024", vm.shownMonth?.dateStr)
-        }
-
-    // ── DevOverride.FORCE_FREE overrides premium gate (debug builds only) ─────
-
-    @Test
-    fun testForceFreeSuppressesPremiumAccess() =
-        runTest {
-            if (!isDebugBuild()) return@runTest
-
-            val vm = createViewModel()
-            vm.setDevOverride(DevOverride.FORCE_FREE)
-            vm.setPremiumEnabled(true)
-            advanceUntilIdle()
-
-            assertFalse(vm.hasAccess(FeatureGate.PREMIUM_INTELLIGENCE))
         }
 }

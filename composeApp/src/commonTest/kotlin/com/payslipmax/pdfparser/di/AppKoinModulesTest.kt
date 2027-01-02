@@ -2,7 +2,7 @@ package com.payslipmax.pdfparser.di
 
 import androidx.lifecycle.viewModelScope
 import com.payslipmax.pdfparser.billing.BillingManager
-import com.payslipmax.pdfparser.billing.FakeBillingManager
+import com.payslipmax.pdfparser.billing.BillingSource
 import com.payslipmax.pdfparser.crypto.Secret
 import com.payslipmax.pdfparser.database.AppSettingsEntity
 import com.payslipmax.pdfparser.database.PayslipDao
@@ -24,6 +24,7 @@ import com.payslipmax.pdfparser.repository.PayslipRepository
 import com.payslipmax.pdfparser.telemetry.CrashReporter
 import com.payslipmax.pdfparser.telemetry.InstallationIdManager
 import com.payslipmax.pdfparser.testing.FakeBackupFiles
+import com.payslipmax.pdfparser.testing.FakeBillingManager
 import com.payslipmax.pdfparser.testing.FakeFreeSpaceReader
 import com.payslipmax.pdfparser.testing.FakeOnboardingStorage
 import com.payslipmax.pdfparser.testing.FakePdfParser
@@ -258,11 +259,11 @@ class AppKoinModulesTest {
     }
 
     /**
-     * WHY (plan 17 P3): off a phone each answer of `provideBillingManager()` is a new throwaway fake, so "not the same" shows that Koin
-     * asks again every time. A `single` would keep a fake handed out too early until the app restarts (see SupportModuleAndroidTest).
+     * WHY (plan 17 P3): off a phone each answer of `provideBillingManager()` is a new stand-in, so "not the same" shows that Koin
+     * asks again every time. A `single` would keep a stand-in handed out too early until the app restarts (see SupportModuleAndroidTest).
      */
     @Test
-    fun theBillingManagerAndTheIssueReporterAreOnePerRequestSoAnEarlyFakeIsNeverKept() {
+    fun theBillingManagerAndTheIssueReporterAreOnePerRequestSoAnEarlyStandInIsNeverKept() {
         val koin = start()
 
         assertNotSame(koin.get<BillingManager>(), koin.get<BillingManager>())
@@ -274,7 +275,7 @@ class AppKoinModulesTest {
         val billing = FakeBillingManager()
         val koin = start(platformModules = listOf(module { single<BillingManager> { billing } }))
 
-        assertSame<BillingManager>(billing, koin.payslipViewModel().billingManager)
+        assertSame(billing, koin.get<BillingSource>().current(), "what Premium asks, each time")
         assertSame<BillingManager>(billing, koin.get<IssueReporter>().billingManager)
     }
 

@@ -11,6 +11,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
+import com.payslipmax.pdfparser.billing.SubscriptionState
 import com.payslipmax.pdfparser.database.toEncryptedEntity
 import com.payslipmax.pdfparser.domain.Deductions
 import com.payslipmax.pdfparser.domain.Earnings
@@ -21,6 +22,7 @@ import com.payslipmax.pdfparser.domain.PayslipSummary
 import com.payslipmax.pdfparser.onboarding.OnboardingManager
 import com.payslipmax.pdfparser.repository.AppSettingsStore
 import com.payslipmax.pdfparser.repository.PayslipRepository
+import com.payslipmax.pdfparser.testing.FakeBillingManager
 import com.payslipmax.pdfparser.testing.FakeOnboardingStorage
 import com.payslipmax.pdfparser.testing.FakePayslipDao
 import com.payslipmax.pdfparser.testing.FakePdfParser
@@ -32,7 +34,7 @@ import com.payslipmax.pdfparser.ui.corrections.CorrectionSessionViewModel
 import com.payslipmax.pdfparser.ui.corrections.correctionsTestModule
 import com.payslipmax.pdfparser.ui.datatools.dataToolsTestModule
 import com.payslipmax.pdfparser.ui.history.historyTestModule
-import com.payslipmax.pdfparser.ui.setPremiumEnabled
+import com.payslipmax.pdfparser.ui.premium.premiumTestModule
 import com.payslipmax.pdfparser.ui.settings.testPreferences
 import com.payslipmax.pdfparser.ui.testPayslipViewModel
 import com.payslipmax.pdfparser.ui.theme.AppStrings
@@ -63,6 +65,7 @@ class AppBackNavigationTest {
     val composeRule = createAndroidComposeRule<ComponentActivity>()
 
     private val testDispatcher = StandardTestDispatcher()
+    private val premiumStore = FakeBillingManager()
     private lateinit var fakeDao: FakePayslipDao
     private lateinit var viewModel: PayslipViewModel
 
@@ -78,7 +81,7 @@ class AppBackNavigationTest {
                 FakeFinancialIntelligenceRepository(fakeDao),
             )
         // App asks Koin for these, and the ones PayslipApplication started would open the real database and ask the real store.
-        loadKoinModules(listOf(preferencesTestModule { testPreferences(fakeDao) }, modelDownloadTestModule(), correctionsTestModule { viewModel }, historyTestModule { viewModel }, dataToolsTestModule()))
+        loadKoinModules(listOf(preferencesTestModule { testPreferences(fakeDao) }, modelDownloadTestModule(), correctionsTestModule { viewModel }, historyTestModule { viewModel }, dataToolsTestModule(), premiumTestModule(premiumStore)))
     }
 
     @AfterTest
@@ -217,10 +220,10 @@ class AppBackNavigationTest {
 
     @Test
     fun backFromChainedPremiumFeaturesDetailReturnsToPremiumFeaturesNotSettings() {
-        // Drive the real premium flag rather than relying on the debug-only FORCE_PRO override
+        // Drive the real store rather than relying on the debug-only FORCE_PRO override
         // (which the release unit test variant never applies), so Tax Planner is OPENABLE here
         // regardless of build type.
-        viewModel.setPremiumEnabled(true)
+        premiumStore.setSubscriptionState(SubscriptionState.Active())
         testDispatcher.scheduler.advanceUntilIdle()
 
         composeRule.setContent {

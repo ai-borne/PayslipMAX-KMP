@@ -185,4 +185,17 @@ class RevenueCatBillingManagerTest {
         assertNull(anonymousAppUserIdOrNull(""))
         assertNull(anonymousAppUserIdOrNull(null))
     }
+
+    /** S1: "success" from the store without the entitlement is not Premium, and must not be announced as such. */
+    @Test
+    fun aPurchaseOrARestoreIsASuccessOnlyWithTheEntitlement() {
+        val premium = customerInfo(mapOf(REVENUECAT_ENTITLEMENT_ID to entitlementInfo(REVENUECAT_ENTITLEMENT_ID, isActive = true, willRenew = true, expirationDateMillis = 1L)))
+        val other = customerInfo(mapOf("premium" to entitlementInfo("premium", isActive = true, willRenew = true, expirationDateMillis = 1L)))
+
+        assertEquals(PurchaseResult.Success to PurchaseResult.Success, purchaseResultOf(premium) to restoreResultOf(premium))
+        listOf(other, customerInfo(emptyMap())).forEach {
+            assertEquals(PurchaseResult.NotActiveYet, purchaseResultOf(it))
+            assertEquals(PurchaseResult.Failed(PurchaseFailure.NOTHING_TO_RESTORE), restoreResultOf(it))
+        }
+    }
 }

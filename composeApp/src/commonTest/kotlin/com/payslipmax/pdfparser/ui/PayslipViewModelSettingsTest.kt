@@ -1,11 +1,14 @@
 package com.payslipmax.pdfparser.ui
 
+import com.payslipmax.pdfparser.billing.SubscriptionState
 import com.payslipmax.pdfparser.database.*
 import com.payslipmax.pdfparser.domain.*
 import com.payslipmax.pdfparser.repository.AppSettingsStore
 import com.payslipmax.pdfparser.repository.PayslipRepository
+import com.payslipmax.pdfparser.testing.FakeBillingManager
 import com.payslipmax.pdfparser.testing.FakePayslipDao
 import com.payslipmax.pdfparser.testing.FakePdfParser
+import com.payslipmax.pdfparser.testing.testSubscriptions
 import com.payslipmax.pdfparser.ui.settings.PreferencesViewModel
 import com.payslipmax.pdfparser.ui.settings.testPreferences
 import com.payslipmax.pdfparser.ui.theme.AppStrings
@@ -52,12 +55,10 @@ class PayslipViewModelSettingsTest {
     @Test
     fun testSettingsChanges() =
         runTest {
-            viewModel.setPremiumEnabled(true)
             preferences.setAppTheme("dark")
             preferences.updateProfileOverrides("Test Officer", "CDA123", "PAN123")
             runCurrent()
 
-            assertTrue(viewModel.uiState.value.isPremiumEnabled)
             val state = preferences.uiState.value
             assertEquals("dark", state.appTheme)
             assertEquals("Test Officer", state.profileName)
@@ -101,7 +102,7 @@ class PayslipViewModelSettingsTest {
 
             preferences.setAppTheme("dark")
             preferences.setTelemetryEnabled(false)
-            viewModel.setPremiumEnabled(true)
+            testSubscriptions(fakeDao, FakeBillingManager(SubscriptionState.Active()))
             viewModel.setLockEnabled(true, "1234")
             preferences.updateProfileOverrides("Test Officer", "CDA123", "PAN123")
             runCurrent()

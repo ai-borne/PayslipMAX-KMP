@@ -1,18 +1,23 @@
 package com.payslipmax.pdfparser.ui
 
 import androidx.lifecycle.viewModelScope
+import com.payslipmax.pdfparser.billing.SubscriptionState
 import com.payslipmax.pdfparser.database.AppSettingsEntity
 import com.payslipmax.pdfparser.domain.Officer
 import com.payslipmax.pdfparser.repository.AppSettingsStore
 import com.payslipmax.pdfparser.repository.PayslipRepository
+import com.payslipmax.pdfparser.testing.FakeBillingManager
 import com.payslipmax.pdfparser.testing.FakeGemmaInstallTelemetry
 import com.payslipmax.pdfparser.testing.FakePayslipDao
 import com.payslipmax.pdfparser.testing.FakePdfParser
 import com.payslipmax.pdfparser.testing.SlowSettingsDao
 import com.payslipmax.pdfparser.testing.SyntheticLeaveAccumulation
+import com.payslipmax.pdfparser.testing.testSubscriptions
 import com.payslipmax.pdfparser.ui.settings.PreferencesViewModel
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
@@ -39,16 +44,17 @@ class SettingsSavedTogetherTest {
     private val stored = FakePayslipDao()
     private val slowDao = SlowSettingsDao(stored)
     private val parser = FakePdfParser()
+    private lateinit var settingsStore: AppSettingsStore
     private lateinit var viewModel: PayslipViewModel
     private lateinit var preferences: PreferencesViewModel
 
     @BeforeTest
     fun setUp() {
         Dispatchers.setMain(main)
-        // One store for both, as in the app: two stores would be two queues, and nothing would wait for anything.
-        val store = AppSettingsStore(slowDao)
-        viewModel = testPayslipViewModel(PayslipRepository(slowDao, parser, main), store)
-        preferences = PreferencesViewModel(store, FakeGemmaInstallTelemetry())
+        // One store for all, as in the app: two stores would be two queues, and nothing would wait for anything.
+        settingsStore = AppSettingsStore(slowDao)
+        viewModel = testPayslipViewModel(PayslipRepository(slowDao, parser, main), settingsStore)
+        preferences = PreferencesViewModel(settingsStore, FakeGemmaInstallTelemetry())
     }
 
     @AfterTest
@@ -82,12 +88,16 @@ class SettingsSavedTogetherTest {
 
             for (arrivesAfter in 0..4 * SlowSettingsDao.SETTINGS_DELAY_MS step SlowSettingsDao.SETTINGS_DELAY_MS / 2) {
                 stored.insertSettings(AppSettingsEntity(isLockEnabled = true, appPinHash = "hash", profilePanNumber = PAN))
+                val billing = FakeBillingManager(SubscriptionState.Unknown)
+                val scope = CoroutineScope(SupervisorJob() + main) // on the clock of the slow database
+                testSubscriptions(billing = billing, settingsStore = settingsStore, scope = scope)
                 advanceUntilIdle()
 
                 viewModel.resetPinWithPdf(byteArrayOf(1), "pw") { assertTrue(it.isSuccess) }
                 advanceTimeBy(arrivesAfter)
-                viewModel.setPremiumEnabled(true)
+                billing.setSubscriptionState(SubscriptionState.Active())
                 advanceUntilIdle()
+                scope.cancel()
 
                 assertEquals(AppSettingsEntity(isPremiumEnabled = true, profilePanNumber = PAN), stored.getSettings(), "Premium arrived after $arrivesAfter ms")
             }

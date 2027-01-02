@@ -17,6 +17,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -25,11 +26,13 @@ import com.payslipmax.pdfparser.Screen
 import com.payslipmax.pdfparser.database.LedgerRecordEntity
 import com.payslipmax.pdfparser.domain.ParsedPayslip
 import com.payslipmax.pdfparser.subscription.FeatureGate
+import com.payslipmax.pdfparser.subscription.SubscriptionManager
 import com.payslipmax.pdfparser.ui.PayslipViewModel
-import com.payslipmax.pdfparser.ui.hasAccess
-import com.payslipmax.pdfparser.ui.rememberHasAccess
+import com.payslipmax.pdfparser.ui.premium.PremiumPriceViewModel
+import com.payslipmax.pdfparser.ui.premium.rememberHasAccess
 import com.payslipmax.pdfparser.ui.theme.AppDimensions
 import com.payslipmax.pdfparser.ui.theme.AppStrings
+import org.koin.compose.koinInject
 
 @Composable
 fun InsightsScreen(
@@ -58,7 +61,7 @@ fun InsightsScreen(
         return
     }
 
-    var showUpgradeSheet by remember { mutableStateOf(false) }
+    var showUpgradeSheet by rememberSaveable { mutableStateOf(false) }
 
     InsightsContent(
         viewModel = viewModel,
@@ -71,20 +74,7 @@ fun InsightsScreen(
         modifier = modifier,
     )
 
-    InsightsOverlayDialogs(
-        showUpgradeSheet = showUpgradeSheet,
-        viewModel = viewModel,
-        onDismissUpgrade = { showUpgradeSheet = false },
-    )
-}
-
-@Composable
-private fun InsightsOverlayDialogs(
-    showUpgradeSheet: Boolean,
-    viewModel: PayslipViewModel,
-    onDismissUpgrade: () -> Unit,
-) {
-    if (showUpgradeSheet) PayslipUpgradeSheet(viewModel, onDismiss = onDismissUpgrade)
+    if (showUpgradeSheet) PayslipUpgradeSheet(onDismiss = { showUpgradeSheet = false })
 }
 
 @Composable
@@ -134,9 +124,11 @@ private fun InsightsLazyBody(
     onShowUpgradeSheet: () -> Unit,
     onNavigateTo: (Screen) -> Unit,
     modifier: Modifier = Modifier,
+    subscriptions: SubscriptionManager = koinInject(),
+    prices: PremiumPriceViewModel = koinInject(),
 ) {
-    val access = rememberInsightsFeatureAccess(viewModel)
-    val premiumPrice by viewModel.premiumPriceState.collectAsState()
+    val access = rememberInsightsFeatureAccess(subscriptions)
+    val premiumPrice by prices.price.collectAsState()
     val smartInsights = remember(state) { buildSmartInsights(state) }
     var toolsExpanded by remember(access.hasPremiumIntelligence) { mutableStateOf(access.hasPremiumIntelligence) }
     LazyColumn(
@@ -151,7 +143,7 @@ private fun InsightsLazyBody(
             wellnessExpanded = wellnessExpanded,
             onWellnessExpandClick = onWellnessExpandClick,
             hasWealthOptimization = access.hasWealthOptimization,
-            hasAccess = { gate -> viewModel.hasAccess(gate) },
+            hasAccess = subscriptions::hasAccess,
             onShowUpgradeSheet = onShowUpgradeSheet,
             onNavigateTo = onNavigateTo,
         )
@@ -178,11 +170,11 @@ private data class InsightsFeatureAccess(
 )
 
 @Composable
-private fun rememberInsightsFeatureAccess(viewModel: PayslipViewModel): InsightsFeatureAccess =
+private fun rememberInsightsFeatureAccess(subscriptions: SubscriptionManager): InsightsFeatureAccess =
     InsightsFeatureAccess(
-        hasPremiumIntelligence = viewModel.rememberHasAccess(FeatureGate.PREMIUM_INTELLIGENCE),
-        hasWealthOptimization = viewModel.rememberHasAccess(FeatureGate.WEALTH_OPTIMIZATION),
-        hasAnomalyDetection = viewModel.rememberHasAccess(FeatureGate.ANOMALY_DETECTION),
+        hasPremiumIntelligence = rememberHasAccess(FeatureGate.PREMIUM_INTELLIGENCE, subscriptions),
+        hasWealthOptimization = rememberHasAccess(FeatureGate.WEALTH_OPTIMIZATION, subscriptions),
+        hasAnomalyDetection = rememberHasAccess(FeatureGate.ANOMALY_DETECTION, subscriptions),
     )
 
 @Composable

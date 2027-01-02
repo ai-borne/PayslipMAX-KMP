@@ -5,9 +5,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import com.payslipmax.pdfparser.ui.PayslipViewModel
 import com.payslipmax.pdfparser.ui.screens.PayslipUpgradeSheet
 import org.koin.compose.getKoin
 import org.koin.compose.koinInject
@@ -17,18 +16,15 @@ import org.koin.compose.koinInject
  * to the same upgrade sheet the Guide tab uses. With the Guide off nothing can reach this, so it pops (R8 drops the rest).
  */
 @Composable
-fun GuideCardRoute(
-    viewModel: PayslipViewModel,
-    onBack: () -> Unit,
-) {
+fun GuideCardRoute(onBack: () -> Unit) {
     if (!isGuideEnabled()) {
         LaunchedEffect(Unit) { onBack() }
         return
     }
-    var showUpgradeSheet by remember { mutableStateOf(false) }
-    val unlocked = viewModel.rememberGuideUnlocked()
+    var showUpgradeSheet by rememberSaveable { mutableStateOf(false) }
+    val unlocked = rememberGuideUnlocked()
     GuideCardHost(access = GuideAccess(unlocked, onUnlock = { showUpgradeSheet = true }), onBack = onBack, notesViewModel = koinInject())
-    if (showUpgradeSheet) PayslipUpgradeSheet(viewModel, onDismiss = { showUpgradeSheet = false })
+    if (showUpgradeSheet) PayslipUpgradeSheet(onDismiss = { showUpgradeSheet = false })
 }
 
 /**
@@ -80,7 +76,6 @@ internal fun GuideCardHost(
  */
 @Composable
 fun rememberOpenGuideCard(
-    viewModel: PayslipViewModel,
     onOpened: () -> Unit,
     onLocked: () -> Unit,
     enabled: Boolean = isGuideEnabled(),
@@ -88,7 +83,7 @@ fun rememberOpenGuideCard(
     if (!enabled) return null
     // Resolved on tap, not on composition: Pay Audit renders without the Guide's DI until someone follows a link.
     val koin = getKoin()
-    val unlocked = viewModel.rememberGuideUnlocked()
+    val unlocked = rememberGuideUnlocked()
     return { cardId -> openGuideCardFromFinding(cardId, unlocked, koin.get(), onLocked, onOpened) }
 }
 

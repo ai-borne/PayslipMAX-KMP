@@ -121,6 +121,7 @@ Steps: (a) a JVM test builds a PDF in-test with PDFBox, runs `extractTokenized`,
 | 39 | The minified device smoke passes only on a device with Premium, and its script runs on whatever device is attached, also a phone; only the pre-push hook prevents that. Owner decision 2027-01-01: it must also pass without Premium by checking the locked screens, with no Premium bypass in the build | Medium (it cannot run on a fresh emulator) | Low (test and script only) | `guideSmokeTest/`, `scripts/run_guide_minified_smoke.sh` |
 | 40 | Robolectric downloads its Android files from Maven Central while the tests run, and CI did not keep them, so each test job downloaded them again. On 2027-01-02 the site refused one job on `main` after PR #54 (HTTP 429, too many requests) and 808 tests failed; the same code had passed on the branch | Medium (turns a good push red) | Low (CI setup only) | `.github/actions/setup-kmp/action.yml` |
 | 41 | In debug builds the parser writes the officer's name and the gross and net pay to the phone's log (`Logger.d`). Release builds never print it. Seen on the Pixel with made-up payslips 2027-01-02; older than plan 17, whose rules leave the parser alone | Low (debug builds only, but those are sometimes used with real payslips) | Low (drop the three lines, or print lengths only) | `ParserUtils.kt`, `SharedParsingPipeline.kt` |
+| 42 | The Settings card says "Auto-Renewing Subscription Active" also after the officer has cancelled auto-renewal: it knows only that Premium is open, not whether it will renew. Older than plan 17. Owner decision 2027-01-02: note it, not part of P11 | Low (wording; access is right) | Low (the store's answer already holds the renewal date and whether it renews) | `AccountSubscriptionSection`, plan 17 P11 (Q12) |
 
 - [ ] 29 · - [x] 30 (2027-01-01, test code only. **Cause, proven:** after a PDF preview has loaded, iOS's keyboard service, another process, tells the app to make a
       `UITextEffectsWindow`; iOS keeps that window until the app ends. Both window tests counted every visible window, so when it arrived after the first count the number never came
@@ -143,7 +144,7 @@ Steps: (a) a JVM test builds a PDF in-test with PDFBox, runs `extractTokenized`,
 - [x] 40 (2027-01-02, CI setup only. The two unit test jobs restore `~/.m2/repository/org/robolectric` and, on `main` only, save it under the Android versions it holds, so a run that
       fetched only some of them is completed by a later one. **Shown locally:** with the site blocked, a Robolectric test passes when the files are there and fails as on `main` when they
       are not. **Limit:** a version that no run on `main` has fetched yet is still downloaded.)
-- [ ] 41
+- [ ] 41 · - [ ] 42
 
 ## Closed / accepted — no work
 

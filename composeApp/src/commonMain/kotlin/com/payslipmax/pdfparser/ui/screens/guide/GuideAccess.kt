@@ -6,9 +6,9 @@ import androidx.compose.runtime.getValue
 import com.payslipmax.pdfparser.subscription.DevOverride
 import com.payslipmax.pdfparser.subscription.FeatureGate
 import com.payslipmax.pdfparser.subscription.LaunchFlags
-import com.payslipmax.pdfparser.ui.PayslipViewModel
-import com.payslipmax.pdfparser.ui.devOverride
-import com.payslipmax.pdfparser.ui.rememberHasAccess
+import com.payslipmax.pdfparser.subscription.SubscriptionManager
+import com.payslipmax.pdfparser.ui.premium.rememberHasAccess
+import org.koin.compose.koinInject
 
 /** What the Guide needs to know about entitlement: whether the paid half is open, and how to offer the upgrade. */
 data class GuideAccess(
@@ -30,8 +30,8 @@ fun guideUnlocked(
 
 /** Reactive [guideUnlocked]: recomposes when the premium state or the dev override changes. */
 @Composable
-fun PayslipViewModel.rememberGuideUnlocked(): Boolean {
-    val hasAccess = rememberHasAccess(FeatureGate.CLAIM_GUIDE)
-    val override by devOverride.collectAsState()
+fun rememberGuideUnlocked(subscriptions: SubscriptionManager = koinInject()): Boolean {
+    val hasAccess = rememberHasAccess(FeatureGate.CLAIM_GUIDE, subscriptions)
+    val override by subscriptions.devOverride.collectAsState()
     return guideUnlocked(hasAccess, override)
 }

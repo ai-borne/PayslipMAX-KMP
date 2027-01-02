@@ -35,7 +35,7 @@ internal fun TabRootContent(
         Screen.Insights -> InsightsScreen(viewModel = viewModel, onNavigateTo = onNavigate, listState = scrolls.insights)
         Screen.Settings -> SettingsScreen(viewModel = viewModel, onNavigateTo = onNavigate, onPickBackup = onPickBackup, scrollState = scrolls.settings)
         // Unreachable with the Guide off (no tab, and the saver never restores it).
-        Screen.Guide -> guideNavState?.let { GuideTabRoute(navState = it, viewModel = viewModel) }
+        Screen.Guide -> guideNavState?.let { GuideTabRoute(navState = it) }
         else ->
             DashboardScreen(
                 viewModel = viewModel,

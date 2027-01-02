@@ -7,45 +7,6 @@ import com.payslipmax.pdfparser.ui.theme.AppStrings
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-fun PayslipViewModel.setPremiumEnabled(enabled: Boolean) {
-    // The store repeats its answer at every launch; an unchanged row is not written again (AppSettingsStore.update).
-    viewModelScope.launch { settingsStore.update { it.copy(isPremiumEnabled = enabled) } }
-}
-
-fun PayslipViewModel.observeSubscriptionLifecycle() {
-    viewModelScope.launch {
-        billingManager.subscriptionState.collect { state ->
-            when (state) {
-                is com.payslipmax.pdfparser.billing.SubscriptionState.Active -> setPremiumEnabled(true)
-                is com.payslipmax.pdfparser.billing.SubscriptionState.Inactive -> setPremiumEnabled(false)
-                is com.payslipmax.pdfparser.billing.SubscriptionState.Unknown -> {
-                    // Offline or cold startup: preserve existing Room DB cache
-                }
-            }
-        }
-    }
-}
-
-fun PayslipViewModel.launchPurchaseFlow(onResult: ((com.payslipmax.pdfparser.billing.PurchaseResult) -> Unit)? = null) {
-    viewModelScope.launch {
-        val result = billingManager.launchBillingFlow()
-        if (result is com.payslipmax.pdfparser.billing.PurchaseResult.Success) {
-            setPremiumEnabled(true)
-        }
-        onResult?.invoke(result)
-    }
-}
-
-fun PayslipViewModel.restorePurchases(onResult: ((com.payslipmax.pdfparser.billing.PurchaseResult) -> Unit)? = null) {
-    viewModelScope.launch {
-        val result = billingManager.restorePurchases()
-        if (result is com.payslipmax.pdfparser.billing.PurchaseResult.Success) {
-            setPremiumEnabled(true)
-        }
-        onResult?.invoke(result)
-    }
-}
-
 fun PayslipViewModel.setLockEnabled(
     enabled: Boolean,
     pin: String = "",

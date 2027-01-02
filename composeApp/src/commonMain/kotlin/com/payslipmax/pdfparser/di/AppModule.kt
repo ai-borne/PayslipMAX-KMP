@@ -19,7 +19,7 @@ val appModule =
         if (isPreClaimEnabled()) includes(preClaimModule)
         // Dark launch (LaunchFlags.PART2_ENABLED): off, the Learn model is not bound and R8 drops it.
         if (isPart2Enabled()) includes(part2Module())
-        includes(billingModule(), supportModule(), representationModule(), settingsModule(), modelDownloadModule(), payslipStoreModule(), correctionModule(), historyModule(), dataToolsModule())
+        includes(billingModule(), supportModule(), representationModule(), settingsModule(), modelDownloadModule(), payslipStoreModule(), correctionModule(), historyModule(), dataToolsModule(), premiumModule())
         // One manager so App, Dashboard and Pay Audit read and write the same first-run flags.
         single { OnboardingManager() }
         factory {
@@ -31,7 +31,6 @@ val appModule =
                 gate = get(),
                 wipes = get<DataWiper>().wipes,
                 financialIntelligenceRepository = get(),
-                billingManager = get(),
             )
         }
         factory { PayAuditViewModel() }

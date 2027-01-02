@@ -13,10 +13,10 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.runComposeUiTest
-import com.payslipmax.pdfparser.billing.FakeBillingManager
 import com.payslipmax.pdfparser.crypto.ContextHolder
 import com.payslipmax.pdfparser.repository.AppSettingsStore
 import com.payslipmax.pdfparser.repository.PayslipRepository
+import com.payslipmax.pdfparser.testing.FakeBillingManager
 import com.payslipmax.pdfparser.testing.FakePayslipDao
 import com.payslipmax.pdfparser.testing.FakePdfParser
 import com.payslipmax.pdfparser.testing.WithTestKoin
@@ -26,6 +26,7 @@ import com.payslipmax.pdfparser.testing.preferencesTestModule
 import com.payslipmax.pdfparser.testing.supportTestModules
 import com.payslipmax.pdfparser.ui.PayslipViewModel
 import com.payslipmax.pdfparser.ui.datatools.dataToolsTestModule
+import com.payslipmax.pdfparser.ui.premium.premiumTestModule
 import com.payslipmax.pdfparser.ui.testPayslipViewModel
 import com.payslipmax.pdfparser.ui.theme.AppStringsSupport
 import kotlinx.coroutines.Dispatchers
@@ -82,7 +83,7 @@ class ReportIssueFromSettingsUiTest {
 
     private fun ComposeUiTest.showSettings() {
         val support = supportTestModules(emailSender = { to, subject, body -> sent += SentEmail(to, subject, body) }, billingManager = billing)
-        setContent { WithTestKoin(preferencesTestModule(), modelDownloadTestModule(), dataToolsTestModule(), backupViewModelTestModule(testDispatcher), *support) { SettingsScreen(viewModel = viewModel, onNavigateTo = {}) } }
+        setContent { WithTestKoin(preferencesTestModule(), modelDownloadTestModule(), dataToolsTestModule(), premiumTestModule(), backupViewModelTestModule(testDispatcher), *support) { SettingsScreen(viewModel = viewModel, onNavigateTo = {}) } }
         testDispatcher.scheduler.runCurrent()
     }
 

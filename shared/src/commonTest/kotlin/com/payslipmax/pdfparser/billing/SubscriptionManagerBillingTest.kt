@@ -2,7 +2,8 @@ package com.payslipmax.pdfparser.billing
 
 import com.payslipmax.pdfparser.subscription.DevOverride
 import com.payslipmax.pdfparser.subscription.FeatureGate
-import com.payslipmax.pdfparser.subscription.SubscriptionManager
+import com.payslipmax.pdfparser.testing.FakeBillingManager
+import com.payslipmax.pdfparser.testing.testSubscriptions
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertFalse
@@ -14,13 +15,7 @@ class SubscriptionManagerBillingTest {
         runTest {
             val fakeBillingManager = FakeBillingManager(SubscriptionState.Inactive)
             // Release build configuration
-            val subscriptionManager =
-                SubscriptionManager(
-                    isPremiumEnabledProvider = { false },
-                    isDebugBuildProvider = { false },
-                    billingManager = fakeBillingManager,
-                    isFreeLaunchModeProvider = { false },
-                )
+            val subscriptionManager = testSubscriptions(billing = fakeBillingManager)
 
             assertFalse(subscriptionManager.hasAccess(FeatureGate.PREMIUM_INTELLIGENCE))
 
@@ -36,13 +31,7 @@ class SubscriptionManagerBillingTest {
         runTest {
             val fakeBillingManager = FakeBillingManager(SubscriptionState.Inactive)
             // Debug build configuration
-            val subscriptionManager =
-                SubscriptionManager(
-                    isPremiumEnabledProvider = { false },
-                    isDebugBuildProvider = { true },
-                    billingManager = fakeBillingManager,
-                    isFreeLaunchModeProvider = { false },
-                )
+            val subscriptionManager = testSubscriptions(billing = fakeBillingManager, isDebug = { true })
 
             // Default in debug is FORCE_PRO
             assertTrue(subscriptionManager.hasAccess(FeatureGate.PREMIUM_INTELLIGENCE))
@@ -60,13 +49,7 @@ class SubscriptionManagerBillingTest {
     fun restorePurchases_updates_subscription_state() =
         runTest {
             val fakeBillingManager = FakeBillingManager(SubscriptionState.Inactive)
-            val subscriptionManager =
-                SubscriptionManager(
-                    isPremiumEnabledProvider = { false },
-                    isDebugBuildProvider = { false },
-                    billingManager = fakeBillingManager,
-                    isFreeLaunchModeProvider = { false },
-                )
+            val subscriptionManager = testSubscriptions(billing = fakeBillingManager)
 
             assertFalse(subscriptionManager.hasAccess(FeatureGate.BACKUP_RESTORE))
             fakeBillingManager.restorePurchases()

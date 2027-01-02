@@ -33,24 +33,12 @@ class PayslipViewModel(
     wipes: StateFlow<Int>,
     internal val financialIntelligenceRepository: com.payslipmax.pdfparser.repository.FinancialIntelligenceRepository? = null,
     internal val appIntegrityChecker: com.payslipmax.pdfparser.domain.AppIntegrityChecker = com.payslipmax.pdfparser.domain.provideAppIntegrityChecker(),
-    internal val billingManager: com.payslipmax.pdfparser.billing.BillingManager = com.payslipmax.pdfparser.billing.provideBillingManager(),
-    internal val isFreeLaunchModeProvider: () -> Boolean = { com.payslipmax.pdfparser.subscription.isFreeLaunchModePlatform() },
     internal val ratingPromptManager: RatingPromptManager = RatingPromptManager(),
     internal var reviewRequester: () -> Unit = ::requestReview,
     internal val crashReporter: com.payslipmax.pdfparser.telemetry.CrashReporter = com.payslipmax.pdfparser.telemetry.provideCrashReporter(),
 ) : ViewModel() {
     internal val _uiState = MutableStateFlow(PayslipUiState())
     val uiState: StateFlow<PayslipUiState> = _uiState.asStateFlow()
-
-    // SSOT for PRO entitlement. Defaults to FORCE_PRO in debug (preserving prior dev behaviour) and
-    // FOLLOW_FLAG in release, where the DevOverride mechanism is inert. Composables never read this
-    // directly — they go through the hasAccess/devOverride/setDevOverride façade (SubscriptionAccess.kt).
-    val subscriptionManager =
-        com.payslipmax.pdfparser.subscription.SubscriptionManager(
-            isPremiumEnabledProvider = { _uiState.value.isPremiumEnabled },
-            billingManager = billingManager,
-            isFreeLaunchModeProvider = isFreeLaunchModeProvider,
-        )
 
     /** Null until the ledger has been read, for a moment at most ([neverLate]): a list drawn without it would move when it arrives. */
     val ledgerRecords: StateFlow<List<com.payslipmax.pdfparser.database.LedgerRecordEntity>?> =
@@ -72,15 +60,6 @@ class PayslipViewModel(
         storedPayslips.map { it.payslips }.distinctUntilChanged().map { com.payslipmax.pdfparser.insights.LeaveBankCalculator.summarize(it) }
             .stateIn(viewModelScope, whileWatched(wipes), null)
 
-    // SSOT for the Premium yearly price shown across the upgrade sheet, settings card, and Insights
-    // hub. The store is the only source of truth for price: this stays null until RevenueCat
-    // resolves a live one, and stays null if it never does. There is deliberately no static
-    // fallback — a hardcoded price made a dead product render as a healthy paywall (Phase 7 debt,
-    // docs/Launch/08_ios_monetization_phaseplan.md). Consumers degrade instead (see
-    // UpgradePricingSection).
-    internal val _premiumPriceState = MutableStateFlow<String?>(null)
-    val premiumPriceState: StateFlow<String?> = _premiumPriceState.asStateFlow()
-
     // Temporary in-memory cache for the active import session; cleared immediately on dismiss or success.
     internal var pendingImportPdfBytes: ByteArray? = null
     internal var pendingImportFilename: String? = null
@@ -93,26 +72,9 @@ class PayslipViewModel(
     init {
         verifyAppIntegrity()
         observeSettings()
-        observeSubscriptionLifecycle()
-        refreshPremiumPrice()
     }
 
-    /**
-     * Re-reads the store's formatted price. Called at startup and again whenever the paywall is
-     * presented: the startup read can land before StoreKit has resolved the device's storefront
-     * and return the wrong currency, and a value read once would then be quoted for the rest of
-     * the session while Apple charges the real local price (see `PayslipViewModelBillingTest`).
-     *
-     * A fetch that returns nothing leaves the last known price in place rather than blanking it —
-     * a transient failure while the sheet is open must not disable Unlock mid-decision.
-     */
-    fun refreshPremiumPrice() {
-        viewModelScope.launch {
-            billingManager.getFormattedPrice()?.let { _premiumPriceState.value = it }
-        }
-    }
-
-    /** The app lock and Premium, until P12 and P11. Every value comes from the database, so the first one may decide whether the app starts locked. */
+    /** The app lock, until P12. Every value comes from the database, so the first one may decide whether the app starts locked. */
     private fun observeSettings() {
         var isFirstSettingsLoad = true
         viewModelScope.launch {
@@ -121,7 +83,6 @@ class PayslipViewModel(
                 isFirstSettingsLoad = false
                 _uiState.update {
                     it.copy(
-                        isPremiumEnabled = settings.isPremiumEnabled,
                         isLockEnabled = settings.isLockEnabled,
                         appPinHash = settings.appPinHash,
                         isAppLocked = settings.isLockEnabled && (isFirst || it.isAppLocked),

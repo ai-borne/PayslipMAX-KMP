@@ -1,7 +1,5 @@
 package com.payslipmax.pdfparser.ui
 
-import com.payslipmax.pdfparser.billing.FakeBillingManager
-import com.payslipmax.pdfparser.billing.SubscriptionState
 import com.payslipmax.pdfparser.database.AppSettingsEntity
 import com.payslipmax.pdfparser.domain.AppIntegrityStatus
 import com.payslipmax.pdfparser.domain.FakeAppIntegrityChecker
@@ -18,7 +16,6 @@ import kotlinx.coroutines.test.setMain
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
-import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -48,14 +45,11 @@ class PayslipViewModelStartupTest {
                     repository = repository,
                     settingsStore = AppSettingsStore(dao),
                     appIntegrityChecker = FakeAppIntegrityChecker(AppIntegrityStatus.Sideloaded("test")),
-                    billingManager = FakeBillingManager(SubscriptionState.Active()).apply { fakeFormattedPrice = "price" },
                 )
 
             val state = viewModel.uiState.value
             assertFalse(state.appIntegrityStatus.isAllowedToRun, "the integrity check must run")
             assertTrue(viewModel.shownList.isNotEmpty() && !state.isLoading, "the payslips must load")
             assertTrue(state.isAppLocked, "the settings must load, and an app with a PIN must start locked")
-            assertTrue(state.isPremiumEnabled, "the store's subscription must be followed")
-            assertEquals("price", viewModel.premiumPriceState.value, "the price must be fetched")
         }
 }

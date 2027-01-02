@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import com.payslipmax.pdfparser.billing.BillingManager
 import com.payslipmax.pdfparser.billing.SubscriptionState
 import com.payslipmax.pdfparser.rating.currentTimeMillis
 import com.payslipmax.pdfparser.ui.platform.FriendOfferStore
@@ -18,6 +19,7 @@ import com.payslipmax.pdfparser.ui.screens.backupDateText
 import com.payslipmax.pdfparser.ui.theme.AppDimensions
 import com.payslipmax.pdfparser.ui.theme.AppStringsFriendOffer
 import kotlinx.coroutines.flow.StateFlow
+import org.koin.compose.koinInject
 
 /**
  * Read-only rule for the renewal heads-up. Pure: state, store, config and the clock in, text or null out. It never changes
@@ -43,7 +45,7 @@ object FriendOfferRenewalNotice {
 /** Shows the notice above a card on Settings and the Premium screen; emits nothing unless the Friend Offer is enabled and the rule fires. */
 @Composable
 fun FriendOfferRenewalNotice(
-    billingState: StateFlow<SubscriptionState>,
+    billingState: StateFlow<SubscriptionState> = koinInject<BillingManager>().subscriptionState,
     enabled: Boolean = isFriendOfferEnabled(),
     store: FriendOfferStore = friendOfferStore(),
     config: FriendOfferConfig = FriendOfferConfig.DEFAULT,
