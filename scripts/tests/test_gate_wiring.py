@@ -114,6 +114,44 @@ class CiCacheTest(unittest.TestCase):
         self.assertIn("cache-read-only: ${{ github.ref != 'refs/heads/main' }}", action)
         self.assertRegex(action, r"github\.ref == 'refs/heads/main'\n      uses: actions/cache@[0-9a-f]{40} ")
         self.assertRegex(action, r"github\.ref != 'refs/heads/main'\n      uses: actions/cache/restore@[0-9a-f]{40} ")
+        self.assertEqual(action.count("uses: actions/cache@"), 1, "a cache step without the rule that only main writes")
+        keep = read(".github", "actions", "keep-robolectric", "action.yml")
+        self.assertEqual(keep.count("uses: actions/cache"), 1)
+        self.assertRegex(keep, r"github\.ref == 'refs/heads/main' && steps\.held\.outputs\.key != ''\n      uses: actions/cache/save@[0-9a-f]{40} ")
+
+    def test_the_unit_test_jobs_keep_robolectrics_android_files(self):
+        """Robolectric downloads them while the tests run. On 2027-01-02 Maven Central refused (HTTP 429) and 808 tests failed on main."""
+        jobs = re.split(r"(?m)^  (?=[a-z0-9-]+:$)", read(".github", "workflows", "ci.yml"))
+        for gate in UNIT_TASKS:
+            (job,) = [j for j in jobs if f"run: scripts/gates.sh {gate}\n" in j]
+            restored = job.index("uses: ./.github/actions/setup-kmp\n        with:\n          robolectric: 'true'\n")
+            self.assertLess(restored, job.index(f"run: scripts/gates.sh {gate}\n"), gate)
+            self.assertLess(job.index(f"run: scripts/gates.sh {gate}\n"), job.index("uses: ./.github/actions/keep-robolectric\n"), gate)
+
+    def test_robolectrics_files_are_saved_only_when_a_run_fetched_something_new(self):
+        """Tests that Gradle takes from its cache download nothing, so a run may hold half a set. That set must be completed by a later run, not stay for good."""
+        keep = read(".github", "actions", "keep-robolectric", "action.yml")
+        script = re.search(r"(?s)run: \|\n(.*?)\n\n", keep).group(1)
+
+        def key(*held, restored="", run="1"):
+            with tempfile.TemporaryDirectory() as home:
+                for version in held:
+                    os.makedirs(os.path.join(home, ".m2/repository/org/robolectric/android-all-instrumented", version))
+                out = os.path.join(home, "out")
+                open(out, "w", encoding="utf-8").close()
+                env = {**os.environ, "HOME": home, "GITHUB_OUTPUT": out, "RUNNER_OS": "Linux", "ROBOLECTRIC_RESTORED": restored,
+                       "GITHUB_RUN_ID": run, "GITHUB_RUN_ATTEMPT": "1", "GITHUB_JOB": "unit"}
+                subprocess.run(["bash", "-eo", "pipefail", "-c", script], env=env, check=True)
+                with open(out, encoding="utf-8") as fh:
+                    return fh.read().strip().removeprefix("key=")
+
+        self.assertEqual(key(), "", "nothing was downloaded, so nothing may be saved")
+        half, full = key("14-a"), key("13-b", "14-a")
+        self.assertTrue(half.startswith("robolectric-Linux-"), "setup-kmp looks for this beginning")
+        self.assertEqual(key("14-a", restored=half), "", "nothing new")
+        self.assertEqual(key("14-a", "13-b", restored=full), "", "nothing new")
+        # Two jobs of one run save side by side: the full set may be followed by half a set, which is then the newest.
+        self.assertNotIn(key("13-b", "14-a", restored=half, run="2"), ("", full))
 
 
 if __name__ == "__main__":

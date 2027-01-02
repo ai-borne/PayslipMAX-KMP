@@ -1,10 +1,13 @@
 # Shared setup of every job that runs Gradle (.github/workflows/ci.yml).
 # Caches are written by runs on main only; a pull request or any other branch can only read them.
 name: Set up KMP build
-description: JDK, Gradle with its cache and, for iOS jobs, the Kotlin/Native cache.
+description: JDK, Gradle with its cache and, for the jobs that ask, the Kotlin/Native or the Robolectric cache.
 inputs:
   konan:
     description: "'true' on macOS jobs, to cache the Kotlin/Native compiler and compiled dependencies (~/.konan)."
+    default: 'false'
+  robolectric:
+    description: "'true' on jobs that run the Android unit tests, to restore the Android files Robolectric needs. Such a job also runs ./.github/actions/keep-robolectric after its tests."
     default: 'false'
 runs:
   using: composite
@@ -34,6 +37,21 @@ runs:
       with:
         path: ~/.konan
         key: konan-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('gradle/libs.versions.toml') }}
+
+    # The newest set that ./.github/actions/keep-robolectric saved on main. Its key ends in the run that saved it, so it is found by its beginning.
+    - name: Restore Robolectric's Android files
+      id: robolectric
+      if: inputs.robolectric == 'true'
+      uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
+      with:
+        path: ~/.m2/repository/org/robolectric
+        key: robolectric-${{ runner.os }}-newest
+        restore-keys: robolectric-${{ runner.os }}-
+
+    - name: Remember which of Robolectric's files were restored
+      if: inputs.robolectric == 'true'
+      shell: bash
+      run: echo "ROBOLECTRIC_RESTORED=${{ steps.robolectric.outputs.cache-matched-key }}" >> "$GITHUB_ENV"
 
     - name: Make Gradle Wrapper Executable
       shell: bash

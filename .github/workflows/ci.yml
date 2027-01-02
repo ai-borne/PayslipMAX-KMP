@@ -147,9 +147,14 @@ jobs:
 
       - name: Set up JDK and Gradle
         uses: ./.github/actions/setup-kmp
+        with:
+          robolectric: 'true'
 
       - name: Run Unit Tests (Debug, Android + Common)
         run: scripts/gates.sh unit-debug
+
+      - name: Keep Robolectric's Android Files
+        uses: ./.github/actions/keep-robolectric
 
       - name: Publish Test Report
         uses: mikepenz/action-junit-report@v4
@@ -179,9 +184,14 @@ jobs:
 
       - name: Set up JDK and Gradle
         uses: ./.github/actions/setup-kmp
+        with:
+          robolectric: 'true'
 
       - name: Run Unit Tests (Release, Android + Common)
         run: scripts/gates.sh unit-release
+
+      - name: Keep Robolectric's Android Files
+        uses: ./.github/actions/keep-robolectric
 
       - name: Publish Test Report
         uses: mikepenz/action-junit-report@v4

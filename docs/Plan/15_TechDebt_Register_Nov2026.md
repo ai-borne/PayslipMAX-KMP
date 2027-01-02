@@ -119,6 +119,7 @@ Steps: (a) a JVM test builds a PDF in-test with PDFBox, runs `extractTokenized`,
 | 37 | "Reset App & Clear Data" says it also wipes the passcode configuration, but it clears only the stored data: the PIN stays on. Seen on the Pixel 2027-01-01; older than plan 17 P7. Owner decision 2027-01-01: the wipe also clears the PIN and leftover PDF copies; name, CDA, PAN, Premium, theme and the telemetry choice stay. Due with P10 | Low | Low (one settings write, or one line of text) | `clearAllData` in `PayslipViewModelExtensions.kt`, plan 17 P10 |
 | 38 | Added payslip lines already lost by the old one-field fix (plan 17 P8, fault C2). The line was rewritten as an edit of a line the payslip does not have, so no screen shows it. Its row still holds the code and the amount, but not its side: the stored side is a guess. Owner decision 2027-01-01: never delete such a row, and keep it exactly as it is when the month is saved again. The officer can add the line again by hand | Low (the cause is removed in P8) | Medium (a repair would have to guess earning or deduction) | `CorrectionScreenContract.theRowOfALineLostEarlierIsKeptWhenTheMonthIsSavedAgain` |
 | 39 | The minified device smoke passes only on a device with Premium, and its script runs on whatever device is attached, also a phone; only the pre-push hook prevents that. Owner decision 2027-01-01: it must also pass without Premium by checking the locked screens, with no Premium bypass in the build | Medium (it cannot run on a fresh emulator) | Low (test and script only) | `guideSmokeTest/`, `scripts/run_guide_minified_smoke.sh` |
+| 40 | Robolectric downloads its Android files from Maven Central while the tests run, and CI did not keep them, so each test job downloaded them again. On 2027-01-02 the site refused one job on `main` after PR #54 (HTTP 429, too many requests) and 808 tests failed; the same code had passed on the branch | Medium (turns a good push red) | Low (CI setup only) | `.github/actions/setup-kmp/action.yml` |
 
 - [ ] 29 · - [x] 30 (2027-01-01, test code only. **Cause, proven:** after a PDF preview has loaded, iOS's keyboard service, another process, tells the app to make a
       `UITextEffectsWindow`; iOS keeps that window until the app ends. Both window tests counted every visible window, so when it arrived after the first count the number never came
@@ -133,6 +134,9 @@ Steps: (a) a JVM test builds a PDF in-test with PDFBox, runs `extractTokenized`,
 - [x] 39 (2027-01-01, plan 17 P8, test and script only. The smoke reads Settings, checks the open or the locked screens and prints which. The script picks an emulator and refuses a phone
       before it builds. Passed locked on the real R8 build, and with Premium through a temporary local patch that was never committed. **Limit:** a locked run does not prove an open card, the
       worksheet or writing a backup on R8; the release checklist says to check those by hand.)
+- [x] 40 (2027-01-02, CI setup only. The two unit test jobs restore `~/.m2/repository/org/robolectric` and, on `main` only, save it under the Android versions it holds, so a run that
+      fetched only some of them is completed by a later one. **Shown locally:** with the site blocked, a Robolectric test passes when the files are there and fails as on `main` when they
+      are not. **Limit:** a version that no run on `main` has fetched yet is still downloaded.)
 
 ## Closed / accepted — no work
 
