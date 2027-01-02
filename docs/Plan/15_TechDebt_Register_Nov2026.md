@@ -134,9 +134,9 @@ Steps: (a) a JVM test builds a PDF in-test with PDFBox, runs `extractTokenized`,
 - [x] 39 (2027-01-01, plan 17 P8, test and script only. The smoke reads Settings, checks the open or the locked screens and prints which. The script picks an emulator and refuses a phone
       before it builds. Passed locked on the real R8 build, and with Premium through a temporary local patch that was never committed. **Limit:** a locked run does not prove an open card, the
       worksheet or writing a backup on R8; the release checklist says to check those by hand.)
-- [x] 40 (2027-01-02, CI setup only. The two unit test jobs now keep `~/.m2/repository/org/robolectric` between runs; only `main` writes it. **Shown locally:** with the site blocked, a
-      Robolectric test passes when the files are there and fails as on `main` when they are not. **Limit:** the first run on `main`, a new Robolectric version or a new Android version in a
-      test still downloads.)
+- [x] 40 (2027-01-02, CI setup only. The two unit test jobs restore `~/.m2/repository/org/robolectric` and, on `main` only, save it under the Android versions it holds, so a run that
+      fetched only some of them is completed by a later one. **Shown locally:** with the site blocked, a Robolectric test passes when the files are there and fails as on `main` when they
+      are not. **Limit:** a version that no run on `main` has fetched yet is still downloaded.)
 
 ## Closed / accepted — no work
 

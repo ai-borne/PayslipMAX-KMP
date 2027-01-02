@@ -1,0 +1,25 @@
+# Runs after the unit tests (.github/workflows/ci.yml). Robolectric downloads its Android files while they run; Gradle's cache leaves them out,
+# and Maven Central sometimes refuses a runner (HTTP 429). Written by runs on main only; a pull request or any other branch can only read them.
+name: Keep Robolectric's Android files
+description: Saves the Android files Robolectric downloaded, so that the next run does not need the site.
+runs:
+  using: composite
+  steps:
+    # Tests that Gradle takes from its cache download nothing, so one run may hold only some of the Android versions. The key therefore names them,
+    # and a run that fetched one it had not restored saves the fuller set. The run number makes that set the newest even if its versions were saved before.
+    - name: Name what is held, if anything is new
+      id: held
+      shell: bash
+      run: |
+        versions=$(cd ~/.m2/repository/org/robolectric/android-all-instrumented 2>/dev/null && ls | LC_ALL=C sort | tr '\n' '_' || true)
+        key="robolectric-$RUNNER_OS-$versions"
+        if [ -n "$versions" ] && [[ "$ROBOLECTRIC_RESTORED" != "$key"-* ]]; then
+          echo "key=$key-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$GITHUB_JOB" >> "$GITHUB_OUTPUT"
+        fi
+
+    - name: Save them (main only)
+      if: github.ref == 'refs/heads/main' && steps.held.outputs.key != ''
+      uses: actions/cache/save@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
+      with:
+        path: ~/.m2/repository/org/robolectric
+        key: ${{ steps.held.outputs.key }}

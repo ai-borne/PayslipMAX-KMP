@@ -7,7 +7,7 @@ inputs:
     description: "'true' on macOS jobs, to cache the Kotlin/Native compiler and compiled dependencies (~/.konan)."
     default: 'false'
   robolectric:
-    description: "'true' on jobs that run the Android unit tests, to cache the Android files Robolectric downloads while they run (~/.m2)."
+    description: "'true' on jobs that run the Android unit tests, to restore the Android files Robolectric needs. Such a job also runs ./.github/actions/keep-robolectric after its tests."
     default: 'false'
 runs:
   using: composite
@@ -38,23 +38,20 @@ runs:
         path: ~/.konan
         key: konan-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('gradle/libs.versions.toml') }}
 
-    # Gradle does not know about these files, so its cache leaves them out, and Maven Central sometimes refuses a runner (HTTP 429).
-    # The two build files name the Robolectric version. A test that asks for a new Android version downloads it until one of them changes.
-    - name: Restore and save Robolectric's Android files (main)
-      if: inputs.robolectric == 'true' && github.ref == 'refs/heads/main'
-      uses: actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
-      with:
-        path: ~/.m2/repository/org/robolectric
-        key: robolectric-${{ runner.os }}-${{ hashFiles('shared/build.gradle.kts', 'composeApp/build.gradle.kts') }}
-        restore-keys: robolectric-${{ runner.os }}-
-
-    - name: Restore Robolectric's Android files (read only)
-      if: inputs.robolectric == 'true' && github.ref != 'refs/heads/main'
+    # The newest set that ./.github/actions/keep-robolectric saved on main. Its key ends in the run that saved it, so it is found by its beginning.
+    - name: Restore Robolectric's Android files
+      id: robolectric
+      if: inputs.robolectric == 'true'
       uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
       with:
         path: ~/.m2/repository/org/robolectric
-        key: robolectric-${{ runner.os }}-${{ hashFiles('shared/build.gradle.kts', 'composeApp/build.gradle.kts') }}
+        key: robolectric-${{ runner.os }}-newest
         restore-keys: robolectric-${{ runner.os }}-
+
+    - name: Remember which of Robolectric's files were restored
+      if: inputs.robolectric == 'true'
+      shell: bash
+      run: echo "ROBOLECTRIC_RESTORED=${{ steps.robolectric.outputs.cache-matched-key }}" >> "$GITHUB_ENV"
 
     - name: Make Gradle Wrapper Executable
       shell: bash
