@@ -112,8 +112,18 @@ class CiCacheTest(unittest.TestCase):
     def test_only_main_may_write_a_build_cache(self):
         action = read(".github", "actions", "setup-kmp", "action.yml")
         self.assertIn("cache-read-only: ${{ github.ref != 'refs/heads/main' }}", action)
-        self.assertRegex(action, r"github\.ref == 'refs/heads/main'\n      uses: actions/cache@[0-9a-f]{40} ")
-        self.assertRegex(action, r"github\.ref != 'refs/heads/main'\n      uses: actions/cache/restore@[0-9a-f]{40} ")
+        for what in ("konan", "robolectric"):
+            wanted = rf"inputs\.{what} == 'true' && github\.ref"
+            self.assertRegex(action, wanted + r" == 'refs/heads/main'\n      uses: actions/cache@[0-9a-f]{40} ")
+            self.assertRegex(action, wanted + r" != 'refs/heads/main'\n      uses: actions/cache/restore@[0-9a-f]{40} ")
+        self.assertEqual(action.count("uses: actions/cache@"), 2, "a cache step without the rule that only main writes")
+
+    def test_the_unit_test_jobs_keep_robolectrics_android_files(self):
+        """Robolectric downloads them while the tests run. On 2027-01-02 Maven Central refused (HTTP 429) and 808 tests failed on main."""
+        jobs = re.split(r"(?m)^  (?=[a-z0-9-]+:$)", read(".github", "workflows", "ci.yml"))
+        for gate in UNIT_TASKS:
+            (job,) = [j for j in jobs if f"run: scripts/gates.sh {gate}\n" in j]
+            self.assertIn("uses: ./.github/actions/setup-kmp\n        with:\n          robolectric: 'true'\n", job, gate)
 
 
 if __name__ == "__main__":
