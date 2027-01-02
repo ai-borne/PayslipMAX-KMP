@@ -226,4 +226,11 @@ dependencies {
     add("kspIosArm64", libs.androidx.room.compiler)
     add("kspIosSimulatorArm64", libs.androidx.room.compiler)
     add("androidMainImplementation", platform(libs.firebase.bom))
+    // Raises the versions PDFBox and Firebase Analytics bring in, for security fixes. A constraint adds no library by itself.
+    constraints {
+        add("androidMainImplementation", libs.bouncycastle.bcprov)
+        add("androidMainImplementation", libs.bouncycastle.bcpkix)
+        add("androidMainImplementation", libs.bouncycastle.bcutil)
+        add("androidMainImplementation", libs.guava)
+    }
 }

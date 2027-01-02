@@ -26,6 +26,9 @@ play-asset-delivery = "2.2.2"
 play-review = "2.0.2"
 mlkit-document-scanner = "16.0.0"
 purchases-kmp = "3.10.1"
+# Security floors for libraries that others bring in (see the constraints in shared/build.gradle.kts)
+bouncycastle = "1.87"
+guava = "33.8.0-android"
 
 [libraries]
 litertlm-android = { module = "com.google.ai.edge.litertlm:litertlm-android", version.ref = "litertlm-android" }
@@ -51,6 +54,12 @@ koin-test = { module = "io.insert-koin:koin-test", version.ref = "koin" }
 
 # PDFBox for Android PDF parsing
 pdfbox-android = { module = "com.tom-roush:pdfbox-android", version = "2.0.27.0" }
+
+# Security floors only: nothing here is used directly. PDFBox brings Bouncy Castle 1.72, Firebase Analytics brings Guava 31.1.
+bouncycastle-bcprov = { module = "org.bouncycastle:bcprov-jdk15to18", version.ref = "bouncycastle" }
+bouncycastle-bcpkix = { module = "org.bouncycastle:bcpkix-jdk15to18", version.ref = "bouncycastle" }
+bouncycastle-bcutil = { module = "org.bouncycastle:bcutil-jdk15to18", version.ref = "bouncycastle" }
+guava = { module = "com.google.guava:guava", version.ref = "guava" }
 
 # On-device smoke (:guideSmokeTest)
 androidx-test-runner = { module = "androidx.test:runner", version.ref = "androidx-test-runner" }
