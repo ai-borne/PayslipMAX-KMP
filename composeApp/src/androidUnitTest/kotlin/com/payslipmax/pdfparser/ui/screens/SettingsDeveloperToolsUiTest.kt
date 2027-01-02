@@ -19,6 +19,7 @@ import com.payslipmax.pdfparser.testing.modelDownloadTestModule
 import com.payslipmax.pdfparser.testing.preferencesTestModule
 import com.payslipmax.pdfparser.testing.supportTestModules
 import com.payslipmax.pdfparser.ui.PayslipViewModel
+import com.payslipmax.pdfparser.ui.datatools.dataToolsTestModule
 import com.payslipmax.pdfparser.ui.testPayslipViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -86,7 +87,7 @@ class SettingsDeveloperToolsUiTest {
                     factory { FirstSection() } bind DeveloperToolsSection::class
                     factory { SecondSection() } bind DeveloperToolsSection::class
                 }
-            setContent { WithTestKoin(sections, preferencesTestModule(), modelDownloadTestModule(), backup, *support) { SettingsScreen(viewModel = viewModel, onNavigateTo = {}) } }
+            setContent { WithTestKoin(sections, preferencesTestModule(), modelDownloadTestModule(), dataToolsTestModule(), backup, *support) { SettingsScreen(viewModel = viewModel, onNavigateTo = {}) } }
             testDispatcher.scheduler.runCurrent()
 
             onNodeWithText(FIRST_LABEL).performScrollTo().assertIsDisplayed()
@@ -96,7 +97,7 @@ class SettingsDeveloperToolsUiTest {
     @Test
     fun settingsRendersNoDeveloperSectionWhenKoinProvidesNone() =
         runComposeUiTest {
-            setContent { WithTestKoin(preferencesTestModule(), modelDownloadTestModule(), backup, *support) { SettingsScreen(viewModel = viewModel, onNavigateTo = {}) } }
+            setContent { WithTestKoin(preferencesTestModule(), modelDownloadTestModule(), dataToolsTestModule(), backup, *support) { SettingsScreen(viewModel = viewModel, onNavigateTo = {}) } }
             testDispatcher.scheduler.runCurrent()
 
             assertEquals(0, onAllNodesWithText("developer section", substring = true).fetchSemanticsNodes().size)

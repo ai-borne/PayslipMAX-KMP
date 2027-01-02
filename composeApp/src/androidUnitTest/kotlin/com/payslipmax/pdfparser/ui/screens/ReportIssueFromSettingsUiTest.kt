@@ -25,6 +25,7 @@ import com.payslipmax.pdfparser.testing.modelDownloadTestModule
 import com.payslipmax.pdfparser.testing.preferencesTestModule
 import com.payslipmax.pdfparser.testing.supportTestModules
 import com.payslipmax.pdfparser.ui.PayslipViewModel
+import com.payslipmax.pdfparser.ui.datatools.dataToolsTestModule
 import com.payslipmax.pdfparser.ui.testPayslipViewModel
 import com.payslipmax.pdfparser.ui.theme.AppStringsSupport
 import kotlinx.coroutines.Dispatchers
@@ -81,7 +82,7 @@ class ReportIssueFromSettingsUiTest {
 
     private fun ComposeUiTest.showSettings() {
         val support = supportTestModules(emailSender = { to, subject, body -> sent += SentEmail(to, subject, body) }, billingManager = billing)
-        setContent { WithTestKoin(preferencesTestModule(), modelDownloadTestModule(), backupViewModelTestModule(testDispatcher), *support) { SettingsScreen(viewModel = viewModel, onNavigateTo = {}) } }
+        setContent { WithTestKoin(preferencesTestModule(), modelDownloadTestModule(), dataToolsTestModule(), backupViewModelTestModule(testDispatcher), *support) { SettingsScreen(viewModel = viewModel, onNavigateTo = {}) } }
         testDispatcher.scheduler.runCurrent()
     }
 

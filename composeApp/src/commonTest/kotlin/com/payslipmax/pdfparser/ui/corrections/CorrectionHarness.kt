@@ -12,6 +12,7 @@ import com.payslipmax.pdfparser.repository.AuditHistoryUpdater
 import com.payslipmax.pdfparser.repository.FinancialIntelligenceRepository
 import com.payslipmax.pdfparser.repository.PayslipRepository
 import com.payslipmax.pdfparser.repository.PayslipStore
+import com.payslipmax.pdfparser.repository.StoredDataGate
 import com.payslipmax.pdfparser.testing.FakePayslipDao
 import com.payslipmax.pdfparser.testing.FakePdfParser
 import com.payslipmax.pdfparser.testing.SyntheticMonths
@@ -36,6 +37,7 @@ abstract class CorrectionHarness {
     protected val payslips = WatchedPayslipsDao(stored)
     protected val dao = WatchedCorrectionsDao(payslips)
     protected val repository = PayslipRepository(dao, FakePdfParser(), Dispatchers.Unconfined)
+    protected val gate = StoredDataGate()
     private lateinit var process: CoroutineScope
     protected lateinit var store: PayslipStore
     protected lateinit var corrections: CorrectionSessionViewModel
@@ -60,7 +62,7 @@ abstract class CorrectionHarness {
 
     /** Builds the class under test, with an audit of the test's own if it needs one. */
     protected fun open(audit: FinancialIntelligenceRepository = FinancialIntelligenceRepository(dao, Dispatchers.Unconfined)) {
-        corrections = CorrectionSessionViewModel(repository, store, AuditHistoryUpdater(store, repository, audit, process))
+        corrections = CorrectionSessionViewModel(repository, store, AuditHistoryUpdater(store, repository, audit, gate, process), gate)
     }
 
     protected fun month(

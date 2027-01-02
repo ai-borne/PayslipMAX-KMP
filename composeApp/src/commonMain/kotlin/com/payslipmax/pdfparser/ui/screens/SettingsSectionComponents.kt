@@ -128,13 +128,9 @@ fun DataManagementSection(
         )
         VaultSizeSettings()
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-        ReparseAllCard(
-            onReparseClick = { pw, onComplete -> viewModel.reparseAllPayslips(pw, onComplete) },
-        )
+        ReparseAllCard()
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-        DangerZoneCard(
-            onDeleteAllClick = { viewModel.clearAllData() },
-        )
+        DangerZoneCard()
     }
 }
 

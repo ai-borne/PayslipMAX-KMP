@@ -15,9 +15,7 @@ class AndroidPageShare(
 
     override fun present(path: String) = share(File(path))
 
-    override fun delete(path: String) {
-        File(path).delete()
-    }
+    override fun delete(path: String): Boolean = deletePrivateFile(path)
 }
 
 actual fun providePageShare(): PageShare = AndroidPageShare()

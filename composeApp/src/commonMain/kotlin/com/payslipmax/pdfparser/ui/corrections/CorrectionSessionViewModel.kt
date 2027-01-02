@@ -9,6 +9,7 @@ import com.payslipmax.pdfparser.logging.Logger
 import com.payslipmax.pdfparser.repository.AuditHistoryUpdater
 import com.payslipmax.pdfparser.repository.PayslipRepository
 import com.payslipmax.pdfparser.repository.PayslipStore
+import com.payslipmax.pdfparser.repository.StoredDataGate
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -30,6 +31,7 @@ class CorrectionSessionViewModel(
     private val repository: PayslipRepository,
     private val store: PayslipStore,
     private val auditHistory: AuditHistoryUpdater,
+    private val gate: StoredDataGate,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(CorrectionUiState())
     val uiState: StateFlow<CorrectionUiState> = _uiState.asStateFlow()
@@ -77,7 +79,7 @@ class CorrectionSessionViewModel(
         val session = _uiState.value.session?.takeIf { it.isEditing && !it.isSaving } ?: return
         val saving = session.copy(isSaving = true, hasSaveFailed = false)
         _uiState.value = CorrectionUiState(saving)
-        viewModelScope.launch { finish(saving) { saving } }
+        viewModelScope.launch { gate.job { finish(saving) { saving } } }
     }
 
     /** Stores one field of [month], put right outside edit mode; ignored while another is being stored. If it fails, edit mode opens with the value in it. */
@@ -89,7 +91,7 @@ class CorrectionSessionViewModel(
         opening?.cancel()
         val fix = CorrectionSession(month, isEditing = false, isSaving = true)
         _uiState.value = CorrectionUiState(fix)
-        viewModelScope.launch { finish(fix) { read(month)?.with(correction) } }
+        viewModelScope.launch { gate.job { finish(fix) { read(month)?.with(correction) } } }
     }
 
     /** The officer drops the edits. Not while a save runs: it may still fail, and then they are needed. */

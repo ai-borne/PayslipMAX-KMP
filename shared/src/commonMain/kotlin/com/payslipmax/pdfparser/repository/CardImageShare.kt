@@ -6,7 +6,7 @@ package com.payslipmax.pdfparser.repository
  * private cache or temporary directory under one fixed name; like an order page it stays until the next share or launch on Android
  * (the sheet cannot say when its target has finished reading) and is deleted when the sheet closes on iOS. A failure removes it at once.
  */
-interface CardImageShare {
+interface CardImageShare : PrivateCopy {
     /**
      * Writes [png] to the private file and opens the share sheet on it with [caption] beside it. The caller zeroes [png] afterwards;
      * nothing here keeps it. The two parameters are the whole input on purpose: no note, figure or name has a way in.
@@ -15,9 +15,6 @@ interface CardImageShare {
         png: ByteArray,
         caption: String,
     ): Result<Unit>
-
-    /** Deletes an image file a share sheet or a killed process left behind. */
-    fun sweep()
 }
 
 /** The one name the shared image has on every platform; it is also the name the share target sees. */
@@ -39,7 +36,8 @@ abstract class FileCardImageShare : CardImageShare {
         caption: String,
     )
 
-    protected abstract fun delete(path: String)
+    /** True when the file is gone. */
+    protected abstract fun delete(path: String): Boolean
 
     override fun share(
         png: ByteArray,
@@ -50,7 +48,5 @@ abstract class FileCardImageShare : CardImageShare {
             present(path, caption)
         }, ::CardImageShareException)
 
-    override fun sweep() {
-        runCatching { delete(path) }
-    }
+    override fun sweep(): Boolean = runCatching { delete(path) }.getOrDefault(false)
 }

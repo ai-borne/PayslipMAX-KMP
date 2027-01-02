@@ -23,12 +23,14 @@ final class PdfPreviewWindowTests: WindowTestCase {
         }
     }
 
-    private let fileName = "PayslipMax-test.pdf"
-    private var filePath: String { NSTemporaryDirectory() + fileName }
+    private var filePath: String { NSTemporaryDirectory() + "PayslipMax-test.pdf" }
+    private var closedPreviews: [String] = []
 
-    private func openPreview(named name: String? = nil) {
+    /// As the Kotlin side does it: the copy is written first, and is its owner's to delete once the preview has closed.
+    private func openPreview(_ name: String = "first") throws {
         let pdf = UIGraphicsPDFRenderer(bounds: CGRect(x: 0, y: 0, width: 200, height: 200)).pdfData { $0.beginPage() }
-        PdfPreviewPresenter.present(bytes: pdf.toKotlinByteArray(), name: name ?? fileName)
+        try pdf.write(to: URL(fileURLWithPath: filePath))
+        PdfPreviewPresenter.present(path: filePath) { self.closedPreviews.append(name) }
     }
 
     /// What QuickLook does when the user taps Done: it dismisses itself, then tells its delegate.
@@ -41,12 +43,13 @@ final class PdfPreviewWindowTests: WindowTestCase {
     override func tearDown() async throws {
         closeComposeLikeWindow()
         if try preview != nil { try closePreview() }
+        try? FileManager.default.removeItem(atPath: filePath)
     }
 
     func test_thePreviewOutlivesTheComposeSheetItWasOpenedFrom() throws {
         try openComposeLikeWindow()
 
-        openPreview()
+        try openPreview()
         try wait("the preview opens") { try preview != nil }
         closeComposeLikeWindow()
         RunLoop.current.run(until: Date().addingTimeInterval(1))
@@ -57,7 +60,7 @@ final class PdfPreviewWindowTests: WindowTestCase {
     func test_thePreviewIsAboveAComposeSheetThatStaysOpen() throws {
         try openComposeLikeWindow()
 
-        openPreview()
+        try openPreview()
         try wait("the preview opens") { try preview != nil }
 
         let window = try XCTUnwrap(try preview?.presentingViewController?.view.window)
@@ -66,29 +69,37 @@ final class PdfPreviewWindowTests: WindowTestCase {
         try closePreview()
     }
 
-    func test_closingThePreviewDeletesThePrivateCopyAndLeavesNoWindowOverTheApp() throws {
+    func test_closingThePreviewGivesThePrivateCopyBackOnceAndLeavesNoWindowOverTheApp() throws {
         let before = try openWindows
-        openPreview()
+        try openPreview()
         try wait("the preview opens") { try preview != nil }
-        XCTAssertTrue(FileManager.default.fileExists(atPath: filePath), "the preview reads the file while it is open")
+        XCTAssertEqual(closedPreviews, [], "the preview reads the file while it is open")
 
         try closePreview()
 
-        XCTAssertFalse(FileManager.default.fileExists(atPath: filePath), "a payslip PDF must not stay in the temporary folder")
+        XCTAssertEqual(closedPreviews, ["first"], "told once, the owner deletes the payslip's copy")
         try wait("no window is left over the app") { try openWindows == before }
         let key = try XCTUnwrap(try scene.windows.first(where: \.isKeyWindow), "the app can take input again")
         XCTAssertEqual(key.windowLevel, .normal, "the app's own window is key again")
     }
 
-    func test_aNameThatClimbsOutOfTheTemporaryFolderIsKeptInside() throws {
-        let escaped = (NSTemporaryDirectory() as NSString).deletingLastPathComponent + "/PayslipMax-escaped.pdf"
-        defer { try? FileManager.default.removeItem(atPath: escaped) }
+    /// A second tap on View Original before the first preview is up opens two; each has a copy of its own, and only the closed one may go.
+    func test_closingOnePreviewGivesBackOnlyItsOwnCopy() throws {
+        try openPreview("first")
+        try openPreview("second")
+        try wait("both previews open") { try openPreviews().count == 2 }
 
-        openPreview(named: "../PayslipMax-escaped.pdf")
-        try wait("the preview opens") { try preview != nil }
+        for preview in try openPreviews() {
+            let before = closedPreviews.count
+            preview.dismiss(animated: false)
+            preview.delegate?.previewControllerDidDismiss?(preview)
+            XCTAssertEqual(closedPreviews.count, before + 1)
+        }
 
-        XCTAssertFalse(FileManager.default.fileExists(atPath: escaped), "a name from a restored backup must not write outside the temporary folder")
-        XCTAssertTrue(FileManager.default.fileExists(atPath: NSTemporaryDirectory() + "PayslipMax-escaped.pdf"))
-        try closePreview()
+        XCTAssertEqual(closedPreviews.sorted(), ["first", "second"])
+    }
+
+    private func openPreviews() throws -> [QLPreviewController] {
+        try scene.windows.filter { !$0.isHidden }.compactMap { $0.rootViewController?.presentedViewController as? QLPreviewController }
     }
 }

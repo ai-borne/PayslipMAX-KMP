@@ -7,9 +7,7 @@ import com.payslipmax.pdfparser.database.BackupRows
 import com.payslipmax.pdfparser.database.PayslipPdfEntity
 import com.payslipmax.pdfparser.database.toEncryptedEntity
 import com.payslipmax.pdfparser.testing.SyntheticMonths
-import com.payslipmax.pdfparser.ui.clearAllData
 import com.payslipmax.pdfparser.ui.onFilePicked
-import com.payslipmax.pdfparser.ui.reparseAllPayslips
 import com.payslipmax.pdfparser.ui.theme.AppStrings
 import com.payslipmax.pdfparser.ui.theme.AppStringsPremium
 import kotlinx.coroutines.runBlocking
@@ -35,7 +33,7 @@ abstract class CurrentFiguresScreensContract : MonthScreenHarness() {
             assertShows(reader, stored)
             parser.result = Result.success(reparsed)
 
-            viewModel.reparseAllPayslips("pw") {}
+            reparse.reparse("pw")
 
             assertShows(reader, reparsed)
         }
@@ -83,7 +81,7 @@ abstract class CurrentFiguresScreensContract : MonthScreenHarness() {
         open(reader)
         assertShows(reader, stored)
 
-        viewModel.clearAllData()
+        tools.wipe.wipe()
         waitForIdle()
         assertTrue(isShown(emptyLine))
         reader.textsFor(stored).forEach { assertFalse(isShown(it), "$reader still shows a wiped payslip") }
@@ -111,7 +109,7 @@ abstract class CurrentFiguresScreensContract : MonthScreenHarness() {
             waitForIdle()
             assertTrue(isShown(stored.monthName))
 
-            viewModel.clearAllData()
+            tools.wipe.wipe()
             waitForIdle()
             assertTrue(isShown(AppStrings.historyEmptyState) && !isShown(stored.monthName))
 

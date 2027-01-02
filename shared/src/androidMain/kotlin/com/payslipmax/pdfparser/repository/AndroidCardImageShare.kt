@@ -18,9 +18,7 @@ class AndroidCardImageShare(
         caption: String,
     ) = share(File(path), caption)
 
-    override fun delete(path: String) {
-        File(path).delete()
-    }
+    override fun delete(path: String): Boolean = deletePrivateFile(path)
 }
 
 actual fun provideCardImageShare(): CardImageShare = AndroidCardImageShare()

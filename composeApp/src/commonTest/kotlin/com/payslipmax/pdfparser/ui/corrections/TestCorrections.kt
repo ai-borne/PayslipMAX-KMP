@@ -1,6 +1,7 @@
 package com.payslipmax.pdfparser.ui.corrections
 
 import androidx.lifecycle.viewModelScope
+import com.payslipmax.pdfparser.repository.StoredDataGate
 import com.payslipmax.pdfparser.ui.PayslipViewModel
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.job
@@ -8,8 +9,8 @@ import org.koin.core.module.Module
 import org.koin.dsl.module
 
 /** The corrections of the payslips this view model shows, for a test that draws the payslip page or the whole app. They end with the view model. */
-fun PayslipViewModel.testCorrections(): CorrectionSessionViewModel =
-    CorrectionSessionViewModel(repository, payslipStore, auditHistory).also { corrections ->
+fun PayslipViewModel.testCorrections(gate: StoredDataGate = StoredDataGate()): CorrectionSessionViewModel =
+    CorrectionSessionViewModel(repository, payslipStore, auditHistory, gate).also { corrections ->
         viewModelScope.coroutineContext.job.invokeOnCompletion { corrections.viewModelScope.cancel() }
     }
 

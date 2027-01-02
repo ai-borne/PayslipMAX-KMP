@@ -84,6 +84,32 @@ abstract class WipeRoomContract {
             assertEquals(settings, dao.getSettings())
         }
 
+    /** WHY: a re-parse reads every PDF first and may write a month back that the officer has deleted since. */
+    @Test
+    fun aReparsedPayslipIsStoredOnlyWhileItsPdfIs() =
+        runTest {
+            fillEveryTable()
+            val reparsed = SyntheticMonths.payslip(2024, 8, dsopBalance = 1_200_000.0).toEncryptedEntity()
+
+            assertEquals(true, dao.insertReparsedPayslip(reparsed, MONTH))
+            assertEquals(reparsed, dao.getPayslipByDate(MONTH))
+
+            dao.deleteMonth(MONTH)
+            assertEquals(false, dao.insertReparsedPayslip(reparsed, MONTH))
+            assertEquals(null, dao.getPayslipByDate(MONTH))
+        }
+
+    @Test
+    fun deletingAMonthTakesItsCorrectionItsPdfAndItsAuditWithIt() =
+        runTest {
+            fillEveryTable()
+
+            dao.deleteMonth(MONTH)
+
+            val gone = setOf("encrypted_payslips", "payslip_corrections", "payslip_pdfs", "ledger_records", "financial_insights")
+            assertEquals(dataTables().associateWith { if (it in gone) 0 else 1 }, rowsPerTable())
+        }
+
     private companion object {
         const val MONTH = "08/2024"
     }

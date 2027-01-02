@@ -4,13 +4,13 @@ import com.payslipmax.pdfparser.guide.data.GuideNoteSaveResult
 import com.payslipmax.pdfparser.guide.data.GuideNotesRepository
 import com.payslipmax.pdfparser.guide.data.StoredGuideNotes
 import com.payslipmax.pdfparser.guide.domain.GuideNotePlacements
-import com.payslipmax.pdfparser.ui.UI_STOP_TIMEOUT_MS
+import com.payslipmax.pdfparser.ui.whileWatched
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
@@ -31,6 +31,8 @@ class GuideNotesViewModel(
     private val repository: GuideNotesRepository,
     private val guide: GuideViewModel,
     dispatcher: CoroutineDispatcher = Dispatchers.Default,
+    /** Counts the wipes of the payslip data ([com.payslipmax.pdfparser.repository.DataWiper]); each drops the notes held here. */
+    wipes: StateFlow<Int> = MutableStateFlow(0),
 ) {
     private val scope = CoroutineScope(SupervisorJob() + dispatcher)
 
@@ -42,7 +44,7 @@ class GuideNotesViewModel(
     val state: StateFlow<GuideNotesState> =
         combine(repository.observe().catch { emit(StoredGuideNotes(emptyList())) }, guide.uiState) { stored, ui ->
             if (ui is GuideUiState.Ready) GuideNotesState(GuideNotePlacements.of(stored.notes, ui.bundle.cards), stored.unreadable) else GuideNotesState.None
-        }.stateIn(scope, SharingStarted.WhileSubscribed(UI_STOP_TIMEOUT_MS), GuideNotesState.None)
+        }.stateIn(scope, whileWatched(wipes), GuideNotesState.None)
 
     /**
      * Saves [text] as the note on [cardId], against that card's current revision. When [movedFrom] names the earlier rule's

@@ -1,20 +1,14 @@
 package com.payslipmax.pdfparser.utils
 
-import android.content.Intent
 import android.graphics.Paint
 import android.graphics.pdf.PdfDocument
-import androidx.core.content.FileProvider
-import com.payslipmax.pdfparser.crypto.ContextHolder
+import java.io.ByteArrayOutputStream
 import java.io.File
-import java.io.FileOutputStream
 
-actual fun sharePdf(
-    fileName: String,
+internal actual fun renderLetterPdf(
     title: String,
-    bodyText: String,
-) {
-    val context = ContextHolder.context ?: return
-
+    body: String,
+): ByteArray {
     val titlePaint =
         Paint().apply {
             textSize = PdfLayoutSpec.TITLE_FONT_SIZE.toFloat()
@@ -28,26 +22,19 @@ actual fun sharePdf(
         }
 
     val document = PdfDocument()
-    renderPages(document, PdfLetterFormatter.contentLines(title, bodyText), titlePaint, bodyPaint)
-
-    val file = File(context.cacheDir, fileName)
-    FileOutputStream(file).use { document.writeTo(it) }
-    document.close()
-
-    val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
-    val send =
-        Intent(Intent.ACTION_SEND).apply {
-            type = "application/pdf"
-            putExtra(Intent.EXTRA_STREAM, uri)
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        }
-    val chooser =
-        Intent.createChooser(send, title).apply {
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        }
-    context.startActivity(chooser)
+    try {
+        renderPages(document, PdfLetterFormatter.contentLines(title, body), titlePaint, bodyPaint)
+        return ByteArrayOutputStream().also { document.writeTo(it) }.toByteArray()
+    } finally {
+        document.close()
+    }
 }
+
+internal actual fun presentLetterPdf(
+    path: String,
+    title: String,
+    onDone: () -> Unit,
+) = shareLetterFile(File(path), title)
 
 private fun renderPages(
     document: PdfDocument,

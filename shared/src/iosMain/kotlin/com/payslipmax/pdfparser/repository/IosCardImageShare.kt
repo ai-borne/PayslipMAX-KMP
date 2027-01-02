@@ -1,15 +1,12 @@
 package com.payslipmax.pdfparser.repository
 
 import com.payslipmax.pdfparser.utils.presentIosShare
-import kotlinx.cinterop.ExperimentalForeignApi
-import platform.Foundation.NSFileManager
 import platform.Foundation.NSTemporaryDirectory
 import platform.Foundation.NSURL
 import platform.darwin.dispatch_async
 import platform.darwin.dispatch_get_main_queue
 
 /** The shared card image in the temporary directory under one fixed name; iOS says when the share sheet closes, and the file is deleted then. */
-@OptIn(ExperimentalForeignApi::class)
 class IosCardImageShare(
     private val tempDir: String = NSTemporaryDirectory(),
     // UIKit presents on the main queue only; the image was encoded on a background one. The caption is a second item beside the file.
@@ -26,9 +23,7 @@ class IosCardImageShare(
         caption: String,
     ) = share(path, caption) { delete(path) }
 
-    override fun delete(path: String) {
-        NSFileManager.defaultManager.removeItemAtPath(path, null)
-    }
+    override fun delete(path: String): Boolean = deletePrivateFile(path)
 }
 
 actual fun provideCardImageShare(): CardImageShare = IosCardImageShare()

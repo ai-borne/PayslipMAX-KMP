@@ -126,11 +126,16 @@ Steps: (a) a JVM test builds a PDF in-test with PDFBox, runs `extractTokenized`,
       back down. Reproduced in existing tests under load: share sheet test 4 of 5, PDF preview test in 4 of 4 app runs; at the timeout that window was the only extra one, ours were
       hidden and the app's was key. The "app's window is not up yet" idea was wrong: no run started without it. **Fix:** both tests share `WindowTestCase.openWindows`, which leaves
       out that one class and compares the windows themselves, not a count. `OpenWindowsTests` opens the keyboard to make the window appear every time (red before the fix) and checks
-      that any other window left over is found. Same load after: 66 of 66 and 90 of 90. A window left open and an image kept each still fail the tests.) · - [ ] 31 · - [ ] 32
+      that any other window left over is found. Same load after: 66 of 66 and 90 of 90. A window left open and an image kept each still fail the tests.) · - [ ] 31 (the test named there was replaced in plan 17 P10;
+      the other tests in that file open a preview the same way)
+- [x] 32 (2027-01-02, plan 17 P10. Each opened copy has a folder of its own, so a late "closed" deletes only its own copy. `OpenedPdfCopies`; shown by `PrivatePdfContract` and
+      `PdfPreviewWindowTests.test_closingOnePreviewGivesBackOnlyItsOwnCopy`.)
 - [x] 33 (2027-01-01, no app code. **Cause, measured on GitHub's Mac (3 processors):** 1281–1835 ms alone, up to 2977 ms beside composeApp's link; a 10-core Mac
       barely shows it (about 880 ms, up to 970). **Fix:** `ios-test` and `ios-test-all` link every test program first, then run the tests with `--max-workers=1`.
       `test_gate_wiring.py` runs both gates on a fake `gradlew`. The 3000 ms limit is unchanged.)
-- [ ] 34 · - [ ] 35 · - [ ] 36 · - [ ] 37 · - [ ] 38 (stays open on purpose: nothing may delete these rows)
+- [ ] 34 · - [ ] 35 · - [ ] 36 · - [ ] 38 (stays open on purpose: nothing may delete these rows)
+- [x] 37 (2027-01-02, plan 17 P10. The wipe deletes the payslip data, the app PIN and every private copy; the other settings stay, and the text says exactly that. A wipe that fails
+      says so, and it is refused while another job is writing payslip data. Letter PDFs, which nothing ever deleted, go too.)
 - [x] 39 (2027-01-01, plan 17 P8, test and script only. The smoke reads Settings, checks the open or the locked screens and prints which. The script picks an emulator and refuses a phone
       before it builds. Passed locked on the real R8 build, and with Premium through a temporary local patch that was never committed. **Limit:** a locked run does not prove an open card, the
       worksheet or writing a backup on R8; the release checklist says to check those by hand.)

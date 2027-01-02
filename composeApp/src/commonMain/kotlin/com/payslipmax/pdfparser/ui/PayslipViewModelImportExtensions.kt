@@ -1,12 +1,10 @@
 package com.payslipmax.pdfparser.ui
 
-import androidx.lifecycle.viewModelScope
 import com.payslipmax.pdfparser.domain.ParsedPayslip
 import com.payslipmax.pdfparser.repository.StoredPayslips
 import com.payslipmax.pdfparser.ui.theme.AppStrings
 import com.payslipmax.pdfparser.ui.theme.ImportStrings
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
 
 fun formatFileSize(bytes: Long): String {
     return when {
@@ -47,7 +45,7 @@ fun PayslipViewModel.onFilePicked(
     pendingImportFilename = filename
     _uiState.update { it.copy(importUiState = ImportUiState.InspectingFile(filename)) }
 
-    viewModelScope.launch {
+    launchImport {
         val before = payslipStore.state.value
         val result = repository.importPayslip(bytes, "", filename)
         if (result.isSuccess) {
@@ -81,7 +79,7 @@ fun PayslipViewModel.onSubmitImportPassword() {
 
     _uiState.update { it.copy(importUiState = currentState.copy(isDecrypting = true, errorMessage = null)) }
 
-    viewModelScope.launch {
+    launchImport {
         val before = payslipStore.state.value
         val result = repository.importPayslip(bytes, password, filename)
         if (result.isSuccess) {

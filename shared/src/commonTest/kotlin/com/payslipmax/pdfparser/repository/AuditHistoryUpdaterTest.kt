@@ -43,9 +43,11 @@ class AuditHistoryUpdaterTest {
 
     private suspend fun auditedMonths() = stored.getAllLedgerRecords().first().map { it.dateStr }.sorted()
 
+    private val gate = StoredDataGate()
+
     private fun TestScope.updater(audit: FinancialIntelligenceRepository = intelligence): AuditHistoryUpdater {
         val scope = CoroutineScope(backgroundScope.coroutineContext + UnconfinedTestDispatcher(testScheduler))
-        return AuditHistoryUpdater(PayslipStore(repository, scope), repository, audit, scope)
+        return AuditHistoryUpdater(PayslipStore(repository, scope), repository, audit, gate, scope)
     }
 
     @Test
@@ -96,6 +98,33 @@ class AuditHistoryUpdaterTest {
             assertEquals(160_000.0, stored.getAllLedgerRecords().first().single().basicPay)
         }
 
+    /** WHY (docs/Plan/17 P10): deleted while it was being audited, its figures came back in Pay Audit. */
+    @Test
+    fun anImportedPayslipThatIsGoneAgainIsNotAudited() =
+        runTest {
+            updater().auditImported(august2024)
+
+            assertEquals(emptyList(), auditedMonths())
+        }
+
+    /** WHY (docs/Plan/17 P10): a repair that ends after a wipe writes the figures of wiped payslips back. */
+    @Test
+    fun theStartupRepairIsAJobAWipeMustNotMeet() =
+        runTest {
+            save(may2023)
+            var wipe: String? = "not asked"
+            val asksDuringTheRepair =
+                object : FinancialIntelligenceRepository(stored, Dispatchers.Unconfined) {
+                    override suspend fun rebuildAuditHistory(payslips: List<ParsedPayslip>) {
+                        wipe = gate.alone { "wiped" }
+                    }
+                }
+
+            updater(asksDuringTheRepair)
+
+            assertEquals(null, wipe)
+        }
+
     @Test
     fun aRefreshUsesWhatTheDatabaseHoldsNow() =
         runTest {
@@ -112,6 +141,7 @@ class AuditHistoryUpdaterTest {
     @Test
     fun aFailingAuditNeverFailsTheCaller() =
         runTest {
+            save(august2024)
             val updater = updater(FailingAudit(stored, IllegalStateException("audit")))
 
             updater.refresh()
@@ -121,6 +151,7 @@ class AuditHistoryUpdaterTest {
     @Test
     fun aCancelledAuditIsStillACancellation() =
         runTest {
+            save(august2024)
             val updater = updater(FailingAudit(stored, CancellationException("closed")))
 
             assertFailsWith<CancellationException> { updater.refresh() }

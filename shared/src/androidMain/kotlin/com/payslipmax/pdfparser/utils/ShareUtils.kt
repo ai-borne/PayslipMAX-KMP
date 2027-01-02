@@ -56,14 +56,21 @@ fun shareCardImageFile(
     caption: String,
 ) = shareCacheFile(file, "image/png", caption)
 
+/** Offers one representation letter ([file], a PDF in the app's cache), with the letter's subject as the sheet's heading. */
+internal fun shareLetterFile(
+    file: File,
+    title: String,
+) = shareCacheFile(file, "application/pdf", title = title)
+
 private fun shareCacheFile(
     file: File,
     mimeType: String,
     text: String? = null,
+    title: String = file.name,
 ) {
     val context = ContextHolder.context ?: throw IllegalStateException("No context")
     val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
-    context.startActivity(cacheFileChooser(uri, mimeType, file.name, text))
+    context.startActivity(cacheFileChooser(uri, mimeType, title, text))
 }
 
 /** The chooser for one cache file: the file by [uri], read-only, and [text] as its caption only when one is given. */

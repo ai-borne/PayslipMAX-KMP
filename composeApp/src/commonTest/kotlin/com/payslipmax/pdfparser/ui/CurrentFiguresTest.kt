@@ -20,6 +20,7 @@ import com.payslipmax.pdfparser.testing.FakePdfParser
 import com.payslipmax.pdfparser.testing.SyntheticMonths
 import com.payslipmax.pdfparser.testing.WatchedPayslipsDao
 import com.payslipmax.pdfparser.ui.corrections.testCorrections
+import com.payslipmax.pdfparser.ui.datatools.TestDataTools
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
@@ -101,7 +102,7 @@ class CurrentFiguresTest {
             val fixed = SyntheticMonths.payslip(2024, 8, dsopBalance = 2_500_000.0)
             parser.resultsByFilename = mapOf("08/2024.pdf" to Result.success(fixed))
 
-            viewModel.reparseAllPayslips("pw") {}
+            TestDataTools(repository, AppSettingsStore(dao)).reparse(viewModel).reparse("pw")
 
             assertEquals(2_500_000.0, viewModel.shownMonth?.taxAndSavings?.dsopFund?.closingBalance)
             assertEverythingShowsWhatIsStored("08/2024")

@@ -7,31 +7,6 @@ import com.payslipmax.pdfparser.ui.theme.AppStrings
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-fun PayslipViewModel.seedMockData() {
-    viewModelScope.launch {
-        _uiState.update { it.copy(isLoading = true, error = null) }
-        try {
-            repository.clearAll()
-            repository.seedMockData()
-            _uiState.update { it.copy(isLoading = false) }
-        } catch (e: Exception) {
-            _uiState.update { it.copy(isLoading = false, error = AppStrings.errorSeedDataFailed) }
-        }
-    }
-}
-
-fun PayslipViewModel.clearAllData() {
-    viewModelScope.launch {
-        _uiState.update { it.copy(isLoading = true, error = null) }
-        try {
-            repository.clearAll()
-            _uiState.update { it.copy(isLoading = false) }
-        } catch (e: Exception) {
-            _uiState.update { it.copy(isLoading = false, error = AppStrings.errorClearDataFailed) }
-        }
-    }
-}
-
 fun PayslipViewModel.setPremiumEnabled(enabled: Boolean) {
     // The store repeats its answer at every launch; an unchanged row is not written again (AppSettingsStore.update).
     viewModelScope.launch { settingsStore.update { it.copy(isPremiumEnabled = enabled) } }
@@ -104,8 +79,8 @@ fun PayslipViewModel.resetPinWithPdf(
     onResult: (Result<Unit>) -> Unit,
 ) {
     viewModelScope.launch {
-        _uiState.update { it.copy(isLoading = true, error = null) }
-        val result = resetPinIfOwner(pdfBytes, password)
+        _uiState.update { it.copy(isLoading = true) }
+        val result = gate.job { resetPinIfOwner(pdfBytes, password) }
         _uiState.update { it.copy(isLoading = false) }
         onResult(result)
     }

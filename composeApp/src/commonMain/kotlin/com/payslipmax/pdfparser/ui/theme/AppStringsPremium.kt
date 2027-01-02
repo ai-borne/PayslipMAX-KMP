@@ -12,6 +12,7 @@ object AppStringsPremium {
     const val representationSaveBtn = "Save Draft"
     const val representationShareBtn = "Share"
     const val representationExportPdfBtn = "Export PDF"
+    const val representationShareFailed = "The letter could not be shared. Please try again."
 
     // Retirement calculators (RETIREMENT_CALCULATORS gate, Phase 4e). All outputs are estimates.
     const val retCalcTitle = "Retirement Calculators"

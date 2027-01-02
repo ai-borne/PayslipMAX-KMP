@@ -6,12 +6,9 @@ package com.payslipmax.pdfparser.repository
  * private cache or temporary directory under one fixed name (the share sheet cannot say when its target has finished reading on Android,
  * so it stays until the next share or launch, as a backup export does). A failure removes it at once.
  */
-interface PageShare {
+interface PageShare : PrivateCopy {
     /** Writes [jpeg] to the private file and opens the share sheet on it. The caller zeroes [jpeg] afterwards; nothing here keeps it. */
     fun share(jpeg: ByteArray): Result<Unit>
-
-    /** Deletes a page file a share sheet or a killed process left behind. */
-    fun sweep()
 }
 
 /** The one name the shared page has on every platform; it is also the name the share target sees. */
@@ -30,7 +27,8 @@ abstract class FilePageShare : PageShare {
 
     protected abstract fun present(path: String)
 
-    protected abstract fun delete(path: String)
+    /** True when the file is gone. */
+    protected abstract fun delete(path: String): Boolean
 
     override fun share(jpeg: ByteArray): Result<Unit> =
         shareThroughPrivateFile(::sweep, {
@@ -38,7 +36,5 @@ abstract class FilePageShare : PageShare {
             present(path)
         }, ::PageShareException)
 
-    override fun sweep() {
-        runCatching { delete(path) }
-    }
+    override fun sweep(): Boolean = runCatching { delete(path) }.getOrDefault(false)
 }

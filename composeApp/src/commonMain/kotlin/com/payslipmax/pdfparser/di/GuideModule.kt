@@ -11,6 +11,7 @@ import com.payslipmax.pdfparser.guide.data.RoomGuideNotesRepository
 import com.payslipmax.pdfparser.guide.data.provideGuidePinsStorage
 import com.payslipmax.pdfparser.guide.data.provideGuideWhatsNewStorage
 import com.payslipmax.pdfparser.guide.domain.GuideProfileProvider
+import com.payslipmax.pdfparser.repository.DataWiper
 import com.payslipmax.pdfparser.repository.PayslipStore
 import com.payslipmax.pdfparser.ui.screens.guide.GuideNotesViewModel
 import com.payslipmax.pdfparser.ui.screens.guide.GuidePinsModel
@@ -46,7 +47,7 @@ val guideModule =
         single<GuideNotesRepository> { RoomGuideNotesRepository(dao = get()) }
         single { GuideViewModel(repository = get(), crashReporter = get(), profiles = get(), pins = get(), whatsNewSeen = get()) }
         // App-scoped like the Guide model; reads the notes only while a screen collects them, and has no crash reporter.
-        single { GuideNotesViewModel(repository = get(), guide = get()) }
+        single { GuideNotesViewModel(repository = get(), guide = get(), wipes = get<DataWiper>().wipes) }
         // App-scoped so a query and its results survive opening a card; memory only, never saved or sent. Searches the notes too.
-        single { GuideSearchViewModel(guide = get(), notes = get()) }
+        single { GuideSearchViewModel(guide = get(), notes = get(), wipes = get<DataWiper>().wipes) }
     }

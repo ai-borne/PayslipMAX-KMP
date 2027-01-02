@@ -14,11 +14,12 @@ import com.payslipmax.pdfparser.part2.domain.OrderShelf
 import com.payslipmax.pdfparser.part2.domain.ShelfRow
 import com.payslipmax.pdfparser.part2.pages.PageStore
 import com.payslipmax.pdfparser.rating.currentTimeMillis
-import com.payslipmax.pdfparser.ui.UI_STOP_TIMEOUT_MS
+import com.payslipmax.pdfparser.repository.StoredDataGate
 import com.payslipmax.pdfparser.ui.screens.guide.part2.orders.AttachOrderViewModel
 import com.payslipmax.pdfparser.ui.screens.guide.part2.orders.OrderViewModel
 import com.payslipmax.pdfparser.ui.screens.guide.part2.orders.vaultBytesOrZero
 import com.payslipmax.pdfparser.ui.screens.guide.preclaim.PreClaimDates
+import com.payslipmax.pdfparser.ui.whileWatched
 import com.payslipmax.pdfparser.utils.localUtcOffsetMillis
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -26,11 +27,11 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -62,6 +63,8 @@ class BankViewModel
         private val nameOf: (String) -> String?,
         private val lastBackup: LastBackupStorage,
         private val pageStore: PageStore,
+        gate: StoredDataGate,
+        wipes: StateFlow<Int>,
         private val today: () -> CalendarDate = { systemToday() },
         private val clock: () -> Long = { currentTimeMillis() },
         private val newId: () -> String = { Uuid.random().toString() },
@@ -77,7 +80,7 @@ class BankViewModel
         private var order: OrderViewModel? = null
 
         /** The attach flow: one at a time, closed (its scan deleted) by [discardForms]. */
-        val attach = AttachOrderViewModel(repository, pageStore, clock, newId, dispatcher)
+        val attach = AttachOrderViewModel(repository, pageStore, gate, clock, newId, dispatcher)
 
         /** The index print: reads the whole Bank when asked, prints it, keeps nothing. */
         val indexPrint = IndexPrinting(repository, nameOf, today, scope)
@@ -102,14 +105,14 @@ class BankViewModel
                     vaultBytes = vaultBytes,
                     attachedTo = attachments(entries.items, orders.items.map { it.id }.toSet()),
                 )
-            }.stateIn(scope, SharingStarted.WhileSubscribed(UI_STOP_TIMEOUT_MS), BankUiState(filter = BankFilter.ALL))
+            }.stateIn(scope, whileWatched(wipes), BankUiState(filter = BankFilter.ALL))
 
         /** Where the file stands, for the Part II hub: the same counts as [state], with the list's chip left out. */
         val hub: StateFlow<HubStatus> =
             state
                 .map { HubStatus.of(it.loaded, it.view) }
                 .distinctUntilChanged()
-                .stateIn(scope, SharingStarted.WhileSubscribed(UI_STOP_TIMEOUT_MS), HubStatus.Unknown)
+                .stateIn(scope, whileWatched(wipes), HubStatus.Unknown)
 
         fun setFilter(next: BankFilter) {
             filter.value = next
@@ -130,6 +133,19 @@ class BankViewModel
 
         /** What the officer should be told next (see [BankNotice]); null once the screen has taken it. In memory only, never saved or sent. */
         val notice: StateFlow<BankNotice?> = _notice
+
+        init {
+            scope.launch { wipes.drop(1).collect { forgetEverything() } }
+        }
+
+        /** The payslip data was wiped: nothing of an entry or an order may be left here or be stored again. The lists empty themselves ([whileWatched]). */
+        private fun forgetEverything() {
+            discardForms()
+            order = null
+            pending.clear()
+            _reveal.value = null
+            _notice.value = null
+        }
 
         fun announce(notice: BankNotice) {
             _notice.value = notice

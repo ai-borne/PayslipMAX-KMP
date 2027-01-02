@@ -38,10 +38,9 @@ class PayslipApplication : Application() {
         }
 
         try {
-            // A backup file the share sheet or a killed process left in the private cache is cleared once per process.
-            GlobalContext.get().get<com.payslipmax.pdfparser.repository.BackupFiles>().sweep()
-            GlobalContext.get().get<com.payslipmax.pdfparser.repository.PageShare>().sweep()
-            GlobalContext.get().get<com.payslipmax.pdfparser.repository.CardImageShare>().sweep()
+            // Every private copy the share sheet, a PDF viewer or a killed process left is cleared once per process, never on a mere rebuild
+            // of the activity: a viewer may still be reading its copy (docs/Plan/17 P10).
+            GlobalContext.get().get<com.payslipmax.pdfparser.repository.PrivateCopies>().clear()
         } catch (_: Exception) {
             // Safe guard during unit tests
         }

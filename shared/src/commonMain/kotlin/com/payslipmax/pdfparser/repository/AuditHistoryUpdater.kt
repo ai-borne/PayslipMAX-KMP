@@ -16,20 +16,28 @@ class AuditHistoryUpdater(
     store: PayslipStore,
     private val repository: PayslipRepository,
     private val intelligence: FinancialIntelligenceRepository,
+    gate: StoredDataGate,
     scope: CoroutineScope,
 ) {
     init {
-        // Once per app start, e.g. after a restore from before backups rebuilt the history. It never throws.
-        scope.launch { intelligence.repairAuditHistoryIfIncomplete(store.loadedPayslips.first()) }
+        // Once per app start, e.g. after a restore from before backups rebuilt the history. It never throws. The payslips are read again inside
+        // the gate, because a wipe may have come in between.
+        scope.launch {
+            store.loadedPayslips.first()
+            gate.job { intelligence.repairAuditHistoryIfIncomplete(store.loadedPayslips.first()) }
+        }
     }
 
     /** After a saved correction or a re-parse. Asks the database, because the store's list may not have caught up with the change yet. */
     suspend fun refresh() = withoutFailing("refresh") { intelligence.rebuildAuditHistory(repository.getAllPayslips().first()) }
 
-    /** After an import: the stored payslip with its corrections, so the history never holds a value the officer has already fixed. */
+    /**
+     * After an import: the stored payslip with its corrections, so the history never holds a value the officer has already fixed. Nothing when the
+     * month was deleted in the meantime: its figures must not come back.
+     */
     suspend fun auditImported(imported: ParsedPayslip) =
         withoutFailing("of an import") {
-            intelligence.processPayslipAndRunAnalysis(repository.getPayslipByDate(imported.dateStr) ?: imported)
+            repository.getPayslipByDate(imported.dateStr)?.let { intelligence.processPayslipAndRunAnalysis(it) }
         }
 
     private suspend fun withoutFailing(

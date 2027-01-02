@@ -4,8 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.payslipmax.pdfparser.database.RepresentationDraftEntity
 import com.payslipmax.pdfparser.repository.FinancialIntelligenceRepository
-import com.payslipmax.pdfparser.ui.UI_STOP_TIMEOUT_MS
-import kotlinx.coroutines.flow.SharingStarted
+import com.payslipmax.pdfparser.ui.whileWatched
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -17,10 +16,11 @@ import kotlinx.coroutines.launch
  */
 class RepresentationViewModel(
     private val repository: FinancialIntelligenceRepository,
+    wipes: StateFlow<Int>,
 ) : ViewModel() {
     /** Newest first. Watches the database only while a screen collects it; in between it keeps the last list. */
     val drafts: StateFlow<List<RepresentationDraftEntity>> =
-        repository.getAllRepresentationDrafts().stateIn(viewModelScope, SharingStarted.WhileSubscribed(UI_STOP_TIMEOUT_MS), emptyList())
+        repository.getAllRepresentationDrafts().stateIn(viewModelScope, whileWatched(wipes), emptyList())
 
     /** Stores [draft] over the letter with the same id. */
     fun updateDraft(draft: RepresentationDraftEntity) {

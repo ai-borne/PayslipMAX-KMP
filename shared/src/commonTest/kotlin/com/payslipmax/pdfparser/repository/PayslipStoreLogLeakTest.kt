@@ -1,5 +1,6 @@
 package com.payslipmax.pdfparser.repository
 
+import com.payslipmax.pdfparser.database.toEncryptedEntity
 import com.payslipmax.pdfparser.domain.ParsedPayslip
 import com.payslipmax.pdfparser.insights.EngineResult
 import com.payslipmax.pdfparser.telemetry.CrashReporter
@@ -68,10 +69,12 @@ class PayslipStoreLogLeakTest {
 
                     override suspend fun processPayslipAndRunAnalysis(payslip: ParsedPayslip): EngineResult = throw leaky
                 }
-            val updater = AuditHistoryUpdater(PayslipStore(repository, scope()), repository, broken, scope())
+            val updater = AuditHistoryUpdater(PayslipStore(repository, scope()), repository, broken, StoredDataGate(), scope())
 
             updater.refresh()
-            updater.auditImported(SyntheticMonths.payslip(2024, 8, dsopBalance = 1_100_000.0))
+            val stored = SyntheticMonths.payslip(2024, 8, dsopBalance = 1_100_000.0)
+            dao.insertPayslip(stored.toEncryptedEntity())
+            updater.auditImported(stored)
 
             assertOnlyTheseLinesWereSent(
                 "ERROR [AuditHistoryUpdater] Audit history refresh failed: IllegalStateException",

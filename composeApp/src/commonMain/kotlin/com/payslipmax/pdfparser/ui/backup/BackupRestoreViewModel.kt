@@ -12,6 +12,7 @@ import com.payslipmax.pdfparser.repository.PayslipBackupService
 import com.payslipmax.pdfparser.repository.PortableBackup
 import com.payslipmax.pdfparser.repository.PreparedRestore
 import com.payslipmax.pdfparser.repository.RestoreMode
+import com.payslipmax.pdfparser.repository.StoredDataGate
 import com.payslipmax.pdfparser.ui.screens.BackupContents
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.currentCoroutineContext
@@ -30,6 +31,7 @@ import kotlinx.coroutines.launch
  * - A restore stops at [BackupUiState.Preview] with the picked file open and the archive's key held ([PreparedRestore]). Every way out (a
  *   commit that works or fails, [cancel], [dismiss], [onCleared]) closes it and deletes the file.
  * - One operation at a time: Back Up or Restore while one is working or previewed is ignored, and an ignored pick is deleted.
+ * - A wipe is kept out while a backup is written or a restore writes ([StoredDataGate]), not while a preview waits for the officer.
  * - A failure is kept as its code ([BackupUiState.Failed.of]) and sent once, code-only, through [telemetry].
  */
 class BackupRestoreViewModel(
@@ -37,6 +39,7 @@ class BackupRestoreViewModel(
     private val files: BackupFiles,
     internal val telemetry: BackupTelemetry,
     private val lastBackup: LastBackupStorage,
+    private val gate: StoredDataGate,
 ) : ViewModel() {
     private val _state = MutableStateFlow<BackupUiState>(idle())
     val state: StateFlow<BackupUiState> = _state.asStateFlow()
@@ -61,7 +64,7 @@ class BackupRestoreViewModel(
         val op = begin(BackupOp.BACKUP) ?: return password.close()
         viewModelScope
             .launch {
-                val result = service.backUp(files, password, throttle.progress(BackupOp.BACKUP)).mapCatching { files.share().getOrThrow() }
+                val result = gate.job { service.backUp(files, password, throttle.progress(BackupOp.BACKUP)).mapCatching { files.share().getOrThrow() } }
                 end(op, BackupOp.BACKUP, result, PortableBackup.CURRENT_VERSION) {
                     BackupUiState.Done(BackupSummary.BackedUp(contents.payslips, contents.part2Items))
                 }
@@ -88,7 +91,7 @@ class BackupRestoreViewModel(
                         prepared.use { held ->
                             val mode = awaitChoice(picked, held) ?: return@read Result.success(null)
                             format = held.preview.formatVersion
-                            service.commit(held, mode, progress)
+                            gate.job { service.commit(held, mode, progress) }
                         }
                     }
                 end(op, BackupOp.RESTORE, result, format) { report -> report?.let { BackupUiState.Done(BackupSummary.Restored(it.restored, it.skipped)) } ?: idle() }

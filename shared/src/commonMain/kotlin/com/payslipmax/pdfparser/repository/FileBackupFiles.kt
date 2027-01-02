@@ -12,7 +12,8 @@ abstract class FileBackupFiles : BackupFiles {
 
     protected abstract fun openSource(path: String): ClosableBackupSource
 
-    protected abstract fun delete(path: String)
+    /** True when the file is gone. */
+    protected abstract fun delete(path: String): Boolean
 
     protected abstract fun present(path: String)
 
@@ -44,9 +45,7 @@ abstract class FileBackupFiles : BackupFiles {
         runCatching { delete(picked) }
     }
 
-    override fun sweep() {
-        leftovers().forEach(::discard)
-    }
+    override fun sweep(): Boolean = leftovers().map { path -> runCatching { delete(path) }.getOrDefault(false) }.all { it }
 
     /**
      * Runs [body]; a result that failed, or an exception that escaped it, runs [onFailure] (the half-made file is removed). An exception

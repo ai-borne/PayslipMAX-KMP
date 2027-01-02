@@ -9,6 +9,7 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import com.payslipmax.pdfparser.insights.gemma.AndroidGemmaBaseModelInstaller
 import com.payslipmax.pdfparser.logging.Logger
 import com.payslipmax.pdfparser.rating.ReviewActivityBridge
+import com.payslipmax.pdfparser.repository.OpenedPdfCopies
 import com.payslipmax.pdfparser.repository.StoredPayslips
 import com.payslipmax.pdfparser.repository.copyPickedBackup
 import com.payslipmax.pdfparser.subscription.isDebugBuild
@@ -126,13 +127,12 @@ class MainActivity : ComponentActivity() {
         filename: String,
     ) {
         try {
-            val cacheFile = java.io.File(cacheDir, filename)
-            cacheFile.writeBytes(bytes)
+            val copy = GlobalContext.get().get<OpenedPdfCopies>().add(bytes, filename).getOrThrow()
             val uri =
                 androidx.core.content.FileProvider.getUriForFile(
                     this,
                     "$packageName.fileprovider",
-                    cacheFile,
+                    java.io.File(copy),
                 )
             val intent =
                 android.content.Intent(android.content.Intent.ACTION_VIEW).apply {

@@ -92,23 +92,21 @@ class PayslipRepository(
      * once, at import time, and [getAllPayslips] just reads back whatever was stored then — so a
      * parser bugfix never reaches an already-imported payslip on its own. This is the maintenance
      * action that closes that gap. A payslip that fails to re-parse (e.g. wrong password) is left
-     * untouched rather than deleted, so nothing is ever lost on failure.
+     * untouched rather than deleted, so nothing is ever lost on failure. A month the officer deletes meanwhile stays deleted and is not counted.
      */
     suspend fun reparseAllPayslips(password: String): ReparseSummary =
         withContext(dispatcher) {
-            val pdfs = payslipDao.getAllPdfs()
             var succeeded = 0
             val failedDates = mutableListOf<String>()
-            for (pdf in pdfs) {
+            for (pdf in payslipDao.getAllPdfs()) {
                 val payslip = pdfParser.decryptAndParse(pdf.pdfData, password, "${pdf.dateStr}.pdf").getOrNull()
                 if (payslip != null) {
-                    payslipDao.insertPayslip(payslip.toEncryptedEntity())
-                    succeeded++
-                } else {
+                    if (payslipDao.insertReparsedPayslip(payslip.toEncryptedEntity(), pdf.dateStr)) succeeded++
+                } else if (payslipDao.countPdfs(pdf.dateStr) > 0) {
                     failedDates += pdf.dateStr
                 }
             }
-            ReparseSummary(total = pdfs.size, succeeded = succeeded, failedDates = failedDates)
+            ReparseSummary(total = succeeded + failedDates.size, succeeded = succeeded, failedDates = failedDates)
         }
 
     /**
@@ -135,16 +133,9 @@ class PayslipRepository(
     }
 
     /**
-     * Deletes a payslip from local storage.
+     * Deletes a payslip and what belongs to it from local storage.
      */
-    suspend fun deletePayslip(dateStr: String) =
-        withContext(dispatcher) {
-            payslipDao.deletePayslip(dateStr)
-            payslipDao.deleteCorrection(dateStr)
-            payslipDao.deletePayslipPdf(dateStr)
-            payslipDao.deleteLedgerRecord(dateStr)
-            payslipDao.deleteFinancialInsightsByMonth(dateStr)
-        }
+    suspend fun deletePayslip(dateStr: String) = withContext(dispatcher) { payslipDao.deleteMonth(dateStr) }
 
     /**
      * Clears all local records from database.

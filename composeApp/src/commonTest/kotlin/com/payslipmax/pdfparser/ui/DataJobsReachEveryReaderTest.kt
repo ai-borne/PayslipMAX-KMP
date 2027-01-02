@@ -12,6 +12,7 @@ import com.payslipmax.pdfparser.testing.FakePayslipDao
 import com.payslipmax.pdfparser.testing.FakePdfParser
 import com.payslipmax.pdfparser.testing.SyntheticLetters
 import com.payslipmax.pdfparser.testing.SyntheticMonths
+import com.payslipmax.pdfparser.ui.datatools.TestDataTools
 import com.payslipmax.pdfparser.ui.history.HistoryViewModel
 import com.payslipmax.pdfparser.ui.history.testHistory
 import com.payslipmax.pdfparser.ui.representation.RepresentationViewModel
@@ -41,6 +42,7 @@ class DataJobsReachEveryReaderTest {
     private val parser = FakePdfParser()
     private val repository = PayslipRepository(dao, parser, Dispatchers.Unconfined)
     private val intelligence = FinancialIntelligenceRepository(dao, Dispatchers.Unconfined)
+    private val tools = TestDataTools(repository, AppSettingsStore(dao))
     private val next = SyntheticMonths.payslip(2024, 8, dsopBalance = 2_200_000.0)
     private lateinit var viewModel: PayslipViewModel
     private lateinit var history: HistoryViewModel
@@ -63,17 +65,17 @@ class DataJobsReachEveryReaderTest {
             dao.insertPayslipPdf(PayslipPdfEntity(it.dateStr, PDF))
         }
         intelligence.rebuildAuditHistory(SyntheticLetters.months)
-        viewModel = testPayslipViewModel(repository, AppSettingsStore(dao), intelligence)
+        viewModel = testPayslipViewModel(repository, AppSettingsStore(dao), intelligence, dataTools = tools)
         history = viewModel.testHistory()
-        letters = RepresentationViewModel(intelligence)
+        letters = RepresentationViewModel(intelligence, tools.wiper.wipes)
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.ledgerRecords.collect {} }
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { letters.drafts.collect {} }
         assertEquals(listOf(SyntheticLetters.LETTER_MONTH), letters.drafts.value.map { it.disputeMonth }, "premise: the months give one letter")
     }
 
-    private fun wipe() = viewModel.clearAllData()
+    private fun wipe() = tools.wipe.wipe()
 
-    private fun reparse() = viewModel.reparseAllPayslips("pw") {}
+    private fun reparse() = tools.reparse(viewModel).reparse("pw")
 
     private fun import(payslip: ParsedPayslip) {
         parser.result = Result.success(payslip)

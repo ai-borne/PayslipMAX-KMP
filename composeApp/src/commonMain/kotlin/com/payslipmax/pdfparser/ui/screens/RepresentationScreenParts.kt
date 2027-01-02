@@ -2,26 +2,27 @@ package com.payslipmax.pdfparser.ui.screens
 
 import androidx.compose.runtime.Composable
 import com.payslipmax.pdfparser.database.RepresentationDraftEntity
+import com.payslipmax.pdfparser.repository.LetterShare
 import com.payslipmax.pdfparser.subscription.FeatureGate
 import com.payslipmax.pdfparser.ui.PayslipViewModel
 import com.payslipmax.pdfparser.ui.rememberHasAccess
-import com.payslipmax.pdfparser.utils.PdfLetterFormatter
-import com.payslipmax.pdfparser.utils.sharePdf
 
 /**
  * Export to PDF is gated by CLAIM_GENERATOR (Phase 4d): unlocked users get the share sheet; locked users
  * get the upgrade sheet via [onLocked] (D4). Everything else (edit/copy/text-share) stays free within this
- * already-premium screen.
+ * already-premium screen. [onShared] hears whether the letter reached the share sheet.
  */
 @Composable
 internal fun rememberGatedPdfExport(
     viewModel: PayslipViewModel,
+    letterShare: LetterShare,
     onLocked: () -> Unit,
+    onShared: (Boolean) -> Unit,
 ): (RepresentationDraftEntity) -> Unit {
     val hasClaimGenerator = viewModel.rememberHasAccess(FeatureGate.CLAIM_GENERATOR)
     return { draft ->
         if (hasClaimGenerator) {
-            sharePdf(PdfLetterFormatter.fileName(draft.disputeMonth), draft.subject, draft.bodyText)
+            onShared(letterShare.share(draft.disputeMonth, draft.subject, draft.bodyText).isSuccess)
         } else {
             onLocked()
         }
@@ -40,6 +41,7 @@ internal fun RepresentationContent(
     onBack: () -> Unit,
     onSelect: (RepresentationDraftEntity) -> Unit,
     onExportPdf: (RepresentationDraftEntity) -> Unit,
+    hasShareFailed: Boolean,
 ) {
     if (selectedDraft != null) {
         RepresentationEditor(
@@ -50,6 +52,6 @@ internal fun RepresentationContent(
             onCancel = onCancel,
         )
     } else {
-        RepresentationDraftList(drafts = drafts, onBack = onBack, onSelect = onSelect, onExportPdf = onExportPdf)
+        RepresentationDraftList(drafts = drafts, onBack = onBack, onSelect = onSelect, onExportPdf = onExportPdf, hasShareFailed = hasShareFailed)
     }
 }

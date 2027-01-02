@@ -23,6 +23,7 @@ import com.payslipmax.pdfparser.ui.history.HistoryViewModel
 import com.payslipmax.pdfparser.ui.modeldownload.StartModelDownload
 import com.payslipmax.pdfparser.ui.screens.BaseModelDownloadBanner
 import com.payslipmax.pdfparser.ui.screens.LockScreen
+import com.payslipmax.pdfparser.ui.screens.guide.EmptyGuideFormsAtAWipe
 import com.payslipmax.pdfparser.ui.screens.guide.GuideCardRoute
 import com.payslipmax.pdfparser.ui.screens.guide.GuideNavState
 import com.payslipmax.pdfparser.ui.screens.guide.GuideNavStateSaver
@@ -87,6 +88,7 @@ fun App(
     val uiState by viewModel.uiState.collectAsState()
     StartModelDownload() // here, above the lock: the download must not wait for the PIN
     EndCorrectionsWithThePayslipPage(navState)
+    EmptyGuideFormsAtAWipe(guideNavState)
     koinInject<HistoryViewModel>() // built at launch, so it sees each year that becomes the newest, also before History is first opened
     val tabScrolls = rememberTabScrollMemory() // here, above the lock: a lock must not lose the places
     PreferredTheme {
