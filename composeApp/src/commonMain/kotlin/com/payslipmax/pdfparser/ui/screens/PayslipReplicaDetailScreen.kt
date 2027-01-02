@@ -10,15 +10,15 @@ import androidx.compose.ui.backhandler.BackHandler
 import com.payslipmax.pdfparser.Screen
 import com.payslipmax.pdfparser.ui.PayslipViewModel
 import com.payslipmax.pdfparser.ui.corrections.CorrectionSessionViewModel
-import com.payslipmax.pdfparser.ui.selectHistoryDetailPayslip
+import com.payslipmax.pdfparser.ui.history.HistoryViewModel
 import com.payslipmax.pdfparser.ui.settings.PreferencesViewModel
 import com.payslipmax.pdfparser.ui.theme.CorrectionStrings
 import org.koin.compose.koinInject
 
 /**
  * Self-contained History payslip detail: resolves its own payslip from
- * [PayslipUiState.historyDetailPayslipId][com.payslipmax.pdfparser.ui.PayslipUiState] so Android
- * (inline push) and iOS (native VC) construct it identically with just [viewModel] + [onBack].
+ * [HistoryViewModel], which History told what it opened, so Android (inline push) and iOS (native VC)
+ * construct it identically with just [viewModel] + [onBack].
  * The edits are [CorrectionSessionViewModel]'s. This page never ends them because it goes off the screen: a dark-mode switch does that too
  * (see [com.payslipmax.pdfparser.ui.corrections.EndCorrectionsWithThePayslipPage]).
  * [onOpenPdf] receives the original's bytes, fetched once here; [onNavigateTo] pushes a detail on top (the Leave bank teaser).
@@ -33,15 +33,13 @@ fun PayslipReplicaDetailScreen(
     modifier: Modifier = Modifier,
     preferences: PreferencesViewModel = koinInject(),
     corrections: CorrectionSessionViewModel = koinInject(),
+    history: HistoryViewModel = koinInject(),
 ) {
-    val uiState by viewModel.uiState.collectAsState()
+    val opened by history.uiState.collectAsState()
     val stored by viewModel.storedPayslips.collectAsState()
     val profile by preferences.uiState.collectAsState()
     val correcting by corrections.uiState.collectAsState()
-    // A dark-mode switch builds a new PayslipViewModel, which has forgotten the page's id. The edits know their month and give it back; P9 moves the id.
-    val month = uiState.historyDetailPayslipId ?: correcting.session?.month
-    LaunchedEffect(month) { if (month != null && uiState.historyDetailPayslipId == null) viewModel.selectHistoryDetailPayslip(month) }
-    val payslip = stored.payslips.find { it.dateStr == month }
+    val payslip = stored.payslips.find { it.dateStr == opened.openedPayslip }
 
     if (payslip == null) {
         LaunchedEffect(Unit) { onBack() }

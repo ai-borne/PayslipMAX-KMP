@@ -30,6 +30,7 @@ import com.payslipmax.pdfparser.ui.FakeFinancialIntelligenceRepository
 import com.payslipmax.pdfparser.ui.PayslipViewModel
 import com.payslipmax.pdfparser.ui.corrections.CorrectionSessionViewModel
 import com.payslipmax.pdfparser.ui.corrections.correctionsTestModule
+import com.payslipmax.pdfparser.ui.history.historyTestModule
 import com.payslipmax.pdfparser.ui.setPremiumEnabled
 import com.payslipmax.pdfparser.ui.settings.testPreferences
 import com.payslipmax.pdfparser.ui.testPayslipViewModel
@@ -76,7 +77,7 @@ class AppBackNavigationTest {
                 FakeFinancialIntelligenceRepository(fakeDao),
             )
         // App asks Koin for these, and the ones PayslipApplication started would open the real database and ask the real store.
-        loadKoinModules(listOf(preferencesTestModule { testPreferences(fakeDao) }, modelDownloadTestModule(), correctionsTestModule { viewModel }))
+        loadKoinModules(listOf(preferencesTestModule { testPreferences(fakeDao) }, modelDownloadTestModule(), correctionsTestModule { viewModel }, historyTestModule { viewModel }))
     }
 
     @AfterTest
@@ -176,10 +177,12 @@ class AppBackNavigationTest {
         composeRule.waitForIdle()
 
         // Switch to History: the most recent payslip's year auto-expands on load
-        // (openLatestHistoryYear), so the row is reachable without an extra expand click; scroll it
+        // (HistoryViewModel), so the row is reachable without an extra expand click; scroll it
         // into view first since the download banner pushes it below the fold.
         composeRule.onAllNodesWithText(AppStrings.navigationHistory).onFirst().performClick()
-        testDispatcher.scheduler.runCurrent()
+        testDispatcher.scheduler.runCurrent() // History opens, and starts to read the ledger
+        composeRule.waitForIdle()
+        testDispatcher.scheduler.runCurrent() // the ledger answers, and the list is drawn
         composeRule.waitForIdle()
         composeRule.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("August"))
         composeRule.waitForIdle()

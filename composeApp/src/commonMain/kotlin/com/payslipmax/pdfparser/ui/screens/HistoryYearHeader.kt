@@ -4,13 +4,12 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -179,9 +178,7 @@ fun HistoryLazyList(
     onSwipeDelete: (ParsedPayslip) -> Unit,
     expandedYears: Set<Int>,
     onToggleYear: (Int) -> Unit,
-    initialScrollIndex: Int,
-    initialScrollOffset: Int,
-    onScrollPositionChanged: (Int, Int) -> Unit,
+    listState: LazyListState,
 ) {
     val trendMap = remember(payslips) { precomputeTrends(payslips) }
     val grouped =
@@ -195,14 +192,6 @@ fun HistoryLazyList(
         remember(ledgerRecords) {
             ledgerRecords.sortedWith(compareByDescending<LedgerRecordEntity> { it.year }.thenByDescending { it.monthNum })
         }
-    val listState = rememberLazyListState(initialScrollIndex, initialScrollOffset)
-
-    DisposableEffect(Unit) {
-        onDispose {
-            onScrollPositionChanged(listState.firstVisibleItemIndex, listState.firstVisibleItemScrollOffset)
-        }
-    }
-
     androidx.compose.foundation.lazy.LazyColumn(
         state = listState,
         verticalArrangement = Arrangement.spacedBy(AppDimensions.SpacingLarge),

@@ -22,7 +22,6 @@ import com.payslipmax.pdfparser.domain.SingleCorrection
 import com.payslipmax.pdfparser.nav.AppNavState
 import com.payslipmax.pdfparser.testing.SyntheticMonths
 import com.payslipmax.pdfparser.ui.corrections.EndCorrectionsWithThePayslipPage
-import com.payslipmax.pdfparser.ui.selectHistoryDetailPayslip
 import com.payslipmax.pdfparser.ui.theme.AppStrings
 import kotlinx.coroutines.runBlocking
 
@@ -41,7 +40,7 @@ abstract class CorrectionScreenHarness : MonthScreenHarness() {
     ) = runComposeUiTest {
         if (stored.isNotEmpty()) runBlocking { dao.insertCorrection(stored.toCorrectionEntity(month)) }
         startAppWith(payslip)
-        viewModel.selectHistoryDetailPayslip(month)
+        history.openPayslip(month)
         openScreen {
             EndCorrectionsWithThePayslipPage(navState)
             if (!leftThePage) PayslipReplicaDetailScreen(viewModel = viewModel, onBack = { leftThePage = true })

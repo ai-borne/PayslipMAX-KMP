@@ -1,5 +1,6 @@
 package com.payslipmax.pdfparser.ui.screens
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -19,6 +20,7 @@ fun SettingsScreen(
     onNavigateTo: (Screen) -> Unit,
     onPickBackup: (onResult: (String) -> Unit) -> Unit = {},
     modifier: Modifier = Modifier,
+    scrollState: ScrollState = rememberScrollState(),
 ) {
     val uiState by viewModel.uiState.collectAsState()
     var showUpgradeSheet by remember { mutableStateOf(false) }
@@ -39,6 +41,7 @@ fun SettingsScreen(
         },
         onNavigateTo = onNavigateTo,
         onPickBackup = onPickBackup,
+        scrollState = scrollState,
         modifier = modifier,
     )
 
@@ -63,13 +66,9 @@ private fun SettingsContent(
     onHeaderClick: () -> Unit,
     onNavigateTo: (Screen) -> Unit,
     onPickBackup: (onResult: (String) -> Unit) -> Unit,
+    scrollState: ScrollState,
     modifier: Modifier = Modifier,
 ) {
-    val scrollState = rememberScrollState(uiState.settingsScrollValue)
-    DisposableEffect(Unit) {
-        onDispose { viewModel.saveSettingsScrollPosition(scrollState.value) }
-    }
-
     Column(
         modifier =
             modifier

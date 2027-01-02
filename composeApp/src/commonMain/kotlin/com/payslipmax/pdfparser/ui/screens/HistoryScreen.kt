@@ -1,6 +1,8 @@
 package com.payslipmax.pdfparser.ui.screens
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -8,8 +10,11 @@ import com.payslipmax.pdfparser.database.LedgerRecordEntity
 import com.payslipmax.pdfparser.domain.*
 import com.payslipmax.pdfparser.repository.StoredPayslips
 import com.payslipmax.pdfparser.ui.*
+import com.payslipmax.pdfparser.ui.history.HistoryUiState
+import com.payslipmax.pdfparser.ui.history.HistoryViewModel
 import com.payslipmax.pdfparser.ui.theme.HistoryShareStrings
 import com.payslipmax.pdfparser.utils.shareText
+import org.koin.compose.koinInject
 
 @Composable
 fun HistoryScreen(
@@ -20,25 +25,27 @@ fun HistoryScreen(
     // The platform share sheet. Tests replace it; there is deliberately no no-op default, which is how Share Summary went unconnected.
     onShareText: (text: String, title: String) -> Unit = ::shareText,
     modifier: Modifier = Modifier,
+    history: HistoryViewModel = koinInject(),
+    listState: LazyListState = rememberLazyListState(),
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val stored by viewModel.storedPayslips.collectAsState()
     val ledgerRecords by viewModel.ledgerRecords.collectAsState()
+    val opened by history.uiState.collectAsState()
     var activeActionPayslip by remember { mutableStateOf<ParsedPayslip?>(null) }
     var pendingDeletePayslip by remember { mutableStateOf<ParsedPayslip?>(null) }
 
-    HistoryContent(
-        uiState = uiState,
+    HistoryMainView(
+        isLoading = if (stored.payslips.isEmpty()) uiState.isLoading || !stored.isLoaded else !canKeepItsPlace(opened, ledgerRecords),
         stored = stored,
-        ledgerRecords = ledgerRecords,
+        ledgerRecords = ledgerRecords.orEmpty(),
         activeActionPayslip = activeActionPayslip,
         pendingDeletePayslip = pendingDeletePayslip,
-        onSelectDetail = onOpenPayslipDetail,
-        onOpenOriginal = { payslip ->
-            viewModel.getPayslipPdf(payslip.dateStr) { bytes ->
-                if (bytes != null) onOpenPdf(bytes, payslip.file)
-            }
+        onSelectDetail = {
+            history.openPayslip(it.dateStr)
+            onOpenPayslipDetail(it)
         },
+        onOpenOriginal = { openOriginal(viewModel, it, onOpenPdf) },
         onLongPress = { activeActionPayslip = it },
         onSwipeDelete = { pendingDeletePayslip = it },
         onSharePayslip = { onShareText(HistoryShareSummary.text(it), HistoryShareStrings.chooserTitle) },
@@ -52,15 +59,29 @@ fun HistoryScreen(
             pendingDeletePayslip = null
         },
         onDismissDelete = { pendingDeletePayslip = null },
-        viewModel = viewModel,
+        expandedYears = opened.openYears,
+        onToggleYear = history::toggleYear,
+        listState = listState,
         onNavigateToInsights = onNavigateToInsights,
         modifier = modifier,
     )
 }
 
+/** The list is drawn only once its years and the ledger are known: one that grows a moment later loses the officer's place. */
+private fun canKeepItsPlace(
+    opened: HistoryUiState,
+    ledgerRecords: List<LedgerRecordEntity>?,
+) = opened.areYearsKnown && ledgerRecords != null
+
+private fun openOriginal(
+    viewModel: PayslipViewModel,
+    payslip: ParsedPayslip,
+    onOpenPdf: (pdfBytes: ByteArray, filename: String) -> Unit,
+) = viewModel.getPayslipPdf(payslip.dateStr) { bytes -> if (bytes != null) onOpenPdf(bytes, payslip.file) }
+
 @Composable
 private fun HistoryMainView(
-    uiState: PayslipUiState,
+    isLoading: Boolean,
     stored: StoredPayslips,
     ledgerRecords: List<LedgerRecordEntity>,
     activeActionPayslip: ParsedPayslip?,
@@ -77,24 +98,20 @@ private fun HistoryMainView(
     onNavigateToInsights: () -> Unit,
     expandedYears: Set<Int>,
     onToggleYear: (Int) -> Unit,
-    initialScrollIndex: Int,
-    initialScrollOffset: Int,
-    onScrollPositionChanged: (Int, Int) -> Unit,
+    listState: LazyListState,
     modifier: Modifier = Modifier,
 ) {
     HistoryListContainer(
         payslips = stored.payslips,
         ledgerRecords = ledgerRecords,
-        isLoading = uiState.isLoading || !stored.isLoaded,
+        isLoading = isLoading,
         onPayslipClick = onSelectDetail,
         onLongPress = onLongPress,
         onSwipeDelete = onSwipeDelete,
         onNavigateToInsights = onNavigateToInsights,
         expandedYears = expandedYears,
         onToggleYear = onToggleYear,
-        initialScrollIndex = initialScrollIndex,
-        initialScrollOffset = initialScrollOffset,
-        onScrollPositionChanged = onScrollPositionChanged,
+        listState = listState,
         modifier = modifier,
     )
     HistoryOverlays(
@@ -107,51 +124,6 @@ private fun HistoryMainView(
         onDeleteRequest = onDeleteRequest,
         onConfirmDelete = { pendingDeletePayslip?.let(onConfirmDelete) },
         onDismissDelete = onDismissDelete,
-    )
-}
-
-@Composable
-private fun HistoryContent(
-    uiState: PayslipUiState,
-    stored: StoredPayslips,
-    ledgerRecords: List<LedgerRecordEntity>,
-    activeActionPayslip: ParsedPayslip?,
-    pendingDeletePayslip: ParsedPayslip?,
-    onSelectDetail: (ParsedPayslip) -> Unit,
-    onOpenOriginal: (ParsedPayslip) -> Unit,
-    onLongPress: (ParsedPayslip) -> Unit,
-    onSwipeDelete: (ParsedPayslip) -> Unit,
-    onSharePayslip: (ParsedPayslip) -> Unit,
-    onDismissAction: () -> Unit,
-    onDeleteRequest: () -> Unit,
-    onConfirmDelete: (ParsedPayslip) -> Unit,
-    onDismissDelete: () -> Unit,
-    viewModel: PayslipViewModel,
-    onNavigateToInsights: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    HistoryMainView(
-        uiState = uiState,
-        stored = stored,
-        ledgerRecords = ledgerRecords,
-        activeActionPayslip = activeActionPayslip,
-        pendingDeletePayslip = pendingDeletePayslip,
-        onSelectDetail = onSelectDetail,
-        onOpenOriginal = onOpenOriginal,
-        onLongPress = onLongPress,
-        onSwipeDelete = onSwipeDelete,
-        onSharePayslip = onSharePayslip,
-        onDismissAction = onDismissAction,
-        onDeleteRequest = onDeleteRequest,
-        onConfirmDelete = onConfirmDelete,
-        onDismissDelete = onDismissDelete,
-        onNavigateToInsights = onNavigateToInsights,
-        expandedYears = uiState.expandedHistoryYears,
-        onToggleYear = viewModel::toggleHistoryYearExpanded,
-        initialScrollIndex = uiState.historyScrollIndex,
-        initialScrollOffset = uiState.historyScrollOffset,
-        onScrollPositionChanged = viewModel::saveHistoryScrollPosition,
-        modifier = modifier,
     )
 }
 

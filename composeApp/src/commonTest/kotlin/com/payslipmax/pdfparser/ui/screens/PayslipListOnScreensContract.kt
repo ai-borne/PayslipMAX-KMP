@@ -6,11 +6,20 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.runComposeUiTest
+import androidx.lifecycle.viewModelScope
 import com.payslipmax.pdfparser.crypto.Secret
 import com.payslipmax.pdfparser.database.toEncryptedEntity
+import com.payslipmax.pdfparser.repository.PayslipRepository
+import com.payslipmax.pdfparser.repository.PayslipStore
 import com.payslipmax.pdfparser.testing.SyntheticMonths
+import com.payslipmax.pdfparser.testing.WatchedPayslipsDao
 import com.payslipmax.pdfparser.ui.backup.BackupViewModelHarness.Companion.PASSWORD
+import com.payslipmax.pdfparser.ui.history.HistoryViewModel
 import com.payslipmax.pdfparser.ui.theme.AppStrings
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertFalse
@@ -49,6 +58,25 @@ abstract class PayslipListOnScreensContract : MonthScreenHarness() {
 
     @Test
     fun insightsWaitForTheList() = saysNothingBeforeTheListIsRead(AppStrings.insightsEmptyState) { InsightsScreen(viewModel, onNavigateTo = {}) }
+
+    /** WHY (docs/Plan/17 P9): with every year still closed the list is too short for the place the officer left it at, so that would be lost. */
+    @Test
+    fun historyDrawsNoListBeforeItsYearsAreKnown() =
+        runComposeUiTest {
+            startAppWith(august2024)
+            val later = WatchedPayslipsDao(dao).apply { holdBack() }
+            val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+            val slowHistory = HistoryViewModel(PayslipStore(PayslipRepository(later, parser, Dispatchers.Unconfined), scope))
+            openScreen { HistoryScreen(viewModel, onOpenPdf = { _, _ -> }, onNavigateToInsights = {}, history = slowHistory) }
+            waitForIdle()
+            assertFalse(isShown("2024"))
+
+            later.answer()
+            waitForIdle()
+            assertTrue(isShown("2024") && isShown(august2024.monthName))
+            slowHistory.viewModelScope.cancel()
+            scope.cancel()
+        }
 
     /** Owner decision Q2. The line is fixed: what the failure says can hold a path or a row. */
     @Test

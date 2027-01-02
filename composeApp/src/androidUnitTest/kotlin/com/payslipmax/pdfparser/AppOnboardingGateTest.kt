@@ -11,6 +11,7 @@ import com.payslipmax.pdfparser.testing.modelDownloadTestModule
 import com.payslipmax.pdfparser.testing.preferencesTestModule
 import com.payslipmax.pdfparser.ui.PayslipViewModel
 import com.payslipmax.pdfparser.ui.corrections.correctionsTestModule
+import com.payslipmax.pdfparser.ui.history.historyTestModule
 import com.payslipmax.pdfparser.ui.settings.testPreferences
 import com.payslipmax.pdfparser.ui.testPayslipViewModel
 import com.payslipmax.pdfparser.ui.theme.AppStringsOnboarding
@@ -41,7 +42,7 @@ class AppOnboardingGateTest {
         val repository = PayslipRepository(dao, FakePdfParser(), testDispatcher)
         viewModel = testPayslipViewModel(repository, AppSettingsStore(dao))
         // App asks Koin for these, and the ones PayslipApplication started would open the real database and ask the real store.
-        loadKoinModules(listOf(preferencesTestModule { testPreferences(dao) }, modelDownloadTestModule(), correctionsTestModule { viewModel }))
+        loadKoinModules(listOf(preferencesTestModule { testPreferences(dao) }, modelDownloadTestModule(), correctionsTestModule { viewModel }, historyTestModule { viewModel }))
     }
 
     @AfterTest

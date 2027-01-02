@@ -16,7 +16,7 @@ import com.payslipmax.pdfparser.testing.FakePayslipDao
 import com.payslipmax.pdfparser.testing.FakePdfParser
 import com.payslipmax.pdfparser.ui.PayslipViewModel
 import com.payslipmax.pdfparser.ui.corrections.testCorrections
-import com.payslipmax.pdfparser.ui.selectHistoryDetailPayslip
+import com.payslipmax.pdfparser.ui.history.testHistory
 import com.payslipmax.pdfparser.ui.settings.PreferencesViewModel
 import com.payslipmax.pdfparser.ui.settings.testPreferences
 import com.payslipmax.pdfparser.ui.testPayslipViewModel
@@ -80,9 +80,8 @@ class PayslipReplicaHasNoPayAuditEntryTest {
     @Test
     fun payslipDetailOffersNoWayIntoPayAudit() =
         runComposeUiTest {
-            viewModel.selectHistoryDetailPayslip("07/2024")
             testDispatcher.scheduler.runCurrent()
-            setContent { PayslipReplicaDetailScreen(viewModel = viewModel, preferences = preferences, corrections = viewModel.testCorrections(), onBack = {}) }
+            setContent { PayslipReplicaDetailScreen(viewModel = viewModel, preferences = preferences, corrections = viewModel.testCorrections(), history = viewModel.testHistory("07/2024"), onBack = {}) }
             testDispatcher.scheduler.runCurrent()
 
             onNodeWithText("Net Remittance (Take Home)").assertExists()

@@ -13,7 +13,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -23,13 +22,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import com.payslipmax.pdfparser.Screen
+import com.payslipmax.pdfparser.database.LedgerRecordEntity
 import com.payslipmax.pdfparser.domain.ParsedPayslip
 import com.payslipmax.pdfparser.subscription.FeatureGate
-import com.payslipmax.pdfparser.ui.PayslipUiState
 import com.payslipmax.pdfparser.ui.PayslipViewModel
 import com.payslipmax.pdfparser.ui.hasAccess
 import com.payslipmax.pdfparser.ui.rememberHasAccess
-import com.payslipmax.pdfparser.ui.saveInsightsScrollPosition
 import com.payslipmax.pdfparser.ui.theme.AppDimensions
 import com.payslipmax.pdfparser.ui.theme.AppStrings
 
@@ -38,13 +36,17 @@ fun InsightsScreen(
     viewModel: PayslipViewModel,
     onNavigateTo: (Screen) -> Unit,
     modifier: Modifier = Modifier,
+    listState: LazyListState = rememberLazyListState(),
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val stored by viewModel.storedPayslips.collectAsState()
+    val ledgerRecords by viewModel.ledgerRecords.collectAsState()
     val selected = stored.selected
-    val isLoading = uiState.isLoading || !stored.isLoaded
+    val ledger = ledgerRecords
+    // Not drawn without the ledger for a moment first: the list would grow under the officer and lose its place.
+    val isLoading = if (selected == null) uiState.isLoading || !stored.isLoaded else ledger == null
 
-    if (isLoading && selected == null) {
+    if (isLoading) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             CircularProgressIndicator()
         }
@@ -60,9 +62,10 @@ fun InsightsScreen(
 
     InsightsContent(
         viewModel = viewModel,
-        uiState = uiState,
+        ledgerRecords = ledger.orEmpty(),
         payslips = stored.payslips,
         selected = selected,
+        listState = listState,
         onShowUpgradeSheet = { showUpgradeSheet = true },
         onNavigateTo = onNavigateTo,
         modifier = modifier,
@@ -87,14 +90,14 @@ private fun InsightsOverlayDialogs(
 @Composable
 private fun InsightsContent(
     viewModel: PayslipViewModel,
-    uiState: PayslipUiState,
+    ledgerRecords: List<LedgerRecordEntity>,
     payslips: List<ParsedPayslip>,
     selected: ParsedPayslip,
+    listState: LazyListState,
     onShowUpgradeSheet: () -> Unit,
     onNavigateTo: (Screen) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val ledgerRecords by viewModel.ledgerRecords.collectAsState()
     val leaveBank by viewModel.leaveBankSummary.collectAsState()
     val state = rememberInsightsState(selected, ledgerRecords, leaveBank)
     var wellnessExpanded by remember { mutableStateOf(false) }
@@ -106,9 +109,9 @@ private fun InsightsContent(
         )
         InsightsLazyBody(
             state = state,
-            uiState = uiState,
             payslips = payslips,
             selected = selected,
+            listState = listState,
             viewModel = viewModel,
             wellnessExpanded = wellnessExpanded,
             onWellnessExpandClick = { wellnessExpanded = !wellnessExpanded },
@@ -122,9 +125,9 @@ private fun InsightsContent(
 @Composable
 private fun InsightsLazyBody(
     state: InsightsState,
-    uiState: PayslipUiState,
     payslips: List<ParsedPayslip>,
     selected: ParsedPayslip,
+    listState: LazyListState,
     viewModel: PayslipViewModel,
     wellnessExpanded: Boolean,
     onWellnessExpandClick: () -> Unit,
@@ -136,7 +139,6 @@ private fun InsightsLazyBody(
     val premiumPrice by viewModel.premiumPriceState.collectAsState()
     val smartInsights = remember(state) { buildSmartInsights(state) }
     var toolsExpanded by remember(access.hasPremiumIntelligence) { mutableStateOf(access.hasPremiumIntelligence) }
-    val listState = rememberInsightsListState(uiState, viewModel)
     LazyColumn(
         state = listState,
         modifier = modifier.background(MaterialTheme.colorScheme.background),
@@ -182,20 +184,6 @@ private fun rememberInsightsFeatureAccess(viewModel: PayslipViewModel): Insights
         hasWealthOptimization = viewModel.rememberHasAccess(FeatureGate.WEALTH_OPTIMIZATION),
         hasAnomalyDetection = viewModel.rememberHasAccess(FeatureGate.ANOMALY_DETECTION),
     )
-
-@Composable
-private fun rememberInsightsListState(
-    uiState: PayslipUiState,
-    viewModel: PayslipViewModel,
-): LazyListState {
-    val listState = rememberLazyListState(uiState.insightsScrollIndex, uiState.insightsScrollOffset)
-    DisposableEffect(Unit) {
-        onDispose {
-            viewModel.saveInsightsScrollPosition(listState.firstVisibleItemIndex, listState.firstVisibleItemScrollOffset)
-        }
-    }
-    return listState
-}
 
 @Composable
 private fun EmptyInsightsView() {

@@ -1,7 +1,7 @@
 # PayslipViewModel Split — Phase Plan
 
 Status: drafted 2026-12-31 on branch `refactor/payslip-viewmodel-split` (from `main` at `ebb7f029`). Phase 0 done (baseline and this plan, no
-production code changed). **D1–D8 answered by the owner 2026-12-31; P1 and P1b done, P1c (faster checks) done, P2 to P8 done, P9 is next.** Source: item 4 of `15_TechDebt_Register_Nov2026.md`.
+production code changed). **D1–D8 answered by the owner 2026-12-31; P1 and P1b done, P1c (faster checks) done, P2 to P9 done, P10 is next.** Source: item 4 of `15_TechDebt_Register_Nov2026.md`.
 One phase per session, in order. No phase starts until the previous Phase Summary is accepted.
 
 ## The problem in plain words
@@ -134,7 +134,7 @@ Every phase follows the same steps:
     keeps no private copy of shared data.
   - Long jobs (a backup, a restore, a save) must finish even if the screen closes, so they stay in a long-lived class.
   - Decide for each Koin `single` of today: `BackupRestoreViewModel` (long-lived on purpose), `RepresentationViewModel` (P4 notes say why), `PreferencesViewModel` (P5 notes: a new copy
-    would first show the wrong theme and profile), `Part2LookupViewModel`, `BankViewModel`, `GuideViewModel`, `GuideNotesViewModel`, `GuideSearchViewModel`, and any that P6 to P13 add.
+    would first show the wrong theme and profile), `Part2LookupViewModel`, `BankViewModel`, `HistoryViewModel` (P9 notes), `GuideViewModel`, `GuideNotesViewModel`, `GuideSearchViewModel`, and any that P6 to P13 add.
     Decide also for `PayslipViewModel`, a `factory` that Android builds again on a dark-mode switch without ending the old one.
   - Pin with a test first: today a recreated activity locks only because a new `PayslipViewModel` is built (the P12 trap). The app must still start locked.
   - Check first how each pushed iOS screen, which is a separate tree, can own and end its view model. Done: every view model left has its lifetime tested, and the reason written down.
@@ -540,6 +540,56 @@ Each was reproduced with a throwaway test before anything changed.
 - **For the iPhone walk after P13b:** edit, add, delete, Apply and Discard; a swipe back while editing must not leave the page; a theme switch while editing keeps the edits, also with a PIN;
   a one-field fix after an added line keeps that line.
 
+## P9: History view state and tab positions (2027-01-02)
+
+### Owner decisions
+
+- **Which payslip page is open is not saved.** After Android kills the app the page closes itself, as before: saving it would put a payslip's month into Android's saved state.
+- **History and Insights wait for the ledger, but it never blocks them.** Empty, slow or unreadable: the payslips show without the ledger card after at most one second.
+- All four tabs keep their place over a dark-mode switch and after Android kills the app. Only four scroll positions are saved.
+- After Back and reopen, the opened and closed years stay (like the chosen month, P7); the tabs start at the top, as before.
+- After "Delete all data" an old scroll position may stay; a shorter list stops at its end.
+
+### Faults shown on the old code
+
+| # | What happened |
+|---|---|
+| H1 | A dark-mode switch forgot the opened and closed years: a newest year the officer had closed opened again |
+| H2 | A dark-mode switch closed a payslip page that was only being read |
+| H3 | Deleting the newest year opened the next one, also when the officer had closed it |
+| H4 | The ledger card arrives after the list: on the first visit it was added above the top, out of sight; after a dark-mode switch History came back one item lower |
+| H5 | A dark-mode switch kept only the place of the tab on screen. The other three went to the top, and Insights came back further down |
+| H6 | After "Delete all data", the first import landed in a closed year if that year had been closed before |
+
+### Notes
+
+- **`ui/history/HistoryViewModel`** remembers what is open in History: its years, and a payslip's page (a month id). It reads `PayslipStore` and keeps year numbers only. The rule: the newest year
+  opens unless the officer has opened or closed it already, and a year without payslips is forgotten. A failed read forgets nothing, and neither does a Replace: Room shows it as one change
+  (`PayslipStoreRoomContract.aReplaceNeverShowsAnEmptyListInBetween`).
+- **Koin `single`**, for P13b to look at again: a rebuilt app must find the years and the page, and on the iPhone the page is a screen tree of its own. `App` builds it at launch, above the lock, so
+  that it sees each year that becomes the newest before History is first opened.
+- **`nav/TabScrollMemory`** holds one Compose scroll state per tab, in `App`, above the lock. It is not in Koin: Android saves and restores it with the activity. **Why not one `SaveableStateHolder`
+  around the tabs** (as `DetailStateKeeper` has for details): it also brings back everything else the tabs mark as saveable, such as the upgrade sheet's "a purchase is running". Shown by a throwaway test.
+- **`ledgerRecords` is null until the ledger has been read**, so a screen can tell "not read yet" from "empty". `ui/LedgerOnTime.kt` (no state) is the one-second limit; a failure is logged by type only. A
+  later reading that fails or hangs keeps the ledger already on screen. Before, a ledger that could not be read would have ended the app.
+- The tab drawing moved from `App.kt` (299 lines) to `AppTabRoots.kt`, and the blocked-install screen to its own function in the same file (`App` was over 50 lines). The P8 stopgap on the payslip page is gone. So are nine state fields, seven functions and five files.
+- **Limit, known:** a ledger card that appears after History is drawn is still added above the top: when reading it took longer than the second, or when the app rebuilds missing ledger rows at launch (its
+  one-time repair). Every import writes its own row, so a normal launch has them.
+- **Tests moved, same names:** `testInitialLoadAutoExpandsLatestYearOnly`, `testToggleOlderYearLeavesLatestYearExpanded`, `testNewLatestYearAutoExpandsAdditively` and
+  `testSelectHistoryDetailPayslipSetsIdWithoutTouchingSelectedPayslip` are in `HistoryViewModelTest`. `testSaveHistoryScrollPositionOnlyUpdatesScrollFields` became
+  `TabScrollMemoryTest.eachTabHasItsOwnPlaceAlsoWhenNoneIsShownAndAfterAndroidRestoresThem`. None dropped.
+- **Trap for later phases:** Robolectric's clock stands still, so a wait on `Dispatchers.Main` in the real app never ends by itself; use `shadowOf(Looper.getMainLooper()).idleFor(…)`. `RealAppHarness` is the
+  real `MainActivity` for tests that must really rebuild it. Store the ledger rows with the payslips (`TabsHarness`), or the launch repair adds the card late and the test depends on luck.
+  Wait for the page itself, never a fixed time: three of these tests failed once on GitHub, where the payslips were read later than on any run here.
+- **Proof:** JVM 4001 debug (3967 before) and 3974 release (3940, 1 skipped), iOS 3070 (3052), Swift 43, scripts 142, corpus 139 of 139, R8 release build and iOS link green. 18 deliberate breaks, all
+  caught. Four got through at first: two tests were made stronger and two were added.
+- **Walked on the Pixel** (a separate app with made-up payslips, dark-mode switches proven by the system log), all as wanted, with and without a PIN: the newest year stays closed, the four tabs' places, a
+  payslip being read and one being edited. Also Discard, Apply, and the ledger card at the top on the first visit. Not walked: Android killing the app, and a late or unreadable ledger (tests only).
+- **For P10:** "Delete all data" needs nothing for History: the years follow the list. The payslip page's id stays in memory, and it is set anew before each page opens.
+- **For P13b:** `HistoryViewModel` joins the list of `single`s to decide about. `App` must still build it at launch if its lifetime changes.
+- **For the iPhone walk after P13b:** open a payslip from History, and another one after going back (the right payslip each time); close the newest year, open a payslip and come back; the four tabs' places
+  after a tab switch and after a pushed page; a theme switch on an open payslip, with and without a PIN; the ledger card is at the top of History on its first visit.
+
 ## Owner decisions (closed)
 
 The owner accepted every recommendation as written, 2026-12-31.
@@ -565,4 +615,4 @@ The owner accepted every recommendation as written, 2026-12-31.
 - [x] P3 support report email moved to `IssueReporter` (2027-01-01)
 - [x] P4 representation letters moved to `RepresentationViewModel` (2027-01-01)
 - [x] P5 settings row has one owner, preferences moved to `PreferencesViewModel` (2027-01-01)
-- [x] P6 · [x] P7 (2027-01-01) · [x] P8 (2027-01-02) · [ ] P9 · [ ] P10 · [ ] P11 · [ ] P12 · [ ] P13 · [ ] P13b · [ ] P14
+- [x] P6 · [x] P7 (2027-01-01) · [x] P8 (2027-01-02) · [x] P9 (2027-01-02) · [ ] P10 · [ ] P11 · [ ] P12 · [ ] P13 · [ ] P13b · [ ] P14

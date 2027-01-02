@@ -49,8 +49,10 @@ class PayslipViewModel(
             isFreeLaunchModeProvider = isFreeLaunchModeProvider,
         )
 
-    val ledgerRecords: StateFlow<List<com.payslipmax.pdfparser.database.LedgerRecordEntity>> =
-        financialIntelligenceRepository?.getAllLedgerRecords()?.stateIn(viewModelScope, SharingStarted.WhileSubscribed(UI_STOP_TIMEOUT_MS), emptyList()) ?: MutableStateFlow(emptyList())
+    /** Null until the ledger has been read, for a moment at most ([neverLate]): a list drawn without it would move when it arrives. */
+    val ledgerRecords: StateFlow<List<com.payslipmax.pdfparser.database.LedgerRecordEntity>?> =
+        financialIntelligenceRepository?.getAllLedgerRecords()?.neverLate(otherwise = { ledgerRecords.value.orEmpty() })
+            ?.stateIn(viewModelScope, SharingStarted.WhileSubscribed(UI_STOP_TIMEOUT_MS), null) ?: MutableStateFlow(emptyList())
 
     /** The payslips and the chosen month, for the screens to read. [PayslipStore] owns them; nothing here keeps a copy (docs/Plan/17 P7). */
     val storedPayslips: StateFlow<StoredPayslips> = payslipStore.state
@@ -87,7 +89,6 @@ class PayslipViewModel(
 
     init {
         verifyAppIntegrity()
-        openLatestHistoryYear()
         observeSettings()
         observeSubscriptionLifecycle()
         refreshPremiumPrice()
@@ -123,22 +124,6 @@ class PayslipViewModel(
                         isAppLocked = settings.isLockEnabled && (isFirst || it.isAppLocked),
                         isLockSettingRead = true,
                     )
-                }
-            }
-        }
-    }
-
-    /** Opens the newest year in History when it first appears, until P9 gives History its own state. */
-    private fun openLatestHistoryYear() {
-        viewModelScope.launch {
-            payslipStore.loadedPayslips.collect { list ->
-                val latestYear = list.maxOfOrNull { it.year } ?: return@collect
-                _uiState.update {
-                    if (latestYear == it.lastKnownHistoryYear) {
-                        it
-                    } else {
-                        it.copy(expandedHistoryYears = it.expandedHistoryYears + latestYear, lastKnownHistoryYear = latestYear)
-                    }
                 }
             }
         }

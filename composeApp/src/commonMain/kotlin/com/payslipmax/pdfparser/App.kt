@@ -11,23 +11,21 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.backhandler.BackHandler
 import com.payslipmax.pdfparser.nav.AppNavState
+import com.payslipmax.pdfparser.nav.TabScrollMemory
 import com.payslipmax.pdfparser.nav.rememberDetailStateKeeper
+import com.payslipmax.pdfparser.nav.rememberTabScrollMemory
 import com.payslipmax.pdfparser.onboarding.OnboardingManager
 import com.payslipmax.pdfparser.ui.*
 import com.payslipmax.pdfparser.ui.components.AppBottomBar
 import com.payslipmax.pdfparser.ui.components.dismissKeyboardOnTapOutside
 import com.payslipmax.pdfparser.ui.corrections.EndCorrectionsWithThePayslipPage
+import com.payslipmax.pdfparser.ui.history.HistoryViewModel
 import com.payslipmax.pdfparser.ui.modeldownload.StartModelDownload
 import com.payslipmax.pdfparser.ui.screens.BaseModelDownloadBanner
-import com.payslipmax.pdfparser.ui.screens.DashboardScreen
-import com.payslipmax.pdfparser.ui.screens.HistoryScreen
-import com.payslipmax.pdfparser.ui.screens.InsightsScreen
 import com.payslipmax.pdfparser.ui.screens.LockScreen
-import com.payslipmax.pdfparser.ui.screens.SettingsScreen
 import com.payslipmax.pdfparser.ui.screens.guide.GuideCardRoute
 import com.payslipmax.pdfparser.ui.screens.guide.GuideNavState
 import com.payslipmax.pdfparser.ui.screens.guide.GuideNavStateSaver
-import com.payslipmax.pdfparser.ui.screens.guide.GuideTabRoute
 import com.payslipmax.pdfparser.ui.screens.guide.GuideWarmUp
 import com.payslipmax.pdfparser.ui.screens.guide.isGuideEnabled
 import com.payslipmax.pdfparser.ui.settings.PreferredTheme
@@ -89,13 +87,11 @@ fun App(
     val uiState by viewModel.uiState.collectAsState()
     StartModelDownload() // here, above the lock: the download must not wait for the PIN
     EndCorrectionsWithThePayslipPage(navState)
+    koinInject<HistoryViewModel>() // built at launch, so it sees each year that becomes the newest, also before History is first opened
+    val tabScrolls = rememberTabScrollMemory() // here, above the lock: a lock must not lose the places
     PreferredTheme {
         if (!uiState.appIntegrityStatus.isAllowedToRun) {
-            com.payslipmax.pdfparser.ui.screens.SideloadBlockedScreen(
-                reason =
-                    (uiState.appIntegrityStatus as? com.payslipmax.pdfparser.domain.AppIntegrityStatus.Sideloaded)?.reason
-                        ?: (uiState.appIntegrityStatus as? com.payslipmax.pdfparser.domain.AppIntegrityStatus.Tampered)?.reason,
-            )
+            BlockedInstall(uiState.appIntegrityStatus)
         } else if (!uiState.isLockSettingRead) {
             // Nothing is drawn yet: with a PIN set, no payslip may show before the lock setting has been read.
         } else if (uiState.isLockEnabled && uiState.isAppLocked) {
@@ -119,10 +115,20 @@ fun App(
                 onOpenPdf = onOpenPdf,
                 onPickBackup = onPickBackup,
                 nativeDetailNavigator = nativeDetailNavigator,
+                tabScrolls = tabScrolls,
                 onboardingManager = onboardingManager,
             )
         }
     }
+}
+
+@Composable
+private fun BlockedInstall(status: com.payslipmax.pdfparser.domain.AppIntegrityStatus) {
+    com.payslipmax.pdfparser.ui.screens.SideloadBlockedScreen(
+        reason =
+            (status as? com.payslipmax.pdfparser.domain.AppIntegrityStatus.Sideloaded)?.reason
+                ?: (status as? com.payslipmax.pdfparser.domain.AppIntegrityStatus.Tampered)?.reason,
+    )
 }
 
 @OptIn(ExperimentalComposeUiApi::class)
@@ -135,6 +141,7 @@ internal fun MainScaffold(
     onOpenPdf: (pdfBytes: ByteArray, filename: String) -> Unit,
     onPickBackup: (onResult: (String) -> Unit) -> Unit,
     nativeDetailNavigator: ((Screen) -> Unit)?,
+    tabScrolls: TabScrollMemory,
     suppressUploadCoachmark: Boolean = false,
 ) {
     // On iOS details are hosted as native VCs covering this tree, so the root scaffold keeps showing tab content + bottom bar and never handles back itself (native nav owns it).
@@ -164,6 +171,7 @@ internal fun MainScaffold(
                     onOpenPdf = onOpenPdf,
                     onPickBackup = onPickBackup,
                     nativeDetailNavigator = nativeDetailNavigator,
+                    tabScrolls = tabScrolls,
                     suppressUploadCoachmark = suppressUploadCoachmark,
                 )
             }
@@ -193,6 +201,7 @@ private fun ScreenContent(
     onOpenPdf: (pdfBytes: ByteArray, filename: String) -> Unit,
     onPickBackup: (onResult: (String) -> Unit) -> Unit,
     nativeDetailNavigator: ((Screen) -> Unit)?,
+    tabScrolls: TabScrollMemory,
     suppressUploadCoachmark: Boolean,
 ) {
     val activeDetail = navState.activeDetail
@@ -216,42 +225,7 @@ private fun ScreenContent(
         val onNavigate: (Screen) -> Unit = {
             if (it.isTabRoot) navState.switchTab(it) else nativeDetailNavigator?.invoke(it) ?: navState.push(it)
         }
-        TabRootContent(navState.currentTab, guideNavState, viewModel, onNavigate, onPickPdf, onOpenPdf, onPickBackup, suppressUploadCoachmark)
-    }
-}
-
-@Composable
-private fun TabRootContent(
-    tab: Screen,
-    guideNavState: GuideNavState?,
-    viewModel: PayslipViewModel,
-    onNavigate: (Screen) -> Unit,
-    onPickPdf: (onResult: (ByteArray, String) -> Unit) -> Unit,
-    onOpenPdf: (pdfBytes: ByteArray, filename: String) -> Unit,
-    onPickBackup: (onResult: (String) -> Unit) -> Unit,
-    suppressUploadCoachmark: Boolean,
-) {
-    when (tab) {
-        Screen.History ->
-            HistoryScreen(
-                viewModel = viewModel,
-                onOpenPdf = onOpenPdf,
-                onNavigateToInsights = { onNavigate(Screen.Insights) },
-                onOpenPayslipDetail = { payslip ->
-                    viewModel.selectHistoryDetailPayslip(payslip.dateStr)
-                    onNavigate(Screen.PayslipReplica)
-                },
-            )
-        Screen.Insights -> InsightsScreen(viewModel = viewModel, onNavigateTo = onNavigate)
-        Screen.Settings -> SettingsScreen(viewModel = viewModel, onNavigateTo = onNavigate, onPickBackup = onPickBackup)
-        // Unreachable with the Guide off (no tab, and the saver never restores it).
-        Screen.Guide -> guideNavState?.let { GuideTabRoute(navState = it, viewModel = viewModel) }
-        else ->
-            DashboardScreen(
-                viewModel = viewModel,
-                onPickPdf = onPickPdf,
-                suppressCoachmark = suppressUploadCoachmark,
-            )
+        TabRootContent(navState.currentTab, guideNavState, viewModel, tabScrolls, onNavigate, onPickPdf, onOpenPdf, onPickBackup, suppressUploadCoachmark)
     }
 }
 
