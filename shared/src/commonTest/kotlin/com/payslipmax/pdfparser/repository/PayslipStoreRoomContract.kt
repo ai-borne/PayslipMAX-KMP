@@ -9,14 +9,18 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.job
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 
@@ -83,6 +87,25 @@ abstract class PayslipStoreRoomContract {
             replaceWith(backup)
 
             assertEquals("06/2024", waitFor { it.payslips.size == 2 }.selectedMonth)
+        }
+
+    /** WHY (docs/Plan/17 P9): History forgets a year whose last payslip is gone. An empty list in the middle of a Replace would make it forget them all. */
+    @Test
+    fun aReplaceNeverShowsAnEmptyListInBetween() =
+        runBlocking {
+            listOf(5, 6, 7).forEach { save(2024, it) }
+            val backup = backupOfThePhone()
+            save(2024, 8)
+            waitFor { it.payslips.size == 4 }
+            val sizes = MutableStateFlow(emptyList<Int>())
+            val watching = scope.launch { PayslipRepository(database.payslipDao(), FakePdfParser()).getAllPayslips().collect { list -> sizes.update { it + list.size } } }
+            withTimeout(10.seconds) { sizes.first { 4 in it } }
+
+            replaceWith(backup)
+
+            withTimeout(10.seconds) { sizes.first { it.last() == 3 } }
+            watching.cancelAndJoin()
+            assertFalse(0 in sizes.value)
         }
 
     @Test
