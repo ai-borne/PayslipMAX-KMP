@@ -1,6 +1,9 @@
 package com.payslipmax.pdfparser.repository
 
+import com.payslipmax.pdfparser.domain.CorrectionType
+import com.payslipmax.pdfparser.domain.EntryCategory
 import com.payslipmax.pdfparser.domain.PayslipSummary
+import com.payslipmax.pdfparser.domain.SingleCorrection
 import com.payslipmax.pdfparser.testing.*
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -86,6 +89,29 @@ class PayslipRepositoryReparseTest {
             assertEquals(listOf("02/2023"), summary.failedDates)
             assertEquals(500.0, repository.getPayslipByDate("01/2023")?.summary?.grossPay)
             assertEquals("02/2023", repository.getPayslipByDate("02/2023")?.dateStr)
+        }
+
+    /** WHY (docs/Plan/17 P10): the officer typed these figures; a re-parse replaces only what the app read from the PDF. */
+    @Test
+    fun theOfficersCorrectionsSurviveAReparseAndAWrongPassword() =
+        runTest {
+            val stored = createMockPayslip("03/2025")
+            fakeParser.result = Result.success(stored)
+            repository.importPayslip(byteArrayOf(1), "pw", "03 Mar 2025.pdf")
+            val raised = SingleCorrection("basicPay", "BPAY", 160_000.0, EntryCategory.EARNING, CorrectionType.EDITED, null, null, 0L)
+            repository.saveAllCorrections("03/2025", listOf(raised))
+
+            fakeParser.result = Result.failure(Exception("Incorrect password"))
+            repository.reparseAllPayslips("wrong")
+            assertEquals(160_000.0, repository.getPayslipByDate("03/2025")?.earnings?.basicPay)
+
+            val fixed = stored.copy(summary = PayslipSummary(500.0, 100.0, 400.0))
+            fakeParser.result = Result.success(fixed)
+            repository.reparseAllPayslips("pw")
+
+            val shown = repository.getPayslipByDate("03/2025")
+            assertEquals(160_000.0, shown?.earnings?.basicPay)
+            assertEquals(500.0, shown?.summary?.grossPay, "premise: the re-parse did replace the payslip")
         }
 
     @Test

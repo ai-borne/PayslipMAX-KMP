@@ -7,9 +7,15 @@ import com.payslipmax.pdfparser.database.BackupRows
 import com.payslipmax.pdfparser.database.PayslipPdfEntity
 import com.payslipmax.pdfparser.database.toEncryptedEntity
 import com.payslipmax.pdfparser.testing.SyntheticMonths
+import com.payslipmax.pdfparser.ui.clearAllData
+import com.payslipmax.pdfparser.ui.onFilePicked
 import com.payslipmax.pdfparser.ui.reparseAllPayslips
+import com.payslipmax.pdfparser.ui.theme.AppStrings
+import com.payslipmax.pdfparser.ui.theme.AppStringsPremium
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 /**
  * WHY (docs/Plan/17, B4): after a re-parse the officer saw the old figures, and after a Replace a month that no longer existed, on every
@@ -68,4 +74,50 @@ abstract class CurrentFiguresScreensContract : MonthScreenHarness() {
 
     @Test
     fun insightsShowARestoredMonth() = showsAMonthOfTheRestoredBackup(MonthReader.INSIGHTS)
+
+    private fun isEmptyAfterAWipeAndThenShowsTheNextImport(
+        reader: MonthReader,
+        emptyLine: String,
+    ) = runComposeUiTest {
+        startAppWith(stored)
+        open(reader)
+        assertShows(reader, stored)
+
+        viewModel.clearAllData()
+        waitForIdle()
+        assertTrue(isShown(emptyLine))
+        reader.textsFor(stored).forEach { assertFalse(isShown(it), "$reader still shows a wiped payslip") }
+
+        parser.result = Result.success(fromTheBackup)
+        viewModel.onFilePicked(byteArrayOf(0x25, 0x50, 0x44, 0x46), "payslip.pdf")
+        assertShows(reader, fromTheBackup)
+    }
+
+    @Test
+    fun theDashboardIsEmptyAfterAWipe() = isEmptyAfterAWipeAndThenShowsTheNextImport(MonthReader.DASHBOARD, AppStrings.dashboardEmptyStateTitle)
+
+    @Test
+    fun theTaxPlannerIsEmptyAfterAWipe() =
+        isEmptyAfterAWipeAndThenShowsTheNextImport(MonthReader.TAX_PLANNER, AppStringsPremium.taxPlanningNoProjections)
+
+    @Test
+    fun insightsAreEmptyAfterAWipe() = isEmptyAfterAWipeAndThenShowsTheNextImport(MonthReader.INSIGHTS, AppStrings.insightsEmptyState)
+
+    @Test
+    fun historyIsEmptyAfterAWipeAndThenShowsTheNextImport() =
+        runComposeUiTest {
+            startAppWith(stored)
+            openScreen { HistoryScreen(viewModel, onOpenPdf = { _, _ -> }, onNavigateToInsights = {}) }
+            waitForIdle()
+            assertTrue(isShown(stored.monthName))
+
+            viewModel.clearAllData()
+            waitForIdle()
+            assertTrue(isShown(AppStrings.historyEmptyState) && !isShown(stored.monthName))
+
+            parser.result = Result.success(fromTheBackup)
+            viewModel.onFilePicked(byteArrayOf(0x25, 0x50, 0x44, 0x46), "payslip.pdf")
+            waitForIdle()
+            assertTrue(isShown(fromTheBackup.monthName))
+        }
 }
