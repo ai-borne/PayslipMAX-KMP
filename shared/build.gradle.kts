@@ -133,7 +133,7 @@ kotlin {
 
         val androidUnitTest by getting {
             dependencies {
-                implementation("org.json:json:20240303")
+                implementation("org.json:json:20260719")
                 implementation(libs.mockk)
                 implementation("org.robolectric:robolectric:4.12.2")
                 implementation("org.xerial:sqlite-jdbc:3.45.1.0")
