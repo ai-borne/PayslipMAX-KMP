@@ -1,8 +1,8 @@
 package com.payslipmax.pdfparser.ui.support
 
-import com.payslipmax.pdfparser.billing.FakeBillingManager
 import com.payslipmax.pdfparser.platform.PlatformSystemInfo
 import com.payslipmax.pdfparser.telemetry.InstallationIdManager
+import com.payslipmax.pdfparser.testing.FakeBillingManager
 import com.payslipmax.pdfparser.testing.FakeInstallationIdStorage
 import com.payslipmax.pdfparser.ui.theme.AppStringsSupport
 import kotlin.test.Test

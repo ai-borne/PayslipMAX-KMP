@@ -1,6 +1,5 @@
 package com.payslipmax.pdfparser.ui.premium
 
-import com.payslipmax.pdfparser.billing.FakeBillingManager
 import com.payslipmax.pdfparser.billing.SubscriptionState
 import com.payslipmax.pdfparser.crypto.Secret
 import com.payslipmax.pdfparser.database.AppSettingsEntity
@@ -9,6 +8,7 @@ import com.payslipmax.pdfparser.repository.AppSettingsStore
 import com.payslipmax.pdfparser.repository.PayslipBackupService
 import com.payslipmax.pdfparser.repository.PayslipRepository
 import com.payslipmax.pdfparser.repository.RestoreMode
+import com.payslipmax.pdfparser.testing.FakeBillingManager
 import com.payslipmax.pdfparser.testing.FakePayslipDao
 import com.payslipmax.pdfparser.testing.FakePdfParser
 import com.payslipmax.pdfparser.testing.SyntheticMonths

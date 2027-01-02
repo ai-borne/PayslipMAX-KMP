@@ -10,9 +10,9 @@ private val billingLock = Any()
 private var cachedBillingManager: BillingManager? = null
 
 actual fun provideBillingManager(): BillingManager {
-    ContextHolder.context ?: return FakeBillingManager()
+    ContextHolder.context ?: return NoStoreBillingManager()
     val isTestEnvironment = android.os.Build.FINGERPRINT == "robolectric" || android.os.Build.HARDWARE == "robolectric"
-    if (isTestEnvironment) return FakeBillingManager()
+    if (isTestEnvironment) return NoStoreBillingManager()
 
     cachedBillingManager?.let { return it }
     return synchronized(billingLock) {

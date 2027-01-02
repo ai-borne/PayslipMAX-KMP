@@ -113,13 +113,11 @@ class IosNavHost(
             when (Screen.valueOf(screenName)) {
                 Screen.PremiumFeatures ->
                     PremiumFeaturesScreen(
-                        viewModel = viewModel,
                         onNavigateTo = { screen -> bridge.navigateToDetail(screen) },
                         onBack = onBack,
                     )
                 Screen.Representation ->
                     RepresentationScreen(
-                        viewModel = viewModel,
                         onBack = onBack,
                         onUnsavedStateChanged = { unsaved -> activeDetailHasUnsavedState = { unsaved } },
                     )
@@ -136,7 +134,7 @@ class IosNavHost(
                         onNavigateTo = { screen -> bridge.navigateToDetail(screen) },
                     )
                 Screen.HelpLegal -> HelpLegalScreen(screen = Screen.HelpLegal, onBack = onBack)
-                Screen.GuideCard -> GuideCardRoute(viewModel = viewModel, onBack = onBack)
+                Screen.GuideCard -> GuideCardRoute(onBack = onBack)
                 Screen.PayAudit -> PayAuditScreen(viewModel = viewModel, onBack = onBack, onNavigateTo = { screen -> bridge.navigateToDetail(screen) })
                 // Tab roots are structurally unreachable here: onNavigate() routes them via
                 // switchTab(), never push()/nativeDetailNavigator, and AppNavStateSaver.restore()

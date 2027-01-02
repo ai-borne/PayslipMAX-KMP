@@ -18,3 +18,11 @@ interface BillingManager {
     /** RevenueCat's random anonymous user ID for the support report, or null when there is none or it is not anonymous. */
     fun anonymousAppUserId(): String?
 }
+
+/**
+ * Says which [BillingManager] to use now. A class that lives as long as the app holds this and asks again, instead of holding a manager: one it
+ * was given before the real one could be built ([NoStoreBillingManager]) would otherwise stay until the app restarts.
+ */
+fun interface BillingSource {
+    fun current(): BillingManager
+}

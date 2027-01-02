@@ -13,15 +13,15 @@ import com.revenuecat.purchases.kmp.models.Package
 sealed class YearlyPackageResolution {
     data class Resolved(val yearlyPackage: Package) : YearlyPackageResolution()
 
-    /** A resolution failure whose [message] is surfaced verbatim in the purchase error. */
-    sealed class Failure(val message: String) : YearlyPackageResolution()
+    /** [reason] decides what the officer reads. [logLine] is for us: our own fixed words, never the store's. */
+    sealed class Failure(val reason: PurchaseFailure, val logLine: String) : YearlyPackageResolution()
 
     /** `getOfferings` itself failed — no offerings were fetched at all. */
-    class OfferingsUnavailable(message: String) : Failure(message)
+    class OfferingsUnavailable(reason: PurchaseFailure) : Failure(reason, "The offerings could not be read: $reason")
 
     /** Offerings fetched, but no offering is marked Current/Default in the RevenueCat dashboard. */
-    data object NoCurrentOffering : Failure("No current offering is configured in RevenueCat")
+    data object NoCurrentOffering : Failure(PurchaseFailure.NOT_FOR_SALE, "No current offering is configured in RevenueCat")
 
     /** A current offering exists, but its annual (`$rc_annual`) slot holds no package. */
-    data object NoAnnualPackage : Failure("The current RevenueCat offering has no annual package")
+    data object NoAnnualPackage : Failure(PurchaseFailure.NOT_FOR_SALE, "The current RevenueCat offering has no annual package")
 }

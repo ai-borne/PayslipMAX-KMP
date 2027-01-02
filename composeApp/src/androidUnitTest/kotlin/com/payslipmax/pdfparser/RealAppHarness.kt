@@ -11,6 +11,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.test.core.app.ActivityScenario
+import com.payslipmax.pdfparser.billing.BillingManager
 import com.payslipmax.pdfparser.crypto.CryptoHelper
 import com.payslipmax.pdfparser.database.AppSettingsEntity
 import com.payslipmax.pdfparser.database.PayslipDao
@@ -19,6 +20,7 @@ import com.payslipmax.pdfparser.di.dataToolsModule
 import com.payslipmax.pdfparser.di.historyModule
 import com.payslipmax.pdfparser.di.modelDownloadModule
 import com.payslipmax.pdfparser.di.payslipStoreModule
+import com.payslipmax.pdfparser.di.premiumModule
 import com.payslipmax.pdfparser.insights.gemma.GemmaBaseModelInstaller
 import com.payslipmax.pdfparser.parser.PdfParser
 import com.payslipmax.pdfparser.repository.AppSettingsStore
@@ -26,6 +28,7 @@ import com.payslipmax.pdfparser.repository.DataWiper
 import com.payslipmax.pdfparser.repository.FinancialIntelligenceRepository
 import com.payslipmax.pdfparser.repository.PayslipRepository
 import com.payslipmax.pdfparser.repository.StoredDataGate
+import com.payslipmax.pdfparser.testing.FakeBillingManager
 import com.payslipmax.pdfparser.testing.FakeGemmaBaseModelInstaller
 import com.payslipmax.pdfparser.testing.FakePayslipDao
 import com.payslipmax.pdfparser.testing.FakePdfParser
@@ -44,8 +47,8 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 
 /**
- * The real [MainActivity] over the real Koin graph, which a test can really rebuild, as a dark-mode switch does. Only the database, the PDF engine
- * and the model store are made up.
+ * The real [MainActivity] over the real Koin graph, which a test can really rebuild, as a dark-mode switch does. Only the database, the PDF engine,
+ * the app store and the model store are made up.
  */
 abstract class RealAppHarness {
     // Empty: the activity is launched by the test, after its fakes are in Koin.
@@ -56,6 +59,9 @@ abstract class RealAppHarness {
 
     /** What the app reads from; a test may wrap [dao]. */
     protected open val database: PayslipDao get() = dao
+
+    /** The app store, which never answers unless a test lets it. */
+    protected val store = FakeBillingManager()
     protected lateinit var activity: ActivityScenario<MainActivity>
 
     @BeforeTest
@@ -68,11 +74,13 @@ abstract class RealAppHarness {
                 correctionModule(),
                 historyModule(),
                 dataToolsModule(),
+                premiumModule(),
                 preferencesTestModule { testPreferences(dao) },
                 backupViewModelTestModule(Dispatchers.Unconfined),
                 module {
                     single<PayslipDao> { database }
                     single<PdfParser> { FakePdfParser() }
+                    single<BillingManager> { store }
                     single { PayslipRepository(get(), get(), Dispatchers.Unconfined) }
                     single { FinancialIntelligenceRepository(get(), Dispatchers.Unconfined) }
                     single { AppSettingsStore(get()) }

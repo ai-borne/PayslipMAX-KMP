@@ -4,8 +4,7 @@ import androidx.compose.runtime.Composable
 import com.payslipmax.pdfparser.database.RepresentationDraftEntity
 import com.payslipmax.pdfparser.repository.LetterShare
 import com.payslipmax.pdfparser.subscription.FeatureGate
-import com.payslipmax.pdfparser.ui.PayslipViewModel
-import com.payslipmax.pdfparser.ui.rememberHasAccess
+import com.payslipmax.pdfparser.ui.premium.rememberHasAccess
 
 /**
  * Export to PDF is gated by CLAIM_GENERATOR (Phase 4d): unlocked users get the share sheet; locked users
@@ -14,12 +13,11 @@ import com.payslipmax.pdfparser.ui.rememberHasAccess
  */
 @Composable
 internal fun rememberGatedPdfExport(
-    viewModel: PayslipViewModel,
     letterShare: LetterShare,
     onLocked: () -> Unit,
     onShared: (Boolean) -> Unit,
 ): (RepresentationDraftEntity) -> Unit {
-    val hasClaimGenerator = viewModel.rememberHasAccess(FeatureGate.CLAIM_GENERATOR)
+    val hasClaimGenerator = rememberHasAccess(FeatureGate.CLAIM_GENERATOR)
     return { draft ->
         if (hasClaimGenerator) {
             onShared(letterShare.share(draft.disputeMonth, draft.subject, draft.bodyText).isSuccess)

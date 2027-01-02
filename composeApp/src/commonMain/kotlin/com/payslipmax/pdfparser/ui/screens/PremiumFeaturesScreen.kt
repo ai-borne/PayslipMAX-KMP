@@ -20,15 +20,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import com.payslipmax.pdfparser.Screen
-import com.payslipmax.pdfparser.ui.PayslipViewModel
 import com.payslipmax.pdfparser.ui.components.ScreenBackHeader
 import com.payslipmax.pdfparser.ui.components.detailScreenSafeArea
-import com.payslipmax.pdfparser.ui.rememberHasAccess
+import com.payslipmax.pdfparser.ui.premium.rememberHasAccess
 import com.payslipmax.pdfparser.ui.screens.friendoffer.FriendOfferRenewalNotice
 import com.payslipmax.pdfparser.ui.theme.AppDimensions
 import com.payslipmax.pdfparser.ui.theme.AppStrings
@@ -61,12 +61,11 @@ internal fun rowMode(
  */
 @Composable
 fun PremiumFeaturesScreen(
-    viewModel: PayslipViewModel,
     onNavigateTo: (Screen) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var showUpgradeSheet by remember { mutableStateOf(false) }
+    var showUpgradeSheet by rememberSaveable { mutableStateOf(false) }
     val catalog = remember { premiumFeatureCatalog() }
 
     Column(
@@ -83,7 +82,7 @@ fun PremiumFeaturesScreen(
             subtitle = AppStringsPremium.premiumCatalogSubtitle,
             onBack = onBack,
         )
-        FriendOfferRenewalNotice(viewModel.billingManager.subscriptionState)
+        FriendOfferRenewalNotice()
         Column(
             modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(AppDimensions.SpacingSmall),
@@ -91,7 +90,7 @@ fun PremiumFeaturesScreen(
             catalog.forEach { meta ->
                 PremiumFeatureRow(
                     meta = meta,
-                    hasAccess = viewModel.rememberHasAccess(meta.gate),
+                    hasAccess = rememberHasAccess(meta.gate),
                     onOpen = { meta.target?.let(onNavigateTo) },
                     onUpgrade = { showUpgradeSheet = true },
                 )
@@ -99,7 +98,7 @@ fun PremiumFeaturesScreen(
         }
     }
 
-    if (showUpgradeSheet) PayslipUpgradeSheet(viewModel, onDismiss = { showUpgradeSheet = false })
+    if (showUpgradeSheet) PayslipUpgradeSheet(onDismiss = { showUpgradeSheet = false })
 }
 
 @Composable

@@ -12,6 +12,7 @@ import com.payslipmax.pdfparser.rating.ReviewActivityBridge
 import com.payslipmax.pdfparser.repository.OpenedPdfCopies
 import com.payslipmax.pdfparser.repository.StoredPayslips
 import com.payslipmax.pdfparser.repository.copyPickedBackup
+import com.payslipmax.pdfparser.subscription.SubscriptionManager
 import com.payslipmax.pdfparser.subscription.isDebugBuild
 import com.payslipmax.pdfparser.ui.PayslipUiState
 import com.payslipmax.pdfparser.ui.PayslipViewModel
@@ -19,11 +20,12 @@ import com.payslipmax.pdfparser.ui.settings.PreferencesViewModel
 import com.payslipmax.pdfparser.ui.theme.AppStrings
 import org.koin.core.context.GlobalContext
 
-/** Until the lock setting is read and the payslips are too. A failed read ends the splash, so the Dashboard can say so. */
+/** Until the lock setting, who has Premium and the payslips are read. A failed read of the payslips ends the splash, so the Dashboard can say so. */
 internal fun keepSplashOnScreen(
     uiState: PayslipUiState,
     stored: StoredPayslips,
-): Boolean = !uiState.isLockSettingRead || !(stored.isLoaded || stored.hasReadFailed)
+    isPremiumRead: Boolean,
+): Boolean = !uiState.isLockSettingRead || !isPremiumRead || !(stored.isLoaded || stored.hasReadFailed)
 
 /**
  * Shipped builds usually block screenshots/screen-recording (FLAG_SECURE).
@@ -103,7 +105,8 @@ class MainActivity : ComponentActivity() {
         GlobalContext.get().get<PreferencesViewModel>()
         // PayslipViewModel is a Koin `factory`; resolve once and reuse below to keep one SSOT instance.
         val viewModel = GlobalContext.get().get<PayslipViewModel>()
-        splashScreen.setKeepOnScreenCondition { keepSplashOnScreen(viewModel.uiState.value, viewModel.storedPayslips.value) }
+        val subscriptions = GlobalContext.get().get<SubscriptionManager>()
+        splashScreen.setKeepOnScreenCondition { keepSplashOnScreen(viewModel.uiState.value, viewModel.storedPayslips.value, subscriptions.isRead.value) }
         setContent {
             App(
                 viewModel = viewModel,

@@ -24,6 +24,7 @@ import com.payslipmax.pdfparser.ui.backup.BackupViewModelHarness
 import com.payslipmax.pdfparser.ui.corrections.testCorrections
 import com.payslipmax.pdfparser.ui.datatools.TestDataTools
 import com.payslipmax.pdfparser.ui.history.testHistory
+import com.payslipmax.pdfparser.ui.premium.premiumTestModule
 import com.payslipmax.pdfparser.ui.screens.guide.GuideViewModel
 import com.payslipmax.pdfparser.ui.settings.testPreferences
 import com.payslipmax.pdfparser.ui.testPayslipViewModel
@@ -65,6 +66,7 @@ abstract class MonthScreenHarness {
         koin =
             koinApplication {
                 modules(
+                    premiumTestModule(),
                     module {
                         val seen = FakeOnboardingStorage(hasCompletedOnboarding = true, hasSeenUploadCoachmark = true, hasSeenPayAuditIntro = true)
                         single { OnboardingManager(seen) }

@@ -1,16 +1,17 @@
 package com.payslipmax.pdfparser.ui.screens
 
 import androidx.compose.ui.test.*
+import com.payslipmax.pdfparser.billing.SubscriptionState
 import com.payslipmax.pdfparser.database.toEncryptedEntity
 import com.payslipmax.pdfparser.domain.*
 import com.payslipmax.pdfparser.repository.AppSettingsStore
 import com.payslipmax.pdfparser.repository.PayslipRepository
-import com.payslipmax.pdfparser.subscription.DevOverride
+import com.payslipmax.pdfparser.testing.FakeBillingManager
 import com.payslipmax.pdfparser.testing.FakePayslipDao
 import com.payslipmax.pdfparser.testing.FakePdfParser
+import com.payslipmax.pdfparser.testing.testSubscriptions
 import com.payslipmax.pdfparser.ui.PayslipViewModel
-import com.payslipmax.pdfparser.ui.setDevOverride
-import com.payslipmax.pdfparser.ui.setPremiumEnabled
+import com.payslipmax.pdfparser.ui.premium.premiumTestModule
 import com.payslipmax.pdfparser.ui.testPayslipViewModel
 import com.payslipmax.pdfparser.ui.theme.AppStringsPremium
 import com.payslipmax.pdfparser.ui.theme.InsightsStrings
@@ -21,6 +22,7 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import org.junit.runner.RunWith
+import org.koin.core.context.loadKoinModules
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import kotlin.test.AfterTest
@@ -32,6 +34,7 @@ import kotlin.test.Test
 @Config(sdk = [34])
 class InsightsScreenUiTest {
     private val testDispatcher = StandardTestDispatcher()
+    private val store = FakeBillingManager()
     private lateinit var fakeDao: FakePayslipDao
     private lateinit var fakeParser: FakePdfParser
     private lateinit var repository: PayslipRepository
@@ -64,10 +67,10 @@ class InsightsScreenUiTest {
         fakeDao = FakePayslipDao()
         fakeParser = FakePdfParser()
         repository = PayslipRepository(fakeDao, fakeParser, testDispatcher)
-        viewModel = testPayslipViewModel(repository, AppSettingsStore(fakeDao), isFreeLaunchModeProvider = { false })
-        // Debug builds default the entitlement override to FORCE_PRO; drive the real flag path so
+        viewModel = testPayslipViewModel(repository, AppSettingsStore(fakeDao))
+        // Debug builds default the entitlement override to FORCE_PRO; a store build's access makes
         // these tests exercise production free-vs-premium gating rather than the dev bypass.
-        viewModel.setDevOverride(DevOverride.FOLLOW_FLAG)
+        loadKoinModules(premiumTestModule(store) { testSubscriptions(fakeDao, store) })
     }
 
     @AfterTest
@@ -192,7 +195,7 @@ class InsightsScreenUiTest {
             runBlocking {
                 fakeDao.insertPayslip(buildPayslip(2026, 4, "April").toEncryptedEntity())
             }
-            viewModel.setPremiumEnabled(true)
+            store.setSubscriptionState(SubscriptionState.Active())
             testDispatcher.scheduler.advanceUntilIdle()
             setContent { InsightsScreen(viewModel = viewModel, onNavigateTo = {}) }
             testDispatcher.scheduler.advanceUntilIdle()
@@ -217,7 +220,7 @@ class InsightsScreenUiTest {
             runBlocking {
                 fakeDao.insertPayslip(buildPayslip(2026, 4, "April").toEncryptedEntity())
             }
-            viewModel.setPremiumEnabled(true)
+            store.setSubscriptionState(SubscriptionState.Active())
             testDispatcher.scheduler.advanceUntilIdle()
             setContent { InsightsScreen(viewModel = viewModel, onNavigateTo = {}) }
             testDispatcher.scheduler.advanceUntilIdle()

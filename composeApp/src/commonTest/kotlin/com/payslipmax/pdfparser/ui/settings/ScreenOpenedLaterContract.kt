@@ -30,6 +30,7 @@ import com.payslipmax.pdfparser.ui.PayslipViewModel
 import com.payslipmax.pdfparser.ui.corrections.testCorrections
 import com.payslipmax.pdfparser.ui.history.HistoryViewModel
 import com.payslipmax.pdfparser.ui.history.testHistory
+import com.payslipmax.pdfparser.ui.premium.premiumTestModule
 import com.payslipmax.pdfparser.ui.screens.DashboardScreen
 import com.payslipmax.pdfparser.ui.screens.PayslipReplicaDetailScreen
 import com.payslipmax.pdfparser.ui.testPayslipViewModel
@@ -85,6 +86,7 @@ abstract class ScreenOpenedLaterContract {
             koinApplication {
                 modules(
                     settingsModule(),
+                    premiumTestModule(),
                     module {
                         single { AppSettingsStore(slowDao) }
                         single<GemmaInstallTelemetry> { FakeGemmaInstallTelemetry() }

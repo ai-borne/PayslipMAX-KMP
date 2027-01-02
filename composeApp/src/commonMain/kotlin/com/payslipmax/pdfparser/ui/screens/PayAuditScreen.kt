@@ -33,7 +33,7 @@ import com.payslipmax.pdfparser.subscription.FeatureGate
 import com.payslipmax.pdfparser.ui.PayslipViewModel
 import com.payslipmax.pdfparser.ui.components.ScreenBackHeader
 import com.payslipmax.pdfparser.ui.components.detailScreenSafeArea
-import com.payslipmax.pdfparser.ui.rememberHasAccess
+import com.payslipmax.pdfparser.ui.premium.rememberHasAccess
 import com.payslipmax.pdfparser.ui.screens.guide.rememberOpenGuideCard
 import com.payslipmax.pdfparser.ui.theme.AppDimensions
 import com.payslipmax.pdfparser.ui.theme.PayAuditStrings
@@ -56,8 +56,8 @@ fun PayAuditScreen(
 ) {
     val stored by viewModel.storedPayslips.collectAsState()
     val selected = stored.selected
-    val hasAnomalyDetection = viewModel.rememberHasAccess(FeatureGate.ANOMALY_DETECTION)
-    var showUpgradeSheet by remember { mutableStateOf(false) }
+    val hasAnomalyDetection = rememberHasAccess(FeatureGate.ANOMALY_DETECTION)
+    var showUpgradeSheet by rememberSaveable { mutableStateOf(false) }
     val requested = selected?.let { PayMonth(it.year, it.monthNum) }
     // Survives the system recreating the app; a fresh entry (new composition) starts empty and follows `requested`.
     var saved by rememberSaveable(stateSaver = PayAuditSavedState.Saver) { mutableStateOf(PayAuditSavedState()) }
@@ -74,7 +74,7 @@ fun PayAuditScreen(
     DisposableEffect(payAuditViewModel) { onDispose { payAuditViewModel.dispose() } }
     if (stored.payslips.isNotEmpty()) PayAuditIntroGate(onboardingManager)
     // Null while the kill switch has the Guide off (no link). A locked user gets the upgrade sheet, never a card (E5 rule).
-    val openGuideCard = rememberOpenGuideCard(viewModel, onOpened = { onNavigateTo(Screen.GuideCard) }, onLocked = { showUpgradeSheet = true })
+    val openGuideCard = rememberOpenGuideCard(onOpened = { onNavigateTo(Screen.GuideCard) }, onLocked = { showUpgradeSheet = true })
 
     Column(modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).detailScreenSafeArea()) {
         if (stored.payslips.isEmpty()) {
@@ -90,7 +90,7 @@ fun PayAuditScreen(
             )
         }
     }
-    if (showUpgradeSheet) PayslipUpgradeSheet(viewModel, onDismiss = { showUpgradeSheet = false })
+    if (showUpgradeSheet) PayslipUpgradeSheet(onDismiss = { showUpgradeSheet = false })
 }
 
 @Composable

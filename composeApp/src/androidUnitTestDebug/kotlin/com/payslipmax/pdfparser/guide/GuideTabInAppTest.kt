@@ -23,17 +23,18 @@ import com.payslipmax.pdfparser.testing.FakePayslipDao
 import com.payslipmax.pdfparser.testing.FakePdfParser
 import com.payslipmax.pdfparser.testing.WithTestKoin
 import com.payslipmax.pdfparser.testing.testAppModule
+import com.payslipmax.pdfparser.testing.testSubscriptions
 import com.payslipmax.pdfparser.ui.FakeFinancialIntelligenceRepository
 import com.payslipmax.pdfparser.ui.PayslipViewModel
 import com.payslipmax.pdfparser.ui.corrections.correctionsTestModule
 import com.payslipmax.pdfparser.ui.history.historyTestModule
 import com.payslipmax.pdfparser.ui.lockApp
+import com.payslipmax.pdfparser.ui.premium.premiumTestModule
 import com.payslipmax.pdfparser.ui.screens.guide.GuideDestination
 import com.payslipmax.pdfparser.ui.screens.guide.GuideNavState
 import com.payslipmax.pdfparser.ui.screens.guide.GuideNotesViewModel
 import com.payslipmax.pdfparser.ui.screens.guide.GuideSearchViewModel
 import com.payslipmax.pdfparser.ui.screens.guide.GuideViewModel
-import com.payslipmax.pdfparser.ui.setDevOverride
 import com.payslipmax.pdfparser.ui.setLockEnabled
 import com.payslipmax.pdfparser.ui.testPayslipViewModel
 import com.payslipmax.pdfparser.ui.theme.AppStrings
@@ -63,6 +64,7 @@ class GuideTabInAppTest {
     val composeRule = createAndroidComposeRule<ComponentActivity>()
 
     private val testDispatcher = StandardTestDispatcher()
+    private val subscriptions = testSubscriptions(isDebug = { true })
     private lateinit var viewModel: PayslipViewModel
     private val guideNavState = GuideNavState()
     private val guideModule =
@@ -79,7 +81,7 @@ class GuideTabInAppTest {
         val dao = FakePayslipDao()
         viewModel = testPayslipViewModel(PayslipRepository(dao, FakePdfParser(), Dispatchers.Unconfined), AppSettingsStore(dao), FakeFinancialIntelligenceRepository(dao))
         composeRule.setContent {
-            WithTestKoin(testAppModule(), guideModule, correctionsTestModule { viewModel }, historyTestModule { viewModel }) {
+            WithTestKoin(testAppModule(), premiumTestModule { subscriptions }, guideModule, correctionsTestModule { viewModel }, historyTestModule { viewModel }) {
                 App(viewModel = viewModel, onPickPdf = {}, onOpenPdf = { _, _ -> }, guideNavState = guideNavState, onboardingManager = onboarding)
             }
         }
@@ -185,7 +187,7 @@ class GuideTabInAppTest {
     @Test
     @Config(sdk = [34], qualifiers = "w360dp-h2400dp") // tall, so every section is composed and absence means left out
     fun withQaForcingFreeTheCardIsLockedAndUnlockOpensTheUpgradeSheet() {
-        viewModel.setDevOverride(DevOverride.FORCE_FREE)
+        subscriptions.setDevOverride(DevOverride.FORCE_FREE)
         settle()
         openCardT2()
 
@@ -209,12 +211,12 @@ class GuideTabInAppTest {
     @Test
     @Config(sdk = [34], qualifiers = "w360dp-h2400dp") // tall, so every section is composed and absence means left out
     fun switchingTheOverrideBackUnlocksTheSameOpenCardWithoutReopeningIt() {
-        viewModel.setDevOverride(DevOverride.FORCE_FREE)
+        subscriptions.setDevOverride(DevOverride.FORCE_FREE)
         settle()
         openCardT2()
         composeRule.onNodeWithText(GuideStrings.sectionKeyPoints).assertDoesNotExist()
 
-        viewModel.setDevOverride(DevOverride.FORCE_PRO)
+        subscriptions.setDevOverride(DevOverride.FORCE_PRO)
         settle()
 
         composeRule.onNodeWithText(GuideStrings.sectionKeyPoints).assertIsDisplayed()

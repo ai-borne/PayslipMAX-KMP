@@ -14,10 +14,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import com.payslipmax.pdfparser.Screen
+import com.payslipmax.pdfparser.subscription.FeatureGate
 import com.payslipmax.pdfparser.subscription.isFreeLaunchModePlatform
 import com.payslipmax.pdfparser.telemetry.InstallationIdManager
 import com.payslipmax.pdfparser.ui.*
 import com.payslipmax.pdfparser.ui.backup.BackupRestoreViewModel
+import com.payslipmax.pdfparser.ui.premium.PremiumPriceViewModel
+import com.payslipmax.pdfparser.ui.premium.rememberHasAccess
 import com.payslipmax.pdfparser.ui.screens.friendoffer.FriendOfferRenewalNotice
 import com.payslipmax.pdfparser.ui.screens.friendoffer.FriendOfferSettingsEntry
 import com.payslipmax.pdfparser.ui.screens.guide.part2.orders.VaultSizeSettings
@@ -31,22 +34,21 @@ import org.koin.compose.koinInject
 
 @Composable
 fun AccountSubscriptionSection(
-    viewModel: PayslipViewModel,
-    uiState: PayslipUiState,
     onUpgradePrompt: () -> Unit,
     onNavigateTo: (Screen) -> Unit,
     friendOfferEntry: @Composable () -> Unit = { FriendOfferSettingsEntry() },
     preferences: PreferencesViewModel = koinInject(),
+    prices: PremiumPriceViewModel = koinInject(),
 ) {
-    val premiumPrice by viewModel.premiumPriceState.collectAsState()
+    val premiumPrice by prices.price.collectAsState()
 
-    FriendOfferRenewalNotice(viewModel.billingManager.subscriptionState)
+    FriendOfferRenewalNotice()
     SettingsCategoryCard {
         ProfileOverridesCard(preferences = preferences)
         if (!isFreeLaunchModePlatform()) {
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
             PremiumSettingsCardContentRow(
-                isPremiumEnabled = uiState.isPremiumEnabled,
+                isPremiumEnabled = rememberHasAccess(FeatureGate.PREMIUM_INTELLIGENCE),
                 onUpgradePrompt = onUpgradePrompt,
                 price = premiumPrice,
             )
@@ -123,7 +125,7 @@ fun DataManagementSection(
             // Waits for the list: counted before it is read, a full phone would look empty and Restore would replace it without asking.
             contents = { BackupContents(viewModel.storedPayslips.first { it.isLoaded }.payslips.size, backup.part2ItemCount()) },
             onPickBackup = onPickBackup,
-            canBackup = viewModel.rememberHasAccess(com.payslipmax.pdfparser.subscription.FeatureGate.BACKUP_RESTORE),
+            canBackup = rememberHasAccess(FeatureGate.BACKUP_RESTORE),
             onUpgradePrompt = onUpgradePrompt,
         )
         VaultSizeSettings()

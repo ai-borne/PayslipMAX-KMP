@@ -81,7 +81,7 @@ class YearlyPackageSelectionTest {
         // These two need opposite fixes in the dashboard — mark an offering Default, versus attach
         // a product to the annual slot of the offering that already is. Collapsing them into one
         // opaque error is what made the original failure cost a full debugging session, so the
-        // distinction is the behaviour under test, not merely the message text.
+        // distinction is the behaviour under test, not merely the log text.
         val noCurrent = resolveYearlyPackageFrom(Offerings(all = emptyMap(), current = null))
         val emptyAnnualSlot =
             FakeOffering(availablePackages = emptyList(), annual = null).let { offering ->
@@ -92,17 +92,21 @@ class YearlyPackageSelectionTest {
         assertIs<YearlyPackageResolution.NoAnnualPackage>(emptyAnnualSlot)
         assertEquals(
             2,
-            setOf(noCurrent.message, emptyAnnualSlot.message).size,
+            setOf(noCurrent.logLine, emptyAnnualSlot.logLine).size,
             "each failure mode must name its own cause, not share one generic message",
         )
     }
 
     @Test
     fun offeringsFetchFailureCarriesTheUnderlyingCause() {
-        // A failed getOfferings call (network down, bad credentials) must not be indistinguishable
-        // from a misconfigured dashboard: the SDK's own message is what tells them apart.
-        val failure = YearlyPackageResolution.OfferingsUnavailable("The internet connection appears to be offline.")
+        // A failed getOfferings call must not be indistinguishable from a misconfigured dashboard, but the SDK's own message may hold
+        // store details: our own reason tells them apart (docs/Plan/17 P11, S7).
+        val offline = YearlyPackageResolution.OfferingsUnavailable(PurchaseFailure.NO_CONNECTION)
 
-        assertEquals("The internet connection appears to be offline.", failure.message)
+        assertEquals(PurchaseFailure.NO_CONNECTION, offline.reason)
+        assertEquals(
+            setOf(PurchaseFailure.NOT_FOR_SALE),
+            setOf(YearlyPackageResolution.NoCurrentOffering.reason, YearlyPackageResolution.NoAnnualPackage.reason),
+        )
     }
 }

@@ -16,6 +16,7 @@ import com.payslipmax.pdfparser.testing.SyntheticLeaveAccumulation.table
 import com.payslipmax.pdfparser.ui.PayslipViewModel
 import com.payslipmax.pdfparser.ui.corrections.testCorrections
 import com.payslipmax.pdfparser.ui.history.testHistory
+import com.payslipmax.pdfparser.ui.premium.premiumTestModule
 import com.payslipmax.pdfparser.ui.settings.PreferencesViewModel
 import com.payslipmax.pdfparser.ui.settings.testPreferences
 import com.payslipmax.pdfparser.ui.testPayslipViewModel
@@ -28,6 +29,7 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import org.junit.runner.RunWith
+import org.koin.core.context.loadKoinModules
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import kotlin.test.AfterTest
@@ -62,6 +64,8 @@ class PayslipReplicaLeaveWiringTest {
         }
         viewModel = testPayslipViewModel(PayslipRepository(dao, FakePdfParser(), Dispatchers.Unconfined), AppSettingsStore(dao))
         preferences = testPreferences(dao)
+        // Who has Premium is asked of Koin; the one PayslipApplication started would open the real database.
+        loadKoinModules(premiumTestModule())
         testDispatcher.scheduler.runCurrent()
     }
 

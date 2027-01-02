@@ -8,6 +8,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
@@ -27,13 +28,9 @@ import com.payslipmax.pdfparser.ui.theme.AppStringsPremium
 import com.payslipmax.pdfparser.utils.shareText
 import org.koin.compose.koinInject
 
-/**
- * The letters come from [representationViewModel]; [viewModel] answers only the Premium check on PDF export and the upgrade sheet.
- */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun RepresentationScreen(
-    viewModel: PayslipViewModel,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     onUnsavedStateChanged: (Boolean) -> Unit = {},
@@ -43,9 +40,9 @@ fun RepresentationScreen(
     val drafts by representationViewModel.drafts.collectAsState()
     var selectedDraft by remember { mutableStateOf<RepresentationDraftEntity?>(null) }
     var editedBody by remember { mutableStateOf("") }
-    var showUpgradeSheet by remember { mutableStateOf(false) }
+    var showUpgradeSheet by rememberSaveable { mutableStateOf(false) }
     var hasShareFailed by remember { mutableStateOf(false) }
-    val onExportPdf = rememberGatedPdfExport(viewModel, letterShare, onLocked = { showUpgradeSheet = true }, onShared = { hasShareFailed = !it })
+    val onExportPdf = rememberGatedPdfExport(letterShare, onLocked = { showUpgradeSheet = true }, onShared = { hasShareFailed = !it })
 
     // Nested handler: while a draft is open, back closes it and returns to the list (mirrors the
     // editor's Cancel button). Disabled at the list level, so App.kt's handler pops the screen.
@@ -53,7 +50,7 @@ fun RepresentationScreen(
     BackHandler(enabled = selectedDraft != null) { selectedDraft = null }
     LaunchedEffect(selectedDraft) { onUnsavedStateChanged(selectedDraft != null) }
 
-    if (showUpgradeSheet) PayslipUpgradeSheet(viewModel, onDismiss = { showUpgradeSheet = false })
+    if (showUpgradeSheet) PayslipUpgradeSheet(onDismiss = { showUpgradeSheet = false })
 
     Box(modifier = modifier.letterPage().detailScreenSafeArea().padding(AppDimensions.PaddingMedium)) {
         RepresentationContent(

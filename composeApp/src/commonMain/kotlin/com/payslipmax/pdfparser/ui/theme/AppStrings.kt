@@ -118,7 +118,7 @@ object AppStrings {
 
     // Shown in place of a price when the store never returns one, so a dead product can never
     // render as a healthy paywall. There is intentionally no hardcoded price constant here — the
-    // live store price (PayslipViewModel.premiumPriceState) is the single source of truth.
+    // live store price (PremiumPriceViewModel.price) is the single source of truth.
     const val settingsPremiumPlanPriceUnavailable = "Pricing unavailable"
     const val settingsPremiumPlanBillingNote = "Yearly Auto-Renewing Subscription"
     const val settingsPremiumPlanActive = "Premium Plan Activated"
@@ -129,9 +129,7 @@ object AppStrings {
     const val settingsPremiumPlanUpgradeSubtitlePrefix = "Unlock Advanced Insights & Pay Audit"
     const val settingsRestorePurchasesTitle = "Restore Purchases"
     const val statusRestorePurchasesSuccess = "Purchases restored"
-    const val statusRestorePurchasesFailed = "Restore failed: "
     const val statusPurchaseSuccess = "Premium activated!"
-    const val statusPurchaseFailed = "Purchase failed: "
 
     const val settingsTermsOfUse = "Terms of Use"
     const val legalSeparator = " · "

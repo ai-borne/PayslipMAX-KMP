@@ -1,8 +1,6 @@
 package com.payslipmax.pdfparser.ui
 
 import androidx.lifecycle.viewModelScope
-import com.payslipmax.pdfparser.billing.BillingManager
-import com.payslipmax.pdfparser.billing.FakeBillingManager
 import com.payslipmax.pdfparser.crypto.CryptoHelper
 import com.payslipmax.pdfparser.database.AppSettingsEntity
 import com.payslipmax.pdfparser.database.toEncryptedEntity
@@ -53,8 +51,8 @@ class PayslipViewModelColdStartTest {
         Dispatchers.resetMain()
     }
 
-    private fun startApp(billing: BillingManager = FakeBillingManager()) =
-        testPayslipViewModel(repository = PayslipRepository(slowDao, parser, main), settingsStore = AppSettingsStore(slowDao), billingManager = billing).also(built::add)
+    private fun startApp() =
+        testPayslipViewModel(repository = PayslipRepository(slowDao, parser, main), settingsStore = AppSettingsStore(slowDao)).also(built::add)
 
     private suspend fun storePin() = stored.insertSettings(AppSettingsEntity(isLockEnabled = true, appPinHash = CryptoHelper.sha256(PIN)))
 
@@ -130,24 +128,6 @@ class PayslipViewModelColdStartTest {
         }
 
     /** The store repeats its answer at every launch. Writing the same value again would be a needless database write each time. */
-    @Test
-    fun premiumIsWrittenOnlyWhenItChanges() =
-        runTest {
-            val viewModel = startApp()
-            advanceUntilIdle()
-
-            viewModel.setPremiumEnabled(false)
-            advanceUntilIdle()
-            assertEquals(0, slowDao.settingsWrites, "not Premium already")
-
-            viewModel.setPremiumEnabled(true)
-            advanceUntilIdle()
-            viewModel.setPremiumEnabled(true)
-            advanceUntilIdle()
-            assertEquals(1, slowDao.settingsWrites)
-            assertEquals(true, stored.getSettings()?.isPremiumEnabled)
-        }
-
     private companion object {
         const val PIN = "1234"
         const val TYPED_PAN = "ABCPE1234F"

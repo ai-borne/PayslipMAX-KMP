@@ -15,12 +15,14 @@ import com.payslipmax.pdfparser.nav.TabScrollMemory
 import com.payslipmax.pdfparser.nav.rememberDetailStateKeeper
 import com.payslipmax.pdfparser.nav.rememberTabScrollMemory
 import com.payslipmax.pdfparser.onboarding.OnboardingManager
+import com.payslipmax.pdfparser.subscription.SubscriptionManager
 import com.payslipmax.pdfparser.ui.*
 import com.payslipmax.pdfparser.ui.components.AppBottomBar
 import com.payslipmax.pdfparser.ui.components.dismissKeyboardOnTapOutside
 import com.payslipmax.pdfparser.ui.corrections.EndCorrectionsWithThePayslipPage
 import com.payslipmax.pdfparser.ui.history.HistoryViewModel
 import com.payslipmax.pdfparser.ui.modeldownload.StartModelDownload
+import com.payslipmax.pdfparser.ui.premium.ReadPremiumPriceAtLaunch
 import com.payslipmax.pdfparser.ui.screens.BaseModelDownloadBanner
 import com.payslipmax.pdfparser.ui.screens.LockScreen
 import com.payslipmax.pdfparser.ui.screens.guide.EmptyGuideFormsAtAWipe
@@ -84,18 +86,17 @@ fun App(
     guideNavState: GuideNavState? = if (isGuideEnabled()) rememberSaveable(saver = GuideNavStateSaver) { GuideNavState() } else null,
     nativeDetailNavigator: ((Screen) -> Unit)? = null,
     onboardingManager: OnboardingManager = koinInject(),
+    subscriptions: SubscriptionManager = koinInject(),
 ) {
     val uiState by viewModel.uiState.collectAsState()
-    StartModelDownload() // here, above the lock: the download must not wait for the PIN
-    EndCorrectionsWithThePayslipPage(navState)
-    EmptyGuideFormsAtAWipe(guideNavState)
-    koinInject<HistoryViewModel>() // built at launch, so it sees each year that becomes the newest, also before History is first opened
+    val isPremiumRead by subscriptions.isRead.collectAsState()
+    WorkAboveTheLock(navState, guideNavState)
     val tabScrolls = rememberTabScrollMemory() // here, above the lock: a lock must not lose the places
     PreferredTheme {
         if (!uiState.appIntegrityStatus.isAllowedToRun) {
             BlockedInstall(uiState.appIntegrityStatus)
-        } else if (!uiState.isLockSettingRead) {
-            // Nothing is drawn yet: with a PIN set, no payslip may show before the lock setting has been read.
+        } else if (!uiState.isLockSettingRead || !isPremiumRead) {
+            // Nothing is drawn yet: with a PIN set, no payslip may show before the lock setting has been read, and who paid must not see locks flash.
         } else if (uiState.isLockEnabled && uiState.isAppLocked) {
             // No BackHandler is composed here, so system back falls through to the OS default
             // (backgrounding the app) — locked content can never be revealed via back (decision 5).
@@ -122,6 +123,19 @@ fun App(
             )
         }
     }
+}
+
+/** What `App` starts and watches whatever it draws: none of it may wait for the PIN, or stop when the app locks. */
+@Composable
+private fun WorkAboveTheLock(
+    navState: AppNavState,
+    guideNavState: GuideNavState?,
+) {
+    StartModelDownload()
+    ReadPremiumPriceAtLaunch()
+    EndCorrectionsWithThePayslipPage(navState)
+    EmptyGuideFormsAtAWipe(guideNavState)
+    koinInject<HistoryViewModel>() // built at launch, so it sees each year that becomes the newest, also before History is first opened
 }
 
 @Composable
@@ -241,9 +255,9 @@ private fun DetailContent(
 ) {
     when (detail) {
         Screen.PremiumFeatures ->
-            com.payslipmax.pdfparser.ui.screens.PremiumFeaturesScreen(viewModel = viewModel, onNavigateTo = onNavigateTo, onBack = onBack)
+            com.payslipmax.pdfparser.ui.screens.PremiumFeaturesScreen(onNavigateTo = onNavigateTo, onBack = onBack)
         Screen.Representation ->
-            com.payslipmax.pdfparser.ui.screens.RepresentationScreen(viewModel = viewModel, onBack = onBack)
+            com.payslipmax.pdfparser.ui.screens.RepresentationScreen(onBack = onBack)
         Screen.TaxPlanning ->
             com.payslipmax.pdfparser.ui.screens.TaxPlanningScreen(viewModel = viewModel, onBack = onBack)
         Screen.RetirementPlanning ->
@@ -265,7 +279,7 @@ private fun DetailContent(
             com.payslipmax.pdfparser.ui.screens.HelpLegalScreen(screen = Screen.HelpLegal, onBack = onBack)
         Screen.PayAudit ->
             com.payslipmax.pdfparser.ui.screens.PayAuditScreen(viewModel = viewModel, onBack = onBack, onNavigateTo = onNavigateTo)
-        Screen.GuideCard -> GuideCardRoute(viewModel = viewModel, onBack = onBack)
+        Screen.GuideCard -> GuideCardRoute(onBack = onBack)
         // Tab roots are structurally unreachable here: onNavigate() routes them via switchTab(),
         // never push(), and AppNavStateSaver.restore() filters activeDetail to !isTabRoot. Handled
         // only so this `when` stays exhaustive against future Screen cases.

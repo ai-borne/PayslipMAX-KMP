@@ -1,5 +1,6 @@
 package com.payslipmax.pdfparser.billing
 
+import com.payslipmax.pdfparser.logging.Logger
 import com.revenuecat.purchases.kmp.Purchases
 import com.revenuecat.purchases.kmp.PurchasesDelegate
 import com.revenuecat.purchases.kmp.models.CustomerInfo
@@ -102,24 +103,19 @@ class RevenueCatBillingManager : BillingManager, PurchasesDelegate {
         val packageToPurchase =
             when (val resolution = resolveYearlyPackage()) {
                 is YearlyPackageResolution.Resolved -> resolution.yearlyPackage
-                is YearlyPackageResolution.Failure -> return PurchaseResult.Error(resolution.message)
+                is YearlyPackageResolution.Failure -> {
+                    Logger.w("RevenueCatBillingManager", resolution.logLine)
+                    return PurchaseResult.Failed(resolution.reason)
+                }
             }
 
         return suspendCoroutine { continuation ->
             Purchases.sharedInstance.purchase(
                 packageToPurchase = packageToPurchase,
-                onError = { error, userCancelled ->
-                    continuation.resume(
-                        if (userCancelled) {
-                            PurchaseResult.UserCancelled
-                        } else {
-                            PurchaseResult.Error(error.message)
-                        },
-                    )
-                },
-                onSuccess = { transaction, customerInfo ->
+                onError = { error, userCancelled -> continuation.resume(purchaseResultOf(error.code, userCancelled)) },
+                onSuccess = { _, customerInfo ->
                     _subscriptionState.value = mapCustomerInfoToSubscriptionState(customerInfo)
-                    continuation.resume(PurchaseResult.Success(purchaseToken = transaction.transactionId ?: ""))
+                    continuation.resume(purchaseResultOf(customerInfo))
                 },
             )
         }
@@ -128,17 +124,10 @@ class RevenueCatBillingManager : BillingManager, PurchasesDelegate {
     override suspend fun restorePurchases(): PurchaseResult =
         suspendCoroutine { continuation ->
             Purchases.sharedInstance.restorePurchases(
-                onError = { error -> continuation.resume(PurchaseResult.Error(error.message)) },
+                onError = { error -> continuation.resume(purchaseResultOf(error.code)) },
                 onSuccess = { customerInfo ->
                     _subscriptionState.value = mapCustomerInfoToSubscriptionState(customerInfo)
-                    val restored = customerInfo.entitlements.active.containsKey(REVENUECAT_ENTITLEMENT_ID)
-                    continuation.resume(
-                        if (restored) {
-                            PurchaseResult.Success(purchaseToken = customerInfo.originalAppUserId)
-                        } else {
-                            PurchaseResult.Error("No active verified subscription found")
-                        },
-                    )
+                    continuation.resume(restoreResultOf(customerInfo))
                 },
             )
         }
@@ -155,13 +144,7 @@ class RevenueCatBillingManager : BillingManager, PurchasesDelegate {
     private suspend fun resolveYearlyPackage(): YearlyPackageResolution =
         suspendCoroutine { continuation ->
             Purchases.sharedInstance.getOfferings(
-                onError = { error ->
-                    continuation.resume(
-                        YearlyPackageResolution.OfferingsUnavailable(
-                            error.message,
-                        ),
-                    )
-                },
+                onError = { error -> continuation.resume(YearlyPackageResolution.OfferingsUnavailable(offeringsFailureOf(error.code))) },
                 onSuccess = { offerings -> continuation.resume(resolveYearlyPackageFrom(offerings)) },
             )
         }

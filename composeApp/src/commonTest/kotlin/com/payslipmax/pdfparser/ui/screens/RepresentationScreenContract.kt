@@ -14,19 +14,16 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.lifecycle.viewModelScope
+import com.payslipmax.pdfparser.billing.SubscriptionState
 import com.payslipmax.pdfparser.database.PayslipDao
 import com.payslipmax.pdfparser.database.RepresentationDraftEntity
-import com.payslipmax.pdfparser.repository.AppSettingsStore
 import com.payslipmax.pdfparser.repository.FinancialIntelligenceRepository
-import com.payslipmax.pdfparser.repository.PayslipRepository
+import com.payslipmax.pdfparser.testing.FakeBillingManager
 import com.payslipmax.pdfparser.testing.FakeLetterShare
 import com.payslipmax.pdfparser.testing.FakePayslipDao
-import com.payslipmax.pdfparser.testing.FakePdfParser
-import com.payslipmax.pdfparser.ui.PayslipViewModel
 import com.payslipmax.pdfparser.ui.UI_STOP_TIMEOUT_MS
+import com.payslipmax.pdfparser.ui.premium.TestPremium
 import com.payslipmax.pdfparser.ui.representation.RepresentationViewModel
-import com.payslipmax.pdfparser.ui.setPremiumEnabled
-import com.payslipmax.pdfparser.ui.testPayslipViewModel
 import com.payslipmax.pdfparser.ui.theme.AppStrings
 import com.payslipmax.pdfparser.ui.theme.AppStringsPremium
 import kotlinx.coroutines.Dispatchers
@@ -63,7 +60,8 @@ abstract class RepresentationScreenContract {
             override fun getAllRepresentationDrafts() = dao.getAllRepresentationDrafts().flowOn(storage)
         }
     private val letterShare = FakeLetterShare()
-    private lateinit var viewModel: PayslipViewModel
+    private val billing = FakeBillingManager()
+    private lateinit var premium: TestPremium
     private lateinit var representationViewModel: RepresentationViewModel
 
     private val newest = letter("newest", "02/2031", createdAt = 2L)
@@ -83,13 +81,13 @@ abstract class RepresentationScreenContract {
     fun setUpScreen() {
         Dispatchers.setMain(main)
         runBlocking { listOf(newest, older).forEach { dao.insertRepresentationDraft(it) } }
-        viewModel = testPayslipViewModel(PayslipRepository(dao, FakePdfParser(), Dispatchers.Unconfined), AppSettingsStore(dao))
+        premium = TestPremium(dao, billing)
         representationViewModel = RepresentationViewModel(FinancialIntelligenceRepository(slowDao, storage), MutableStateFlow(0))
     }
 
     @AfterTest
     fun tearDownScreen() {
-        viewModel.viewModelScope.cancel()
+        premium.close()
         representationViewModel.viewModelScope.cancel()
         main.scheduler.runCurrent()
         Dispatchers.resetMain()
@@ -108,13 +106,14 @@ abstract class RepresentationScreenContract {
     private fun ComposeUiTest.openScreen() {
         setContent {
             if (mounted) {
-                RepresentationScreen(
-                    viewModel = viewModel,
-                    onBack = { backs++ },
-                    onUnsavedStateChanged = { guardReports += it },
-                    representationViewModel = representationViewModel,
-                    letterShare = letterShare,
-                )
+                premium.Provide {
+                    RepresentationScreen(
+                        onBack = { backs++ },
+                        onUnsavedStateChanged = { guardReports += it },
+                        representationViewModel = representationViewModel,
+                        letterShare = letterShare,
+                    )
+                }
             }
         }
         settle()
@@ -222,7 +221,7 @@ abstract class RepresentationScreenContract {
     fun aLetterThatCannotBeSharedSaysSoUntilOneCan() =
         runComposeUiTest {
             openScreen()
-            viewModel.setPremiumEnabled(true) // a debug build has it anyway, a release build does not
+            billing.setSubscriptionState(SubscriptionState.Active())
             settle()
             letterShare.isBroken = true
             onAllNodesWithText(AppStringsPremium.representationExportPdfBtn)[0].performClick()

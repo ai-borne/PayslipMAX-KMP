@@ -13,7 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -21,10 +21,11 @@ import androidx.compose.ui.text.font.FontWeight
 import com.payslipmax.pdfparser.Screen
 import com.payslipmax.pdfparser.domain.LeaveAccumulation
 import com.payslipmax.pdfparser.subscription.FeatureGate
+import com.payslipmax.pdfparser.subscription.SubscriptionManager
 import com.payslipmax.pdfparser.ui.PayslipViewModel
-import com.payslipmax.pdfparser.ui.hasAccess
 import com.payslipmax.pdfparser.ui.theme.AppDimensions
 import com.payslipmax.pdfparser.ui.theme.LeaveBankStrings
+import org.koin.compose.koinInject
 
 /**
  * The payslip view's free leave section for one statement's [table], with the Premium teaser. The gate is read on tap, as
@@ -36,14 +37,15 @@ internal fun PayslipLeaveSection(
     table: LeaveAccumulation,
     isEditing: Boolean,
     onNavigateTo: (Screen) -> Unit,
+    subscriptions: SubscriptionManager = koinInject(),
 ) {
     val summary by viewModel.leaveBankSummary.collectAsState()
-    var showUpgradeSheet by remember { mutableStateOf(false) }
+    var showUpgradeSheet by rememberSaveable { mutableStateOf(false) }
     LeaveAccumulationSection(
         ui = leaveSectionUi(table, summary, isEditing),
-        onTeaserClick = { openLeaveBankFromTeaser(viewModel::hasAccess, onNavigateTo, onLocked = { showUpgradeSheet = true }) },
+        onTeaserClick = { openLeaveBankFromTeaser(subscriptions::hasAccess, onNavigateTo, onLocked = { showUpgradeSheet = true }) },
     )
-    if (showUpgradeSheet) PayslipUpgradeSheet(viewModel = viewModel, onDismiss = { showUpgradeSheet = false })
+    if (showUpgradeSheet) PayslipUpgradeSheet(onDismiss = { showUpgradeSheet = false })
 }
 
 /** Collapsed by default; the teaser stays visible below the header so the value is seen without opening the table. */

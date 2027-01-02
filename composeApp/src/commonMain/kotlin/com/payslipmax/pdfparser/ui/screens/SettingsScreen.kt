@@ -7,6 +7,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.payslipmax.pdfparser.Screen
@@ -23,7 +24,7 @@ fun SettingsScreen(
     scrollState: ScrollState = rememberScrollState(),
 ) {
     val uiState by viewModel.uiState.collectAsState()
-    var showUpgradeSheet by remember { mutableStateOf(false) }
+    var showUpgradeSheet by rememberSaveable { mutableStateOf(false) }
     var devClicks by remember { mutableStateOf(0) }
     var devModeEnabled by remember { mutableStateOf(false) }
 
@@ -47,7 +48,6 @@ fun SettingsScreen(
 
     if (showUpgradeSheet) {
         PayslipUpgradeSheet(
-            viewModel,
             onDismiss = { showUpgradeSheet = false },
             onPrivacyClick = {
                 showUpgradeSheet = false
@@ -102,8 +102,6 @@ private fun PrimarySettingsGroup(
     // 1. Account & Subscription
     SettingsCategoryHeader(title = AppStrings.settingsAccountSubscriptionHeader)
     AccountSubscriptionSection(
-        viewModel = viewModel,
-        uiState = uiState,
         onUpgradePrompt = onUpgradePrompt,
         onNavigateTo = onNavigateTo,
     )
@@ -135,7 +133,7 @@ private fun SecondarySettingsGroup(
     HelpSupportSection(onNavigateTo = onNavigateTo)
 
     // Developer entitlement override (debug builds only; no-op in release)
-    DeveloperOverrideSection(viewModel = viewModel)
+    DeveloperOverrideSection()
 
     // Developer-only sections bound in Koin by the debug build (none in release)
     DeveloperToolsSections()

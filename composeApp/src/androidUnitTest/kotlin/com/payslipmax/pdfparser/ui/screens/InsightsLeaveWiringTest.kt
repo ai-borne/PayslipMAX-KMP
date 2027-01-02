@@ -12,6 +12,7 @@ import com.payslipmax.pdfparser.testing.SyntheticLeaveAccumulation.OVER_CAP_DAYS
 import com.payslipmax.pdfparser.testing.SyntheticLeaveAccumulation.payslip
 import com.payslipmax.pdfparser.testing.SyntheticLeaveAccumulation.table
 import com.payslipmax.pdfparser.ui.PayslipViewModel
+import com.payslipmax.pdfparser.ui.premium.premiumTestModule
 import com.payslipmax.pdfparser.ui.testPayslipViewModel
 import com.payslipmax.pdfparser.ui.theme.InsightsStrings
 import com.payslipmax.pdfparser.ui.theme.LeaveBankStrings
@@ -22,6 +23,7 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import org.junit.runner.RunWith
+import org.koin.core.context.loadKoinModules
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import kotlin.test.AfterTest
@@ -48,6 +50,8 @@ class InsightsLeaveWiringTest {
         val dao = FakePayslipDao()
         runBlocking { listOf(dec2025, jul2025).forEach { dao.insertPayslip(it.toEncryptedEntity()) } }
         viewModel = testPayslipViewModel(PayslipRepository(dao, FakePdfParser(), Dispatchers.Unconfined), AppSettingsStore(dao))
+        // Who has Premium is asked of Koin; the one PayslipApplication started would open the real database.
+        loadKoinModules(premiumTestModule())
         testDispatcher.scheduler.runCurrent()
     }
 

@@ -7,7 +7,6 @@ data class PayslipUiState(
     val isLoading: Boolean = false,
     val importError: String? = null,
     val importUiState: ImportUiState = ImportUiState.Idle,
-    val isPremiumEnabled: Boolean = false,
     val isLockEnabled: Boolean = false,
     val appPinHash: String = "",
     val isAppLocked: Boolean = false,

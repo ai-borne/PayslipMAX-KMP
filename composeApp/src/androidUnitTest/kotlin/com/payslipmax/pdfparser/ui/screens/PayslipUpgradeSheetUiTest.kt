@@ -5,22 +5,17 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.runComposeUiTest
-import com.payslipmax.pdfparser.crypto.ContextHolder
-import com.payslipmax.pdfparser.repository.AppSettingsStore
-import com.payslipmax.pdfparser.repository.PayslipRepository
+import com.payslipmax.pdfparser.testing.FakeBillingManager
 import com.payslipmax.pdfparser.testing.FakePayslipDao
-import com.payslipmax.pdfparser.testing.FakePdfParser
-import com.payslipmax.pdfparser.ui.PayslipViewModel
-import com.payslipmax.pdfparser.ui.testPayslipViewModel
+import com.payslipmax.pdfparser.ui.premium.TestPremium
 import com.payslipmax.pdfparser.ui.theme.AppStrings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -35,30 +30,22 @@ import kotlin.test.assertEquals
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class PayslipUpgradeSheetUiTest {
-    private val testDispatcher = StandardTestDispatcher()
-    private lateinit var viewModel: PayslipViewModel
+    private val premium = TestPremium(FakePayslipDao(), FakeBillingManager())
 
     @BeforeTest
-    fun setUp() {
-        Dispatchers.setMain(testDispatcher)
-        ContextHolder.context = RuntimeEnvironment.getApplication()
-        val dao = FakePayslipDao()
-        viewModel = testPayslipViewModel(PayslipRepository(dao, FakePdfParser(), testDispatcher), AppSettingsStore(dao))
-        testDispatcher.scheduler.runCurrent()
-    }
+    fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
 
     @AfterTest
     fun tearDown() {
+        premium.close()
         Dispatchers.resetMain()
-        ContextHolder.context = null
     }
 
     @Test
     fun theSheetsPrivacyLinkRunsTheHookTheScreenPassed() =
         runComposeUiTest {
             var opened = 0
-            setContent { PayslipUpgradeSheet(viewModel, onDismiss = {}, onPrivacyClick = { opened++ }) }
-            testDispatcher.scheduler.runCurrent()
+            setContent { premium.Provide { PayslipUpgradeSheet(onDismiss = {}, onPrivacyClick = { opened++ }) } }
 
             onNodeWithText(AppStrings.settingsHelpPrivacyTitle).performSemanticsAction(SemanticsActions.OnClick)
 

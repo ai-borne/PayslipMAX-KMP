@@ -12,132 +12,59 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import com.payslipmax.pdfparser.billing.PurchaseResult
+import com.payslipmax.pdfparser.ui.premium.PurchaseJob
+import com.payslipmax.pdfparser.ui.premium.PurchaseUiState
+import com.payslipmax.pdfparser.ui.premium.closesAfterMs
+import com.payslipmax.pdfparser.ui.premium.purchaseStatus
 import com.payslipmax.pdfparser.ui.theme.AppDimensions
-import com.payslipmax.pdfparser.ui.theme.AppStrings
 import kotlinx.coroutines.delay
-
-/**
- * How long a success confirmation stays on screen before the sheet closes itself.
- *
- * Both success branches used to set the message and call `onDismissRequest()` in the same breath,
- * so the confirmation rendered into a sheet already being torn down — a *successful* purchase or
- * restore showed a spinner, then silence (Phase 7 debt, `docs/Launch/08_ios_monetization_phaseplan.md`).
- * That actively misleads a user, and misled Phase 7's own testing.
- */
-internal const val SUCCESS_FEEDBACK_VISIBLE_MS = 1_500L
-
-/**
- * How long the sheet stays open after [outcome] so its message can actually be read, or null to
- * stay open indefinitely (the user closes it). Pure and Compose-free, like the outcome mapping
- * above, so the rule is unit-testable without standing up a modal-sheet window.
- */
-internal fun dismissDelayMsFor(outcome: PurchaseSheetOutcome): Long? =
-    when (outcome) {
-        is PurchaseSheetOutcome.Success -> SUCCESS_FEEDBACK_VISIBLE_MS
-        is PurchaseSheetOutcome.StayOpen, is PurchaseSheetOutcome.ShowError -> null
-    }
-
-/** What the upgrade sheet should do once a [PurchaseResult] comes back — pure, unit-testable without Compose. */
-internal sealed interface PurchaseSheetOutcome {
-    data class Success(val message: String) : PurchaseSheetOutcome
-
-    data object StayOpen : PurchaseSheetOutcome
-
-    data class ShowError(val message: String) : PurchaseSheetOutcome
-}
-
-internal fun purchaseSheetOutcome(result: PurchaseResult): PurchaseSheetOutcome =
-    when (result) {
-        is PurchaseResult.Success -> PurchaseSheetOutcome.Success(AppStrings.statusPurchaseSuccess)
-        is PurchaseResult.UserCancelled, is PurchaseResult.Pending -> PurchaseSheetOutcome.StayOpen
-        is PurchaseResult.Error -> PurchaseSheetOutcome.ShowError("${AppStrings.statusPurchaseFailed}${result.message}")
-    }
-
-internal fun restoreSheetOutcome(result: PurchaseResult): PurchaseSheetOutcome =
-    when (result) {
-        is PurchaseResult.Success -> PurchaseSheetOutcome.Success(AppStrings.statusRestorePurchasesSuccess)
-        is PurchaseResult.UserCancelled, is PurchaseResult.Pending -> PurchaseSheetOutcome.StayOpen
-        is PurchaseResult.Error -> PurchaseSheetOutcome.ShowError("${AppStrings.statusRestorePurchasesFailed}${result.message}")
-    }
-
-/** The banner a result shows, or null when the sheet should stay as it is. */
-private fun PurchaseSheetOutcome.feedback(): BackupStatus? =
-    when (this) {
-        is PurchaseSheetOutcome.Success -> BackupStatus(message, isSuccess = true)
-        is PurchaseSheetOutcome.ShowError -> BackupStatus(message, isSuccess = false)
-        is PurchaseSheetOutcome.StayOpen -> null
-    }
 
 @Composable
 private fun SheetLifecycleEffects(
     onPresented: () -> Unit,
-    pendingDismissDelayMs: Long?,
+    closesAfterMs: Long?,
     onDismissRequest: () -> Unit,
 ) {
     // Re-read the store price as the sheet opens: the startup read can predate StoreKit resolving
     // the storefront, and this sheet is where the quoted price becomes a commitment.
     LaunchedEffect(Unit) { onPresented() }
 
-    LaunchedEffect(pendingDismissDelayMs) {
-        pendingDismissDelayMs?.let { delayMs ->
+    LaunchedEffect(closesAfterMs) {
+        closesAfterMs?.let { delayMs ->
             delay(delayMs)
             onDismissRequest()
         }
     }
 }
 
+/** The upgrade sheet for a purchase or restore that is in [state]. It keeps nothing itself, so it can close and come back at any moment. */
 @Composable
 fun PremiumUpgradeBottomSheet(
+    state: PurchaseUiState,
     onDismissRequest: () -> Unit,
-    onUnlockClick: (onResult: (PurchaseResult) -> Unit) -> Unit,
-    onRestoreClick: (onResult: (PurchaseResult) -> Unit) -> Unit = {},
+    onUnlockClick: () -> Unit,
+    onRestoreClick: () -> Unit = {},
     onTermsClick: (() -> Unit)? = null,
     onPrivacyClick: (() -> Unit)? = null,
     price: String? = null,
     onPresented: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
-    var isPurchasing by rememberSaveable { mutableStateOf(false) }
-    var isRestoring by rememberSaveable { mutableStateOf(false) }
-    var feedbackStatus by remember { mutableStateOf<BackupStatus?>(null) }
-    var pendingDismissDelayMs by remember { mutableStateOf<Long?>(null) }
-
-    SheetLifecycleEffects(onPresented, pendingDismissDelayMs, onDismissRequest)
-
-    // One purchase-or-restore flow at a time; the outcome decides the banner and whether the sheet closes itself.
-    fun runFlow(
-        setBusy: (Boolean) -> Unit,
-        start: (onResult: (PurchaseResult) -> Unit) -> Unit,
-        toOutcome: (PurchaseResult) -> PurchaseSheetOutcome,
-    ) {
-        if (isPurchasing || isRestoring) return
-        setBusy(true)
-        feedbackStatus = null
-        start { result ->
-            setBusy(false)
-            val outcome = toOutcome(result)
-            feedbackStatus = outcome.feedback() ?: feedbackStatus
-            pendingDismissDelayMs = dismissDelayMsFor(outcome)
-        }
-    }
-
+    SheetLifecycleEffects(onPresented, closesAfterMs(state), onDismissRequest)
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
         modifier = modifier,
         containerColor = MaterialTheme.colorScheme.surface,
     ) {
         UpgradeSheetContent(
-            price = price, isPurchasing = isPurchasing, isRestoring = isRestoring, feedbackStatus = feedbackStatus,
-            onUnlockClick = { runFlow({ isPurchasing = it }, onUnlockClick, ::purchaseSheetOutcome) },
-            onRestoreClick = { runFlow({ isRestoring = it }, onRestoreClick, ::restoreSheetOutcome) },
+            price = price,
+            isPurchasing = state == PurchaseUiState.Running(PurchaseJob.BUY),
+            isRestoring = state == PurchaseUiState.Running(PurchaseJob.RESTORE),
+            status = purchaseStatus(state),
+            onUnlockClick = onUnlockClick,
+            onRestoreClick = onRestoreClick,
             onCloseClick = onDismissRequest,
             onTermsClick = onTermsClick,
             onPrivacyClick = onPrivacyClick,
@@ -150,7 +77,7 @@ private fun UpgradeSheetContent(
     price: String?,
     isPurchasing: Boolean,
     isRestoring: Boolean,
-    feedbackStatus: BackupStatus?,
+    status: BackupStatus?,
     onUnlockClick: () -> Unit,
     onRestoreClick: () -> Unit,
     onCloseClick: () -> Unit,
@@ -179,6 +106,6 @@ private fun UpgradeSheetContent(
             onCloseClick = onCloseClick,
         )
         UpgradeLegalFooter(onTermsClick = onTermsClick, onPrivacyClick = onPrivacyClick)
-        feedbackStatus?.let { StatusMessage(status = it) }
+        status?.let { StatusMessage(status = it) }
     }
 }

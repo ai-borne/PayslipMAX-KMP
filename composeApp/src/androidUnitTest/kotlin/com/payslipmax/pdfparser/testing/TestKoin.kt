@@ -4,7 +4,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import com.payslipmax.pdfparser.billing.BillingManager
-import com.payslipmax.pdfparser.billing.FakeBillingManager
 import com.payslipmax.pdfparser.di.supportModule
 import com.payslipmax.pdfparser.onboarding.OnboardingManager
 import com.payslipmax.pdfparser.onboarding.OnboardingStorage
@@ -16,6 +15,7 @@ import com.payslipmax.pdfparser.telemetry.InstallationIdManager
 import com.payslipmax.pdfparser.ui.backup.BackupRestoreViewModel
 import com.payslipmax.pdfparser.ui.datatools.dataToolsTestBindings
 import com.payslipmax.pdfparser.ui.modeldownload.testModelDownload
+import com.payslipmax.pdfparser.ui.premium.premiumTestBindings
 import com.payslipmax.pdfparser.ui.screens.PayAuditEngine
 import com.payslipmax.pdfparser.ui.screens.PayAuditViewModel
 import com.payslipmax.pdfparser.ui.screens.guide.GuideViewModel
@@ -47,6 +47,8 @@ fun testAppModule(
         single { testModelDownload() }
         // App drops a half-filled Guide form at a wipe, and Settings' rows start the jobs. A test that stores payslips binds its own.
         dataToolsTestBindings()
+        // Every gated screen asks who has Premium, and App waits for the answer.
+        premiumTestBindings()
         // App() warms the Guide up after launch (GuideWarmUp), so any test that renders App resolves it, over a fake bundle.
         single { GuideViewModel(FakeGuideRepository(), FakeCrashReporter(), UnconfinedTestDispatcher()) }
         factory {

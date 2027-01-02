@@ -154,6 +154,18 @@ object AppStringsPremium {
                 premiumCatalogSettingsEntrySubtitle
             }
 
+    // How a purchase or a restore ended (docs/Plan/17 P11, lines A to J). The store's own text is never shown.
+    const val purchasePending = "Your payment is waiting for approval. Premium opens by itself once it goes through. Please don't pay again."
+    const val purchaseNotActiveYet = "The store reported your purchase, but Premium isn't active yet. Please don't buy again. Tap Restore Purchases in a few minutes."
+    const val purchaseNoConnection = "Can't reach the store. Check your internet connection. If you have already paid, tap Restore Purchases."
+    const val restoreNoConnection = "Can't reach the store. Check your internet connection and try again."
+    const val premiumNotForSale = "Premium isn't available in the store right now. Please try again later."
+    const val purchasesNotAllowed = "Purchases are turned off on this phone."
+    const val premiumAlreadyOwned = "You already have Premium. Tap Restore Purchases."
+    const val nothingToRestore = "No active Premium subscription was found for this store account."
+    const val purchaseFailed = "The purchase didn't go through. If you were charged, tap Restore Purchases."
+    const val restoreFailed = "Your purchases couldn't be restored. Please try again later."
+
     const val premiumCatalogPremiumIntelligenceTitle = "Premium Intelligence"
     const val premiumCatalogPremiumIntelligenceDesc = "Full recovery opportunities, tax savings and CA-level audit in one view"
     const val premiumCatalogPremiumIntelligenceIcon = "👑"

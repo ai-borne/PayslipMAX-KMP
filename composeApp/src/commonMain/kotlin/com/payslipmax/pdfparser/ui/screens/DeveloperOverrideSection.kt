@@ -15,13 +15,12 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import com.payslipmax.pdfparser.subscription.DevOverride
+import com.payslipmax.pdfparser.subscription.SubscriptionManager
 import com.payslipmax.pdfparser.subscription.isDebugBuild
 import com.payslipmax.pdfparser.subscription.isTestFlightBuild
-import com.payslipmax.pdfparser.ui.PayslipViewModel
-import com.payslipmax.pdfparser.ui.devOverride
-import com.payslipmax.pdfparser.ui.setDevOverride
 import com.payslipmax.pdfparser.ui.theme.AppDimensions
 import com.payslipmax.pdfparser.ui.theme.AppStrings
+import org.koin.compose.koinInject
 
 /**
  * Debug/TestFlight-only 3-state entitlement override (D1/D2). Renders nothing in App Store
@@ -32,9 +31,9 @@ import com.payslipmax.pdfparser.ui.theme.AppStrings
  * real paywall for a sandbox purchase test, without touching the production free-launch flag.
  */
 @Composable
-fun DeveloperOverrideSection(viewModel: PayslipViewModel) {
+fun DeveloperOverrideSection(subscriptions: SubscriptionManager = koinInject()) {
     if (!isDebugBuild() && !isTestFlightBuild()) return
-    val override by viewModel.devOverride.collectAsState()
+    val override by subscriptions.devOverride.collectAsState()
     SettingsCategoryHeader(title = AppStrings.settingsDevOverrideTitle)
     SettingsCategoryCard {
         Column(modifier = Modifier.fillMaxWidth().padding(AppDimensions.PaddingMedium)) {
@@ -48,7 +47,7 @@ fun DeveloperOverrideSection(viewModel: PayslipViewModel) {
                 DevOverride.values().forEachIndexed { index, option ->
                     SegmentedButton(
                         selected = override == option,
-                        onClick = { viewModel.setDevOverride(option) },
+                        onClick = { subscriptions.setDevOverride(option) },
                         shape = SegmentedButtonDefaults.itemShape(index = index, count = DevOverride.values().size),
                     ) {
                         Text(devOverrideLabel(option))
