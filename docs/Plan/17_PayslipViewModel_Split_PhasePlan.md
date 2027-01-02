@@ -640,6 +640,10 @@ Each was reproduced with a throwaway test before anything changed.
   in a constructor; use a `fun interface` (`DatabaseTidy`).
 - **Proof:** JVM 4077 debug (4004 before) and 4050 release (3977, 1 skipped), iOS 3138 (3070), Swift 43, scripts 142, corpus 139 of 139, R8 release build and iOS link green. 29 deliberate breaks, all
   caught. Three got through at first: two tests were made stronger and one was added.
+- **Walked on the Pixel** (a separate app, `in.aiborne.payslipmax.p10walk`, with three encrypted PDFs made from corpus samples with changed figures), all as wanted: a re-parse with a wrong password (0 of 3, nothing
+  lost) and with the right one (3 of 3), its result still there after a dark-mode switch straight after the tap; View Original after a re-parse; the copy kept while the viewer was open and the app was rebuilt, and gone at
+  the next fresh start; a wipe with a PIN set, which also took the copy; no PIN and no payslip at the next start; an import after the wipe; the `-wal` file from 49 KB to 0. Not walked: a wipe that fails or is refused,
+  letters, the Orders Bank and Guide notes (tests only). Screenshots of any dialog are black on purpose: the activity sets `FLAG_SECURE` when it loses the focus.
 - **For P12:** the wipe turns the lock off through `AppSettingsStore.update`; when the PIN gets its own class, `DataWiper` should ask that class. Decide there whether a wipe asks for the PIN first.
 - **For P13:** `PayslipViewModel.launchImport` is the one way into the gate for an import; the new import class must keep it.
 - **For the iPhone walk after P13b:** a wipe with a PIN set; View Original, then kill the app with the preview open and start it again; a payslip opened after a re-parse; a re-parse with a right and a wrong password,
