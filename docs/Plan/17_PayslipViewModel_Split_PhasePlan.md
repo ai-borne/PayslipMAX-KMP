@@ -1,7 +1,7 @@
 # PayslipViewModel Split — Phase Plan
 
 Status: drafted 2026-12-31 on branch `refactor/payslip-viewmodel-split` (from `main` at `ebb7f029`). Phase 0 done (baseline and this plan, no
-production code changed). **D1–D8 answered by the owner 2026-12-31; P1 and P1b done, P1c (faster checks) done, P2 to P7 done, P8 is next.** Source: item 4 of `15_TechDebt_Register_Nov2026.md`.
+production code changed). **D1–D8 answered by the owner 2026-12-31; P1 and P1b done, P1c (faster checks) done, P2 to P8 done, P9 is next.** Source: item 4 of `15_TechDebt_Register_Nov2026.md`.
 One phase per session, in order. No phase starts until the previous Phase Summary is accepted.
 
 ## The problem in plain words
@@ -66,7 +66,7 @@ B1–B6 were run against today's code with a throwaway test (not committed), exc
 | Telemetry opt-out | `GemmaInstallTelemetry` keeps the opt-out in the *instance*, default on. If settings and the model download get different instances, the opt-out silently stops working | P5, P6 |
 | Lock on a recreated activity | It locks only because a new view model is built. A `single` lock model would stay unlocked, so `MainActivity.onCreate` must arm it explicitly | P12 |
 | Model download start | It starts in `init`, even behind the lock screen. A model created by the banner would start late | P6 |
-| iOS edge-swipe | `MainViewController` reads `isEditModeActive` to stop a swipe losing an edit, and `isAppLocked` for navigation | P8, P12 |
+| iOS edge-swipe | `MainViewController` asks the correction session (P8) to stop a swipe losing an edit, and `isAppLocked` for navigation | P8, P12 |
 | Splash screen | `MainActivity` holds the splash until `isLoading` is false | P7 |
 | Month shown right after an import | Today it appears at once. With a month id, the new month may not be in the list yet; keep showing the previous one until it is, never "latest" | P7, P13 |
 | Developer override | It lives in memory inside `SubscriptionManager`. Two managers would disagree about Premium | P11 |
@@ -516,6 +516,30 @@ Each was reproduced with a throwaway test before anything changed.
 | C7 | Changing a stored added line in a later session lost the line |
 | C8 | Changing an added deduction before Apply saved it as an earning |
 
+### Notes (2027-01-02)
+
+- **One owner.** `CorrectionSessionViewModel` holds the session (month, drafts, saving, failed) and is the only caller of `PayslipRepository.saveAllCorrections`. The two fields in
+  `PayslipUiState` and `PayslipViewModelCorrectionExtensions.kt` are gone. The rule "an added line stays added, on its own side" is a function without state in `PayslipCorrections.kt`.
+- **Koin `single`**, for P13b to look at again: a rebuilt screen must find the edits, and a save must finish without the screen. The session ends when the payslip page leaves the back stack
+  (`EndCorrectionsWithThePayslipPage`, above the lock, so locking does not end it).
+- **Order.** Corrections are read and written as a whole month behind one lock, so a one-field fix and a save can never lose each other's lines. Edit mode closes when the corrections are
+  stored and the list has caught up (at most 2 seconds); the audit refresh follows and cannot fail the save.
+- **Found in review, fixed:** the watch on a finished session kept running and could close the next edit mode on a slow phone.
+- **Limits, known:** adding a line by hand with the code of a lost row (register item 38) replaces that row; a second one-field fix tapped while the first is being stored is ignored.
+- **Smoke test:** works without Premium and refuses a phone (register item 39, with its limit). Fixing it also closed the open picker item of plan 16.
+- **Tests.** The tests of the old session and one-field files moved with their reason, none dropped. Of 30 deliberate breaks, 25 failed a test at once; the 5 others got a test and now fail too.
+- **Gate green:** JVM 3967 debug and 3940 release (59 more each; 1 skipped, as before); iOS 3052 (56 more); Swift 43; script tests 140; R8 release build and iOS link; corpus 139/139.
+- **Pixel walk (2027-01-02), separate app, made-up payslips.** Lines added on both sides, changed before Apply and again in a later session, stayed on their sides. A one-field fix kept the
+  added lines. Delete, Discard, Cancel and Back twice behaved. Edits survived dark-mode switches, without a PIN and behind the lock with one, and were gone after the app was closed.
+  After a save, Home, History, Insights, Retirement and Pay Audit showed the new figures. No crash, no figure in the log. Nothing needed fixing.
+- **Seen on the walk, not new:** the printed totals do not change with a correction (the page shows "Ledger mismatch" instead), and Pay Audit skips a month marked "needs review".
+- **Not walked:** a save that fails (tests only), and the iPhone.
+- **For P9:** the page's id (`historyDetailPayslipId`) still closes the page on a dark-mode switch when only reading. While editing, the page takes its month from the session; that can go
+  when P9 keeps the id.
+- **For P11:** the Premium card in Settings reads the stored flag, the locks ask `hasAccess`. If they disagree, the smoke test fails; give both one source.
+- **For the iPhone walk after P13b:** edit, add, delete, Apply and Discard; a swipe back while editing must not leave the page; a theme switch while editing keeps the edits, also with a PIN;
+  a one-field fix after an added line keeps that line.
+
 ## Owner decisions (closed)
 
 The owner accepted every recommendation as written, 2026-12-31.
@@ -541,4 +565,4 @@ The owner accepted every recommendation as written, 2026-12-31.
 - [x] P3 support report email moved to `IssueReporter` (2027-01-01)
 - [x] P4 representation letters moved to `RepresentationViewModel` (2027-01-01)
 - [x] P5 settings row has one owner, preferences moved to `PreferencesViewModel` (2027-01-01)
-- [x] P6 · [x] P7 (2027-01-01) · [ ] P8 · [ ] P9 · [ ] P10 · [ ] P11 · [ ] P12 · [ ] P13 · [ ] P13b · [ ] P14
+- [x] P6 · [x] P7 (2027-01-01) · [x] P8 (2027-01-02) · [ ] P9 · [ ] P10 · [ ] P11 · [ ] P12 · [ ] P13 · [ ] P13b · [ ] P14

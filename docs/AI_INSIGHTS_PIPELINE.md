@@ -36,6 +36,7 @@ sequenceDiagram
     actor User as Officer / User
     participant UI as Compose UI / ReplicaScreen
     participant VM as PayslipViewModel
+    participant CS as CorrectionSessionViewModel
     participant Repo as FinancialIntelligenceRepository
     participant Engine as GrammarAwareParser (7-Tier Pipeline)
     participant DB as Room Database (Encrypted)
@@ -51,8 +52,8 @@ sequenceDiagram
     VM-->>UI: 8. Renders Replica view & Ledger Section
     Note over UI: Highlights fields with fieldConfidence < 0.7f with warning icons
     User->>UI: 9. Taps low-confidence item & enters correction
-    UI->>VM: 10. Calls applyCorrection(dateStr, fieldKey, newValue)
-    VM->>Repo: 11. Saves encrypted PayslipCorrectionEntity (v9)
+    UI->>CS: 10. Calls fixOneField(month, correction)
+    CS->>Repo: 11. Saves encrypted PayslipCorrectionEntity (v9), through PayslipRepository
     Repo-->>UI: 12. UI updates dynamically on read via combine flow
 ```
 
@@ -283,11 +284,12 @@ Maps validated `earningsMap` → `Earnings` struct + `miscEarnings`, and `deduct
 
 1. **Reactive Render**: `PayslipStore` reads the stored payslips with their corrections, once for the whole app, and `PayslipViewModel` passes them to `PayslipReplicaScreen` and `LedgerSection`.
 2. **Low-Confidence & Diagnostic Alerting**: Fields with `fieldConfidence < 0.7f`, *or* the single field named by the Stage 7.5 diagnostic pass (regardless of confidence), render with `AppColors.Warning` warning icons.
-3. **Edit Mode Draft Session**: Tapping the Edit icon in the navigation bar calls `PayslipViewModel.startEditingSession()`, setting `isEditModeActive = true` and copying current saved corrections into a local `draftCorrections` map in `PayslipUiState`.
-4. **On-the-Fly UI Preview**: Modifying amounts, adding new items via the `+ Add` button, or selecting "Delete Entry" in the modularized `LedgerCorrectionDialog` updates the local `draftCorrections` map. The display layer merges base items with draft corrections, rendering modifications in bold italics (AI color scheme) and deletions with a strikethrough.
+3. **Edit Mode Draft Session**: Tapping the Edit icon in the navigation bar calls `CorrectionSessionViewModel.start(month)`. It reads the stored corrections into the session's `drafts`, and edit mode opens only once they are read. The session is the only owner of the edits; it lives in memory, one per process, so a dark-mode switch keeps them and leaving the page drops them.
+4. **On-the-Fly UI Preview**: Modifying amounts, adding new items via the `+ Add` button, or selecting "Delete Entry" in the modularized `LedgerCorrectionDialog` goes to `edit()` or `delete()` and changes the session's `drafts`. An added line stays an added line on its own side (`PayslipCorrections.kt`). The display layer merges base items with draft corrections, rendering modifications in bold italics (AI color scheme) and deletions with a strikethrough.
 5. **Batch Session Controls**:
-   - **Apply**: Pressing "Apply" in the sticky bottom banner calls `PayslipViewModel.saveEditingSession()`, saving all draft corrections in bulk as an encrypted `PayslipCorrectionEntity` (v9) to the Room database, and exiting Edit Mode. The store sees the change by itself.
-   - **Discard**: Pressing "Discard" calls `PayslipViewModel.cancelEditingSession()`, resetting `isEditModeActive = false` and discarding the local draft.
+   - **Apply**: Pressing "Apply" in the sticky bottom banner calls `save()`, which stores all drafts in bulk as an encrypted `PayslipCorrectionEntity` (v9) in the Room database and leaves Edit Mode. The store sees the change by itself, and the audit history is refreshed after it. If storing fails, Edit Mode and the edits stay, with one fixed message.
+   - **One field outside Edit Mode**: `fixOneField()` adds the correction to the month's stored ones and saves through the same path. If that fails, Edit Mode opens with the value in place.
+   - **Discard**: Pressing "Discard" calls `cancel()`, which drops the session. It does nothing while a save runs.
 6. **Encrypted Overlay Persistence**: Corrections are stored separately as a `List<SingleCorrection>` and applied on-the-fly when reading, ensuring the original parsed payslip is never mutated (SSOT).
 
 
@@ -394,8 +396,8 @@ LedgerCorrectionDialog → Modulates layouts based on adding new items vs editin
                         Renders the Stage 7.5 diagnostic hint.
 PayslipReplicaScreen  → Manages Edit Mode toggle, displays bottom confirmation banner with Cancel/Save actions,
                         and intercepts clicks to launch the correction dialog.
-PayslipViewModel      → Exposes session controls: startEditingSession(), updateDraftCorrection(),
-                        deleteDraftCorrection(), saveEditingSession(), cancelEditingSession().
+CorrectionSessionViewModel → Owns the edits and every save of a correction: start(), edit(), delete(), save(),
+                        fixOneField(), cancel(), leave().
 ```
 
 The diagnostic trigger is deliberately independent of `isFieldLowConfidence` — a field the Stage 7.5 pass names shows the icon *even if* its `fieldConfidence >= 0.7`, since the point is catching a field the geometry solver was confidently wrong about, not merely uncertain about. See [§2 Stage 7.5](#stage-75--tier-6-diagnostic-pass-gemmadiagnosticextractor).
@@ -763,7 +765,7 @@ Selected fixes with enough context to explain *why* the current design looks the
 - **Stage 7: Human-in-the-Loop (Manual Payslip Corrections) (Phases 1–6).** Implemented a complete manual correction layer enabling users to override parser results, correct figures, mark entries for deletion, or add missing ones in an Edit Mode session.
   - *Domain & Merging (Phase 1)*: Added `SingleCorrection` domain data class and categories/types enums. Integrated merging logic `ParsedPayslip.applyCorrections(...)` to apply corrections on read and dynamically recalculate earnings, deductions, and mismatch.
   - *Database Layer (Phase 2)*: Re-architected `PayslipCorrectionEntity` to serialize and encrypt `List<SingleCorrection>` using AES-256 (`CryptoHelper`). Added deserialization fallback mapping for legacy v8 `Map<String, Double>` format.
-  - *Draft Session ViewModel (Phase 3)*: Integrated session state variables (`isEditModeActive` and `draftCorrections` map) to ViewModel. Implemented `startEditingSession()`, `updateDraftCorrection()`, `deleteDraftCorrection()`, `saveEditingSession()`, and `cancelEditingSession()`. Edits are kept in-memory and committed in bulk on save.
+  - *Draft Session ViewModel (Phase 3)*: Integrated session state variables (`isEditModeActive` and `draftCorrections` map) to ViewModel. Implemented `startEditingSession()`, `updateDraftCorrection()`, `deleteDraftCorrection()`, `saveEditingSession()`, and `cancelEditingSession()`. Edits are kept in-memory and committed in bulk on save. *(Since 2027-01-01 all of this is `CorrectionSessionViewModel`, docs/Plan/17 P8.)*
   - *Strings & UI Dialogs (Phase 4)*: Added localized strings in `AppStrings.kt` and refactored `LedgerCorrectionDialog` to handle deletion warning state and adding/editing layouts cleanly.
   - *Replica Screen Integration (Phase 5)*: Added Edit Mode toggle to `PayslipReplicaScreen` navigation header. Updated `LedgerSection` to display edit pens, "+ Add" row buttons, and a sticky bottom confirmation banner. Extracted layout row elements to a new `LedgerRowComponents.kt` file to comply with the 300-line file limit and 50-line function limits.
   - *E2E Validation (Phase 6)*: Instrumented E2E UI verification run via `connectedAndroidTest` on the connected ADB device/emulator, verifying full integration.
