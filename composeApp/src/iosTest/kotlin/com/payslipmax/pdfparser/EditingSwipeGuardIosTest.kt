@@ -3,6 +3,7 @@ package com.payslipmax.pdfparser
 import androidx.lifecycle.viewModelScope
 import com.payslipmax.pdfparser.database.toEncryptedEntity
 import com.payslipmax.pdfparser.repository.AppSettingsStore
+import com.payslipmax.pdfparser.repository.OpenedPdfCopies
 import com.payslipmax.pdfparser.repository.PayslipRepository
 import com.payslipmax.pdfparser.testing.FakePayslipDao
 import com.payslipmax.pdfparser.testing.FakePdfParser
@@ -50,6 +51,7 @@ class EditingSwipeGuardIosTest {
                     single { testPreferences(dao) }
                     single { viewModel }
                     single { corrections }
+                    single { OpenedPdfCopies() }
                 },
             )
         }
@@ -64,7 +66,7 @@ class EditingSwipeGuardIosTest {
 
     @Test
     fun theSwipeIsHeldBackOnlyWhileEditing() {
-        val host = IosNavHost(onPickPdf = {}, onOpenPdf = { _, _ -> }, onPickBackup = {}, pushScreen = {}, requestPop = {})
+        val host = IosNavHost(onPickPdf = {}, showPdf = { _, _ -> }, onPickBackup = {}, pushScreen = {}, requestPop = {})
         assertFalse(host.hasActiveUnsavedSubState())
 
         corrections.start("08/2024")

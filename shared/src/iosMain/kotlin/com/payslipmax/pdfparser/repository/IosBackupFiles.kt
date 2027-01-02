@@ -1,8 +1,6 @@
 package com.payslipmax.pdfparser.repository
 
 import com.payslipmax.pdfparser.utils.presentIosShare
-import kotlinx.cinterop.ExperimentalForeignApi
-import platform.Foundation.NSFileManager
 import platform.Foundation.NSTemporaryDirectory
 import platform.Foundation.NSURL
 
@@ -11,7 +9,6 @@ import platform.Foundation.NSURL
  * then; a failure removes it at once and [sweep] clears what a killed process left. A picked backup arrives as a private copy the
  * document picker made (the Swift side asks for `asCopy`) and is deleted after the restore or when dismissed.
  */
-@OptIn(ExperimentalForeignApi::class)
 class IosBackupFiles(
     private val tempDir: String = NSTemporaryDirectory(),
     private val share: (path: String, onDone: () -> Unit) -> Unit = { path, onDone ->
@@ -26,9 +23,7 @@ class IosBackupFiles(
 
     override fun openSource(path: String): ClosableBackupSource = FileBackupSource(path)
 
-    override fun delete(path: String) {
-        NSFileManager.defaultManager.removeItemAtPath(path, null)
-    }
+    override fun delete(path: String): Boolean = deletePrivateFile(path)
 
     override fun present(path: String) = share(path) { discard(path) }
 }

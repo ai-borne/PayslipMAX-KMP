@@ -1,6 +1,7 @@
 package com.payslipmax.pdfparser.di
 
 import com.payslipmax.pdfparser.onboarding.OnboardingManager
+import com.payslipmax.pdfparser.repository.DataWiper
 import com.payslipmax.pdfparser.ui.PayslipViewModel
 import com.payslipmax.pdfparser.ui.backup.BackupRestoreViewModel
 import com.payslipmax.pdfparser.ui.screens.PayAuditViewModel
@@ -18,7 +19,7 @@ val appModule =
         if (isPreClaimEnabled()) includes(preClaimModule)
         // Dark launch (LaunchFlags.PART2_ENABLED): off, the Learn model is not bound and R8 drops it.
         if (isPart2Enabled()) includes(part2Module())
-        includes(billingModule(), supportModule(), representationModule(), settingsModule(), modelDownloadModule(), payslipStoreModule(), correctionModule(), historyModule())
+        includes(billingModule(), supportModule(), representationModule(), settingsModule(), modelDownloadModule(), payslipStoreModule(), correctionModule(), historyModule(), dataToolsModule())
         // One manager so App, Dashboard and Pay Audit read and write the same first-run flags.
         single { OnboardingManager() }
         factory {
@@ -27,13 +28,15 @@ val appModule =
                 settingsStore = get(),
                 payslipStore = get(),
                 auditHistory = get(),
+                gate = get(),
+                wipes = get<DataWiper>().wipes,
                 financialIntelligenceRepository = get(),
                 billingManager = get(),
             )
         }
         factory { PayAuditViewModel() }
         // One per process (docs/Plan/14a P7): a backup or restore outlives the sheet, Settings and the app lock, and its result waits there.
-        single { BackupRestoreViewModel(get(), get(), get(), get()) }
+        single { BackupRestoreViewModel(get(), get(), get(), get(), get()) }
     }
 
 /**

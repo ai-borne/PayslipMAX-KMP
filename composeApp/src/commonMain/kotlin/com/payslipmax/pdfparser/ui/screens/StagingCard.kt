@@ -10,6 +10,7 @@ import com.payslipmax.pdfparser.ui.theme.AppStrings
 fun StagingCard(
     onSeedClick: () -> Unit,
     onClearClick: () -> Unit,
+    hasSeedFailed: Boolean = false,
     onCrashTestClick: (() -> Unit)? = null,
     onBackgroundCrashTestClick: (() -> Unit)? = null,
     onSimulateParserFailureClick: (() -> Unit)? = null,
@@ -19,6 +20,7 @@ fun StagingCard(
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
         StagingDataActions(onSeedClick = onSeedClick, onClearClick = onClearClick)
+        if (hasSeedFailed) StatusMessage(BackupStatus(AppStrings.errorSeedDataFailed, isSuccess = false))
         StagingDiagnosticActions(
             onCrashTestClick = onCrashTestClick,
             onBackgroundCrashTestClick = onBackgroundCrashTestClick,

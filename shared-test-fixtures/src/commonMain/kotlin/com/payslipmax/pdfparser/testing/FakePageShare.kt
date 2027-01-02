@@ -17,7 +17,8 @@ class FakePageShare : PageShare {
         return Result.success(Unit)
     }
 
-    override fun sweep() {
+    override fun sweep(): Boolean {
         sweepCount++
+        return true
     }
 }

@@ -33,45 +33,33 @@ private enum PreviewKeys {
     static var session: UInt8 = 1
 }
 
-/// Lives as long as the preview is up: QuickLook holds its delegate weakly, and the window and the private temp copy of the PDF
-/// must be let go of exactly once, when the user closes the preview.
+/// Lives as long as the preview is up: QuickLook holds its delegate weakly, and the window and the private copy of the PDF must be let go
+/// of exactly once, when the user closes the preview. The copy is Kotlin's (`OpenedPdfCopies`), which deletes it when told.
 final class PdfPreviewSession: NSObject, QLPreviewControllerDelegate {
     private let ownWindow: OwnWindow
-    private let fileURL: URL
+    private let onClosed: () -> Void
 
-    init(ownWindow: OwnWindow, fileURL: URL) {
+    init(ownWindow: OwnWindow, onClosed: @escaping () -> Void) {
         self.ownWindow = ownWindow
-        self.fileURL = fileURL
+        self.onClosed = onClosed
     }
 
     func previewControllerDidDismiss(_ controller: QLPreviewController) {
         ownWindow.close()
-        try? FileManager.default.removeItem(at: fileURL)
+        onClosed()
     }
 }
 
 /// Opens a payslip's original PDF in QuickLook. History > View Original reaches this the moment its Compose sheet starts to close, so the
 /// preview gets a window of its own (the one `IosSharePresenter` uses), never the key window, which is Compose's and goes with its sheet.
 enum PdfPreviewPresenter {
-    static func present(bytes: KotlinByteArray, name: String) {
-        guard let ownWindow = OwnWindowKt.openOwnWindow() else { return }
-        // Only the last path component: the name can come from a restored backup, and must not reach outside the temporary folder.
-        let safeName = URL(fileURLWithPath: name).lastPathComponent
-        let tempURL = FileManager.default.temporaryDirectory.appendingPathComponent(safeName.isEmpty ? "payslip.pdf" : safeName)
-        var data = Data(count: Int(bytes.size))
-        for i in 0..<Int(bytes.size) {
-            data[i] = UInt8(bitPattern: bytes.get(index: Int32(i)))
-        }
-        do {
-            try data.write(to: tempURL)
-        } catch {
-            ownWindow.close()
-            print("Error opening PDF")
-            return
-        }
+    /// Shows the PDF at `path` under its file name. `onClosed` runs once: when the preview has closed, or at once when it cannot open.
+    static func present(path: String, onClosed: @escaping () -> Void) {
+        guard let ownWindow = OwnWindowKt.openOwnWindow() else { return onClosed() }
+        let fileURL = URL(fileURLWithPath: path)
         let previewVC = QLPreviewController()
-        let dataSource = PDFPreviewDataSource(item: PDFPreviewItem(url: tempURL, title: safeName))
-        let session = PdfPreviewSession(ownWindow: ownWindow, fileURL: tempURL)
+        let dataSource = PDFPreviewDataSource(item: PDFPreviewItem(url: fileURL, title: fileURL.lastPathComponent))
+        let session = PdfPreviewSession(ownWindow: ownWindow, onClosed: onClosed)
         objc_setAssociatedObject(previewVC, &PreviewKeys.dataSource, dataSource, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
         objc_setAssociatedObject(previewVC, &PreviewKeys.session, session, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
         previewVC.dataSource = dataSource

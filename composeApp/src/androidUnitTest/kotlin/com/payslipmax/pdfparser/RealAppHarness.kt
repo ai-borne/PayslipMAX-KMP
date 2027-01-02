@@ -15,14 +15,17 @@ import com.payslipmax.pdfparser.crypto.CryptoHelper
 import com.payslipmax.pdfparser.database.AppSettingsEntity
 import com.payslipmax.pdfparser.database.PayslipDao
 import com.payslipmax.pdfparser.di.correctionModule
+import com.payslipmax.pdfparser.di.dataToolsModule
 import com.payslipmax.pdfparser.di.historyModule
 import com.payslipmax.pdfparser.di.modelDownloadModule
 import com.payslipmax.pdfparser.di.payslipStoreModule
 import com.payslipmax.pdfparser.insights.gemma.GemmaBaseModelInstaller
 import com.payslipmax.pdfparser.parser.PdfParser
 import com.payslipmax.pdfparser.repository.AppSettingsStore
+import com.payslipmax.pdfparser.repository.DataWiper
 import com.payslipmax.pdfparser.repository.FinancialIntelligenceRepository
 import com.payslipmax.pdfparser.repository.PayslipRepository
+import com.payslipmax.pdfparser.repository.StoredDataGate
 import com.payslipmax.pdfparser.testing.FakeGemmaBaseModelInstaller
 import com.payslipmax.pdfparser.testing.FakePayslipDao
 import com.payslipmax.pdfparser.testing.FakePdfParser
@@ -64,6 +67,7 @@ abstract class RealAppHarness {
                 payslipStoreModule(),
                 correctionModule(),
                 historyModule(),
+                dataToolsModule(),
                 preferencesTestModule { testPreferences(dao) },
                 backupViewModelTestModule(Dispatchers.Unconfined),
                 module {
@@ -72,6 +76,9 @@ abstract class RealAppHarness {
                     single { PayslipRepository(get(), get(), Dispatchers.Unconfined) }
                     single { FinancialIntelligenceRepository(get(), Dispatchers.Unconfined) }
                     single { AppSettingsStore(get()) }
+                    single { StoredDataGate() }
+                    // The app's own, but for the database file, which a fake does not have.
+                    single { DataWiper(get(), get(), get(), get(), database = {}) }
                     single<GemmaBaseModelInstaller> { FakeGemmaBaseModelInstaller() }
                 },
             ),

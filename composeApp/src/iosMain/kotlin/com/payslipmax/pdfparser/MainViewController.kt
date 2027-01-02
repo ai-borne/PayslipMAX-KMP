@@ -7,8 +7,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.window.ComposeUIViewController
 import com.payslipmax.pdfparser.di.appKoinModules
+import com.payslipmax.pdfparser.logging.Logger
 import com.payslipmax.pdfparser.nav.AppNavState
 import com.payslipmax.pdfparser.nav.NavBridge
+import com.payslipmax.pdfparser.repository.OpenedPdfCopies
+import com.payslipmax.pdfparser.repository.PrivateCopies
 import com.payslipmax.pdfparser.ui.PayslipViewModel
 import com.payslipmax.pdfparser.ui.components.dismissKeyboardOnTapOutside
 import com.payslipmax.pdfparser.ui.corrections.CorrectionSessionViewModel
@@ -30,10 +33,8 @@ import platform.UIKit.UIViewController
 private fun ensureKoin() {
     if (KoinPlatformTools.defaultContext().getOrNull() == null) {
         startKoin { modules(appKoinModules()) }
-        // A backup file a killed process left in the temporary directory is cleared once per launch.
-        KoinPlatformTools.defaultContext().get().get<com.payslipmax.pdfparser.repository.BackupFiles>().sweep()
-        KoinPlatformTools.defaultContext().get().get<com.payslipmax.pdfparser.repository.PageShare>().sweep()
-        KoinPlatformTools.defaultContext().get().get<com.payslipmax.pdfparser.repository.CardImageShare>().sweep()
+        // Every private copy a killed process left in the temporary directory, an open preview's too, is cleared once per launch (docs/Plan/17 P10).
+        KoinPlatformTools.defaultContext().get().get<PrivateCopies>().clear()
     }
 }
 
@@ -47,12 +48,13 @@ private fun ensureKoin() {
  *  - [onNativeStackObserved]: called by the Swift `UINavigationControllerDelegate` after every native
  *    push or pop (including an edge-swipe) so [AppNavState] stays in sync without re-triggering a pop.
  *
+ * @param showPdf Swift closure that shows the PDF at a path in QuickLook and says once when it has closed, or could not open.
  * @param pushScreen Swift closure that pushes the native VC for a [Screen] name.
  * @param requestPop Swift closure that pops the top native VC.
  */
 class IosNavHost(
     private val onPickPdf: (onResult: (ByteArray, String) -> Unit) -> Unit,
-    private val onOpenPdf: (ByteArray, String) -> Unit,
+    private val showPdf: (path: String, onClosed: () -> Unit) -> Unit,
     private val onPickBackup: (onResult: (String) -> Unit) -> Unit,
     pushScreen: (screenName: String) -> Unit,
     requestPop: () -> Unit,
@@ -64,6 +66,15 @@ class IosNavHost(
         KoinPlatformTools.defaultContext().get().get()
     private val corrections: CorrectionSessionViewModel =
         KoinPlatformTools.defaultContext().get().get()
+    private val openedPdfs: OpenedPdfCopies =
+        KoinPlatformTools.defaultContext().get().get()
+
+    /** View Original: QuickLook reads a private copy, which goes as soon as the preview has closed. */
+    private val onOpenPdf: (ByteArray, String) -> Unit = { bytes, name ->
+        openedPdfs.add(bytes, name)
+            .onSuccess { path -> showPdf(path) { openedPdfs.remove(path) } }
+            .onFailure { Logger.e("IosNavHost", "Opening the PDF viewer failed: ${it::class.simpleName}") }
+    }
     private val navState = AppNavState()
     private val bridge =
         NavBridge(
@@ -174,11 +185,11 @@ class IosNavHost(
 /** Factory Swift calls to build the nav host, initializing Koin on first use. */
 fun createNavHost(
     onPickPdf: (onResult: (ByteArray, String) -> Unit) -> Unit,
-    onOpenPdf: (ByteArray, String) -> Unit,
+    showPdf: (path: String, onClosed: () -> Unit) -> Unit,
     onPickBackup: (onResult: (String) -> Unit) -> Unit,
     pushScreen: (screenName: String) -> Unit,
     requestPop: () -> Unit,
 ): IosNavHost {
     ensureKoin()
-    return IosNavHost(onPickPdf, onOpenPdf, onPickBackup, pushScreen, requestPop)
+    return IosNavHost(onPickPdf, showPdf, onPickBackup, pushScreen, requestPop)
 }

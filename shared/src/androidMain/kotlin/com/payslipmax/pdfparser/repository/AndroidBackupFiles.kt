@@ -23,9 +23,7 @@ class AndroidBackupFiles(
 
     override fun openSource(path: String): ClosableBackupSource = FileBackupSource(File(path))
 
-    override fun delete(path: String) {
-        File(path).delete()
-    }
+    override fun delete(path: String): Boolean = deletePrivateFile(path)
 
     override fun present(path: String) = share(File(path))
 }

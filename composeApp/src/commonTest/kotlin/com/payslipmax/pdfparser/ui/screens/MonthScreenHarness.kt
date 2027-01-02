@@ -22,6 +22,7 @@ import com.payslipmax.pdfparser.testing.WatchedPayslipsDao
 import com.payslipmax.pdfparser.ui.PayslipViewModel
 import com.payslipmax.pdfparser.ui.backup.BackupViewModelHarness
 import com.payslipmax.pdfparser.ui.corrections.testCorrections
+import com.payslipmax.pdfparser.ui.datatools.TestDataTools
 import com.payslipmax.pdfparser.ui.history.testHistory
 import com.payslipmax.pdfparser.ui.screens.guide.GuideViewModel
 import com.payslipmax.pdfparser.ui.settings.testPreferences
@@ -54,6 +55,8 @@ abstract class MonthScreenHarness {
     protected lateinit var viewModel: PayslipViewModel
     protected val history by lazy { viewModel.testHistory() }
     internal val backup = BackupViewModelHarness()
+    protected val tools by lazy { TestDataTools(viewModel.repository, viewModel.settingsStore) }
+    protected val reparse by lazy { tools.reparse(viewModel) }
     private lateinit var koin: KoinApplication
 
     @BeforeTest
@@ -70,6 +73,9 @@ abstract class MonthScreenHarness {
                         single { backup.viewModel }
                         single { viewModel.testCorrections() }
                         single { history }
+                        single { tools.wiper }
+                        single { tools.wipe }
+                        single { reparse }
                         factory { PayAuditViewModel(dispatcher = UnconfinedTestDispatcher()) }
                     },
                 )

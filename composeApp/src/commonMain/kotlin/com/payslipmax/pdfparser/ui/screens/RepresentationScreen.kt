@@ -15,6 +15,7 @@ import androidx.compose.ui.backhandler.BackHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import com.payslipmax.pdfparser.database.RepresentationDraftEntity
+import com.payslipmax.pdfparser.repository.LetterShare
 import com.payslipmax.pdfparser.ui.*
 import com.payslipmax.pdfparser.ui.components.ScreenBackHeader
 import com.payslipmax.pdfparser.ui.components.detailScreenSafeArea
@@ -37,13 +38,14 @@ fun RepresentationScreen(
     modifier: Modifier = Modifier,
     onUnsavedStateChanged: (Boolean) -> Unit = {},
     representationViewModel: RepresentationViewModel = koinInject(),
+    letterShare: LetterShare = koinInject(),
 ) {
     val drafts by representationViewModel.drafts.collectAsState()
     var selectedDraft by remember { mutableStateOf<RepresentationDraftEntity?>(null) }
     var editedBody by remember { mutableStateOf("") }
     var showUpgradeSheet by remember { mutableStateOf(false) }
-
-    val onExportPdf = rememberGatedPdfExport(viewModel, onLocked = { showUpgradeSheet = true })
+    var hasShareFailed by remember { mutableStateOf(false) }
+    val onExportPdf = rememberGatedPdfExport(viewModel, letterShare, onLocked = { showUpgradeSheet = true }, onShared = { hasShareFailed = !it })
 
     // Nested handler: while a draft is open, back closes it and returns to the list (mirrors the
     // editor's Cancel button). Disabled at the list level, so App.kt's handler pops the screen.
@@ -53,14 +55,7 @@ fun RepresentationScreen(
 
     if (showUpgradeSheet) PayslipUpgradeSheet(viewModel, onDismiss = { showUpgradeSheet = false })
 
-    Box(
-        modifier =
-            modifier
-                .fillMaxSize()
-                .background(MaterialTheme.colorScheme.background)
-                .detailScreenSafeArea()
-                .padding(AppDimensions.PaddingMedium),
-    ) {
+    Box(modifier = modifier.letterPage().detailScreenSafeArea().padding(AppDimensions.PaddingMedium)) {
         RepresentationContent(
             drafts = drafts,
             selectedDraft = selectedDraft,
@@ -77,9 +72,13 @@ fun RepresentationScreen(
                 editedBody = it.bodyText
             },
             onExportPdf = onExportPdf,
+            hasShareFailed = hasShareFailed,
         )
     }
 }
+
+@Composable
+private fun Modifier.letterPage(): Modifier = fillMaxSize().background(MaterialTheme.colorScheme.background)
 
 /** Internal (not private) so a UI test can exercise the drafted-representation-gating path directly, without a [PayslipViewModel]. */
 @Composable
@@ -88,9 +87,11 @@ internal fun RepresentationDraftList(
     onBack: () -> Unit,
     onSelect: (RepresentationDraftEntity) -> Unit,
     onExportPdf: (RepresentationDraftEntity) -> Unit,
+    hasShareFailed: Boolean = false,
 ) {
     Column(modifier = Modifier.fillMaxSize()) {
         ScreenBackHeader(title = AppStringsPremium.representationTitle, subtitle = AppStringsPremium.representationSubtitle, onBack = onBack)
+        if (hasShareFailed) StatusMessage(BackupStatus(AppStringsPremium.representationShareFailed, isSuccess = false))
         Spacer(modifier = Modifier.height(AppDimensions.SpacingMedium))
         if (drafts.isEmpty()) {
             RepresentationEmptyState()

@@ -17,7 +17,7 @@ Q5: How does Secure Backup & Sync work?
 A5: Backups are fully encrypted client-side using AES-256 with a key derived from your password. Only you can decrypt the backup, ensuring cross-platform sync (iOS & Android) remains 100% private.
 
 Q6: What happens if I use "Reset App & Clear Data"?
-A6: It permanently wipes your local database statements, cached PDF documents, saved custom corrections, passcode PIN, and local encryption keys. This action is instantaneous and cannot be undone.
+A6: It permanently deletes your payslips, their PDFs, your corrections, pay history, insights, letters, Guide notes, Orders Bank and app PIN from this phone. Your name, CDA and PAN, Premium, theme, telemetry choice and pinned Guide cards stay. Backup files you saved elsewhere are not touched. This cannot be undone.
 
 Q7: Is this application officially associated with the PCDA or Indian Army?
 A7: No. PayslipMax is an independent financial analytics tool created by AI-Borne. It is not affiliated with, endorsed by, or connected to the PCDA (O) Pune, the Ministry of Defence, or the Indian Army.
@@ -35,7 +35,7 @@ A8: We collect anonymous telemetry regarding the Gemma AI model installation sta
 
 4. Secure Backup Encryption: If you configure Secure Backup & Sync, your archive is encrypted on-device via AES-256 before saving. We cannot decrypt or view your backup.
 
-5. Full Data Ownership: You retain complete ownership of your data and can permanently erase all local records instantly using "Reset App & Clear Data".
+5. Full Data Ownership: You retain complete ownership of your data and can permanently delete your payslips and everything made from them using "Reset App & Clear Data". Your settings, including the name, CDA and PAN you typed, stay until you clear them in Settings or remove the app.
 
 6. Anonymous Telemetry: Optional, non-PII diagnostic events regarding Gemma model installation can be toggled on/off under Settings."""
 

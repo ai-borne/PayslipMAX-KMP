@@ -120,23 +120,30 @@ Steps: (a) a JVM test builds a PDF in-test with PDFBox, runs `extractTokenized`,
 | 38 | Added payslip lines already lost by the old one-field fix (plan 17 P8, fault C2). The line was rewritten as an edit of a line the payslip does not have, so no screen shows it. Its row still holds the code and the amount, but not its side: the stored side is a guess. Owner decision 2027-01-01: never delete such a row, and keep it exactly as it is when the month is saved again. The officer can add the line again by hand | Low (the cause is removed in P8) | Medium (a repair would have to guess earning or deduction) | `CorrectionScreenContract.theRowOfALineLostEarlierIsKeptWhenTheMonthIsSavedAgain` |
 | 39 | The minified device smoke passes only on a device with Premium, and its script runs on whatever device is attached, also a phone; only the pre-push hook prevents that. Owner decision 2027-01-01: it must also pass without Premium by checking the locked screens, with no Premium bypass in the build | Medium (it cannot run on a fresh emulator) | Low (test and script only) | `guideSmokeTest/`, `scripts/run_guide_minified_smoke.sh` |
 | 40 | Robolectric downloads its Android files from Maven Central while the tests run, and CI did not keep them, so each test job downloaded them again. On 2027-01-02 the site refused one job on `main` after PR #54 (HTTP 429, too many requests) and 808 tests failed; the same code had passed on the branch | Medium (turns a good push red) | Low (CI setup only) | `.github/actions/setup-kmp/action.yml` |
+| 41 | In debug builds the parser writes the officer's name and the gross and net pay to the phone's log (`Logger.d`). Release builds never print it. Seen on the Pixel with made-up payslips 2027-01-02; older than plan 17, whose rules leave the parser alone | Low (debug builds only, but those are sometimes used with real payslips) | Low (drop the three lines, or print lengths only) | `ParserUtils.kt`, `SharedParsingPipeline.kt` |
 
 - [ ] 29 · - [x] 30 (2027-01-01, test code only. **Cause, proven:** after a PDF preview has loaded, iOS's keyboard service, another process, tells the app to make a
       `UITextEffectsWindow`; iOS keeps that window until the app ends. Both window tests counted every visible window, so when it arrived after the first count the number never came
       back down. Reproduced in existing tests under load: share sheet test 4 of 5, PDF preview test in 4 of 4 app runs; at the timeout that window was the only extra one, ours were
       hidden and the app's was key. The "app's window is not up yet" idea was wrong: no run started without it. **Fix:** both tests share `WindowTestCase.openWindows`, which leaves
       out that one class and compares the windows themselves, not a count. `OpenWindowsTests` opens the keyboard to make the window appear every time (red before the fix) and checks
-      that any other window left over is found. Same load after: 66 of 66 and 90 of 90. A window left open and an image kept each still fail the tests.) · - [ ] 31 · - [ ] 32
+      that any other window left over is found. Same load after: 66 of 66 and 90 of 90. A window left open and an image kept each still fail the tests.) · - [ ] 31 (the test named there was replaced in plan 17 P10;
+      the other tests in that file open a preview the same way)
+- [x] 32 (2027-01-02, plan 17 P10. Each opened copy has a folder of its own, so a late "closed" deletes only its own copy. `OpenedPdfCopies`; shown by `PrivatePdfContract` and
+      `PdfPreviewWindowTests.test_closingOnePreviewGivesBackOnlyItsOwnCopy`.)
 - [x] 33 (2027-01-01, no app code. **Cause, measured on GitHub's Mac (3 processors):** 1281–1835 ms alone, up to 2977 ms beside composeApp's link; a 10-core Mac
       barely shows it (about 880 ms, up to 970). **Fix:** `ios-test` and `ios-test-all` link every test program first, then run the tests with `--max-workers=1`.
       `test_gate_wiring.py` runs both gates on a fake `gradlew`. The 3000 ms limit is unchanged.)
-- [ ] 34 · - [ ] 35 · - [ ] 36 · - [ ] 37 · - [ ] 38 (stays open on purpose: nothing may delete these rows)
+- [ ] 34 · - [ ] 35 · - [ ] 36 · - [ ] 38 (stays open on purpose: nothing may delete these rows)
+- [x] 37 (2027-01-02, plan 17 P10. The wipe deletes the payslip data, the app PIN and every private copy; the other settings stay, and the text says exactly that. A wipe that fails
+      says so, and it is refused while another job is writing payslip data. Letter PDFs, which nothing ever deleted, go too.)
 - [x] 39 (2027-01-01, plan 17 P8, test and script only. The smoke reads Settings, checks the open or the locked screens and prints which. The script picks an emulator and refuses a phone
       before it builds. Passed locked on the real R8 build, and with Premium through a temporary local patch that was never committed. **Limit:** a locked run does not prove an open card, the
       worksheet or writing a backup on R8; the release checklist says to check those by hand.)
 - [x] 40 (2027-01-02, CI setup only. The two unit test jobs restore `~/.m2/repository/org/robolectric` and, on `main` only, save it under the Android versions it holds, so a run that
       fetched only some of them is completed by a later one. **Shown locally:** with the site blocked, a Robolectric test passes when the files are there and fails as on `main` when they
       are not. **Limit:** a version that no run on `main` has fetched yet is still downloaded.)
+- [ ] 41
 
 ## Closed / accepted — no work
 

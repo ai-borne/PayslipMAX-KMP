@@ -13,6 +13,7 @@ import com.payslipmax.pdfparser.testing.FakeGuideRepository
 import com.payslipmax.pdfparser.testing.FakePart2Dao
 import com.payslipmax.pdfparser.testing.SyntheticBank
 import com.payslipmax.pdfparser.testing.SyntheticGuidePart2
+import com.payslipmax.pdfparser.ui.datatools.dataToolsTestBindings
 import com.payslipmax.pdfparser.ui.screens.guide.GuideViewModel
 import com.payslipmax.pdfparser.ui.screens.guide.part2.bank.BankViewModel
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -47,6 +48,7 @@ class Part2BankWiringTest {
                             // In the app the shared module binds both (AppKoinModulesTest); this test starts Part II's module on its own.
                             single<FreeSpaceReader> { FakeFreeSpaceReader() }
                             single { FreeSpaceGate(get()) }
+                            dataToolsTestBindings()
                         },
                     )
                 }.koin

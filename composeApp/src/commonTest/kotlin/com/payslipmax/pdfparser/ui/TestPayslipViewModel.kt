@@ -17,6 +17,7 @@ import com.payslipmax.pdfparser.subscription.isFreeLaunchModePlatform
 import com.payslipmax.pdfparser.telemetry.CrashReporter
 import com.payslipmax.pdfparser.telemetry.provideCrashReporter
 import com.payslipmax.pdfparser.testing.FakePayslipDao
+import com.payslipmax.pdfparser.ui.datatools.TestDataTools
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -35,6 +36,7 @@ fun testPayslipViewModel(
     ratingPromptManager: RatingPromptManager = RatingPromptManager(),
     crashReporter: CrashReporter = provideCrashReporter(),
     payslipStore: PayslipStore? = null,
+    dataTools: TestDataTools = TestDataTools(repository, settingsStore),
 ): PayslipViewModel {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     val store = payslipStore ?: PayslipStore(repository, scope)
@@ -43,7 +45,9 @@ fun testPayslipViewModel(
         repository = repository,
         settingsStore = settingsStore,
         payslipStore = store,
-        auditHistory = AuditHistoryUpdater(store, repository, audit, scope),
+        auditHistory = AuditHistoryUpdater(store, repository, audit, dataTools.gate, scope),
+        gate = dataTools.gate,
+        wipes = dataTools.wiper.wipes,
         financialIntelligenceRepository = financialIntelligenceRepository,
         appIntegrityChecker = appIntegrityChecker,
         billingManager = billingManager,

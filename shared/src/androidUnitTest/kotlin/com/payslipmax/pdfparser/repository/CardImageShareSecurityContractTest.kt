@@ -46,9 +46,9 @@ class CardImageShareSecurityContractTest {
 
     @Test
     fun theShareTakesOnlyThePngAndTheCaptionSoNoNoteFigureOrNameHasAWayIn() {
-        val contract = shareCode.getValue(common).substringAfter("interface CardImageShare {").substringBefore("\n}")
+        val contract = shareCode.getValue(common).substringAfter("interface CardImageShare : PrivateCopy {").substringBefore("\n}")
         val members = contract.lines().map { it.trim() }.filter { it.startsWith("fun ") || it.startsWith("val ") || it.startsWith("var ") }
-        assertEquals(listOf("fun share", "fun sweep"), members.map { it.substringBefore("(") })
+        assertEquals(listOf("fun share"), members.map { it.substringBefore("(") })
         val shareParams = shareCode.getValue(common).substringAfter("fun share(").substringBefore("): Result<Unit>").lines().map { it.trim().removeSuffix(",") }.filter { it.isNotEmpty() }
         assertEquals(listOf("png: ByteArray", "caption: String"), shareParams, "a new input to the image share needs a deliberate decision, not a quiet addition")
     }
@@ -83,7 +83,7 @@ class CardImageShareSecurityContractTest {
     @Test
     fun theImageIsBoundOnceAndSweptAtLaunchOnBothPlatforms() {
         assertTrue(clean(File("$repo/../di/Koin.kt")).contains("single<CardImageShare> { provideCardImageShare() }"))
-        assertTrue(clean(File("../composeApp/src/androidMain/kotlin/com/payslipmax/pdfparser/PayslipApplication.kt")).contains("CardImageShare>().sweep()"))
-        assertTrue(clean(File("../composeApp/src/iosMain/kotlin/com/payslipmax/pdfparser/MainViewController.kt")).contains("CardImageShare>().sweep()"))
+        assertTrue(clean(File("../composeApp/src/androidMain/kotlin/com/payslipmax/pdfparser/PayslipApplication.kt")).contains("PrivateCopies>().clear()"))
+        assertTrue(clean(File("../composeApp/src/iosMain/kotlin/com/payslipmax/pdfparser/MainViewController.kt")).contains("PrivateCopies>().clear()"))
     }
 }

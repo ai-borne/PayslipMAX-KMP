@@ -71,6 +71,7 @@ class Part2LearnSecurityContractTest {
         assertTrue(Regex("""fun discardTransientForms\(\)\s*\{[^}]*part2Lookup\?\.clear\(\)""", RegexOption.DOT_MATCHES_ALL).containsMatchIn(nav), "a lock must clear the Learn search")
         val app = withoutComments(File("src/commonMain/kotlin/com/payslipmax/pdfparser/App.kt"))
         assertTrue(Regex("""isAppLocked\)\s*\{[^}]*discardTransientForms\(\)""", RegexOption.DOT_MATCHES_ALL).containsMatchIn(app), "App must call it when the app locks")
+        assertTrue("EmptyGuideFormsAtAWipe(guideNavState)" in app, "and when the payslip data is wiped")
     }
 
     @Test

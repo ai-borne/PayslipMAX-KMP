@@ -10,6 +10,7 @@ import com.payslipmax.pdfparser.repository.AppSettingsStore
 import com.payslipmax.pdfparser.repository.AuditHistoryUpdater
 import com.payslipmax.pdfparser.repository.PayslipRepository
 import com.payslipmax.pdfparser.repository.PayslipStore
+import com.payslipmax.pdfparser.repository.StoredDataGate
 import com.payslipmax.pdfparser.repository.StoredPayslips
 import com.payslipmax.pdfparser.telemetry.recordPdfImportFailure
 import com.payslipmax.pdfparser.ui.theme.AppStrings
@@ -28,6 +29,8 @@ class PayslipViewModel(
     internal val settingsStore: AppSettingsStore,
     internal val payslipStore: PayslipStore,
     internal val auditHistory: AuditHistoryUpdater,
+    internal val gate: StoredDataGate,
+    wipes: StateFlow<Int>,
     internal val financialIntelligenceRepository: com.payslipmax.pdfparser.repository.FinancialIntelligenceRepository? = null,
     internal val appIntegrityChecker: com.payslipmax.pdfparser.domain.AppIntegrityChecker = com.payslipmax.pdfparser.domain.provideAppIntegrityChecker(),
     internal val billingManager: com.payslipmax.pdfparser.billing.BillingManager = com.payslipmax.pdfparser.billing.provideBillingManager(),
@@ -52,7 +55,7 @@ class PayslipViewModel(
     /** Null until the ledger has been read, for a moment at most ([neverLate]): a list drawn without it would move when it arrives. */
     val ledgerRecords: StateFlow<List<com.payslipmax.pdfparser.database.LedgerRecordEntity>?> =
         financialIntelligenceRepository?.getAllLedgerRecords()?.neverLate(otherwise = { ledgerRecords.value.orEmpty() })
-            ?.stateIn(viewModelScope, SharingStarted.WhileSubscribed(UI_STOP_TIMEOUT_MS), null) ?: MutableStateFlow(emptyList())
+            ?.stateIn(viewModelScope, whileWatched(wipes), null) ?: MutableStateFlow(emptyList())
 
     /** The payslips and the chosen month, for the screens to read. [PayslipStore] owns them; nothing here keeps a copy (docs/Plan/17 P7). */
     val storedPayslips: StateFlow<StoredPayslips> = payslipStore.state
@@ -67,7 +70,7 @@ class PayslipViewModel(
     // Surfaces also check isLeaveBankEnabled().
     val leaveBankSummary: StateFlow<com.payslipmax.pdfparser.insights.LeaveBankSummary?> =
         storedPayslips.map { it.payslips }.distinctUntilChanged().map { com.payslipmax.pdfparser.insights.LeaveBankCalculator.summarize(it) }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(UI_STOP_TIMEOUT_MS), null)
+            .stateIn(viewModelScope, whileWatched(wipes), null)
 
     // SSOT for the Premium yearly price shown across the upgrade sheet, settings card, and Insights
     // hub. The store is the only source of truth for price: this stays null until RevenueCat
@@ -142,12 +145,17 @@ class PayslipViewModel(
         storedPayslips.value.payslips.find { it.year == year && it.monthNum == monthNum }?.let { selectPayslip(it) }
     }
 
+    /** Every import runs in the gate, its audit included, so that a wipe never meets a half-stored payslip. */
+    internal fun launchImport(import: suspend () -> Unit) {
+        viewModelScope.launch { gate.job(import) }
+    }
+
     fun importPayslip(
         pdfBytes: ByteArray,
         password: String,
         filename: String,
     ) {
-        viewModelScope.launch {
+        launchImport {
             _uiState.update { it.copy(isLoading = true, importError = null) }
             val result = repository.importPayslip(pdfBytes, password, filename)
             if (result.isSuccess) {

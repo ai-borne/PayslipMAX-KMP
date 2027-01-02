@@ -29,8 +29,9 @@ class PageShareTest {
             presented++
         }
 
-        override fun delete(path: String) {
+        override fun delete(path: String): Boolean {
             files.remove(path)
+            return true
         }
     }
 

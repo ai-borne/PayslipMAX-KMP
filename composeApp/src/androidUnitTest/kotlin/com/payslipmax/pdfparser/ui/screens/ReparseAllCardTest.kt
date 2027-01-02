@@ -9,7 +9,16 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextInputSelection
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.text.TextRange
-import com.payslipmax.pdfparser.ui.theme.AppStrings
+import com.payslipmax.pdfparser.database.PayslipPdfEntity
+import com.payslipmax.pdfparser.repository.AppSettingsStore
+import com.payslipmax.pdfparser.repository.PayslipRepository
+import com.payslipmax.pdfparser.testing.FakePayslipDao
+import com.payslipmax.pdfparser.testing.HeldPdfParser
+import com.payslipmax.pdfparser.ui.datatools.TestDataTools
+import com.payslipmax.pdfparser.ui.testPayslipViewModel
+import com.payslipmax.pdfparser.ui.theme.DataToolsStrings
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -40,14 +49,15 @@ class ReparseAllCardTest {
     @Test
     fun selectionStaysPinnedToEndAfterMidStringEdit() =
         runComposeUiTest {
-            var password = ""
-            setContent {
-                ReparseAllCard(
-                    onReparseClick = { entered, _ -> password = entered },
-                )
-            }
+            val parser = HeldPdfParser()
+            val dao = FakePayslipDao()
+            val settings = AppSettingsStore(dao)
+            runBlocking { dao.insertPayslipPdf(PayslipPdfEntity("08/2024", byteArrayOf(1))) }
+            val repository = PayslipRepository(dao, parser, Dispatchers.Unconfined)
+            val reparse = TestDataTools(repository, settings).reparse(testPayslipViewModel(repository, settings))
+            setContent { ReparseAllCard(reparse = reparse) }
 
-            onNodeWithText(AppStrings.settingsRowReparseLabel).performClick()
+            onNodeWithText(DataToolsStrings.reparseRow).performClick()
 
             val field = onNodeWithTag(ReparsePasswordFieldTestTag)
             field.performTextInput("abcd")
@@ -61,8 +71,9 @@ class ReparseAllCardTest {
             assertEquals(TextRange("abcdX".length), selection)
 
             // The field masks its displayed/reported text (a11y "password" semantics), so the
-            // real value is read back via the confirm button's callback, not node semantics.
-            onNodeWithText(AppStrings.settingsReparseConfirmBtn).performClick()
-            assertEquals("abcdX", password)
+            // real value is read back where the re-parse hands it on, not from node semantics.
+            onNodeWithText(DataToolsStrings.reparseButton).performClick()
+            waitForIdle()
+            assertEquals(listOf("abcdX"), parser.passwords)
         }
 }

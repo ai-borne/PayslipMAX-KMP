@@ -92,6 +92,9 @@ interface PayslipDao {
     @Query("SELECT * FROM payslip_pdfs")
     suspend fun getAllPdfs(): List<PayslipPdfEntity>
 
+    @Query("SELECT COUNT(*) FROM payslip_pdfs WHERE dateStr = :dateStr")
+    suspend fun countPdfs(dateStr: String): Int
+
     @Query("DELETE FROM payslip_pdfs WHERE dateStr = :dateStr")
     suspend fun deletePayslipPdf(dateStr: String)
 
@@ -182,6 +185,27 @@ interface PayslipDao {
 
     @Query("DELETE FROM dismissed_drafts")
     suspend fun clearAllDismissedDrafts()
+
+    /** Deletes a month with everything that belongs to it, all or nothing. */
+    @Transaction
+    suspend fun deleteMonth(dateStr: String) {
+        deletePayslip(dateStr)
+        deleteCorrection(dateStr)
+        deletePayslipPdf(dateStr)
+        deleteLedgerRecord(dateStr)
+        deleteFinancialInsightsByMonth(dateStr)
+    }
+
+    /** Stores [payslip], read again from the PDF of [pdfMonth], only while that PDF is still stored: false when the month was deleted meanwhile. */
+    @Transaction
+    suspend fun insertReparsedPayslip(
+        payslip: EncryptedPayslipEntity,
+        pdfMonth: String,
+    ): Boolean {
+        if (countPdfs(pdfMonth) == 0) return false
+        insertPayslip(payslip)
+        return true
+    }
 
     /**
      * Empties every table that holds user or derived data. The single list of those tables, shared by

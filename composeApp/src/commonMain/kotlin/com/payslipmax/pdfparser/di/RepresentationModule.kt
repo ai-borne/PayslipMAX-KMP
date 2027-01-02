@@ -1,5 +1,6 @@
 package com.payslipmax.pdfparser.di
 
+import com.payslipmax.pdfparser.repository.DataWiper
 import com.payslipmax.pdfparser.ui.representation.RepresentationViewModel
 import org.koin.core.module.Module
 import org.koin.dsl.module
@@ -10,5 +11,5 @@ import org.koin.dsl.module
  */
 fun representationModule(): Module =
     module {
-        single { RepresentationViewModel(repository = get()) }
+        single { RepresentationViewModel(repository = get(), wipes = get<DataWiper>().wipes) }
     }

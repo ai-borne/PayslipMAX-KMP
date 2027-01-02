@@ -5,10 +5,17 @@ import com.payslipmax.pdfparser.onboarding.OnboardingStorage
 import com.payslipmax.pdfparser.rating.RatingPromptManager
 import com.payslipmax.pdfparser.repository.AuditHistoryUpdater
 import com.payslipmax.pdfparser.repository.PayslipStore
+import com.payslipmax.pdfparser.repository.PrivateCopies
 import com.payslipmax.pdfparser.telemetry.InstallationIdStorage
+import com.payslipmax.pdfparser.ui.PayslipViewModel
+import com.payslipmax.pdfparser.ui.representation.RepresentationViewModel
 import com.payslipmax.pdfparser.ui.screens.PayAuditViewModel
+import com.payslipmax.pdfparser.ui.screens.guide.GuideNotesViewModel
+import com.payslipmax.pdfparser.ui.screens.guide.GuideSearchViewModel
+import com.payslipmax.pdfparser.ui.screens.guide.part2.bank.BankViewModel
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.StateFlow
 import org.koin.core.annotation.KoinExperimentalAPI
 import org.koin.dsl.module
 import org.koin.test.verify.definition
@@ -45,6 +52,14 @@ class AppModuleGraphTest {
                     definition<PayAuditViewModel>(Function3::class),
                     definition<PayslipStore>(CoroutineScope::class),
                     definition<AuditHistoryUpdater>(CoroutineScope::class),
+                    // Its list is written out in the binding (PrivateCopiesTest and DataToolsWiringTest check what is on it).
+                    definition<PrivateCopies>(List::class),
+                    // The count of wipes, which each binding takes from the one DataWiper (docs/Plan/17 P10).
+                    definition<PayslipViewModel>(StateFlow::class),
+                    definition<RepresentationViewModel>(StateFlow::class),
+                    definition<GuideNotesViewModel>(StateFlow::class),
+                    definition<GuideSearchViewModel>(StateFlow::class),
+                    definition<BankViewModel>(StateFlow::class),
                 ),
         )
     }

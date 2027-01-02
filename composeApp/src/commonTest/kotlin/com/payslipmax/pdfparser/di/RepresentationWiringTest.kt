@@ -5,6 +5,7 @@ import com.payslipmax.pdfparser.database.PayslipDao
 import com.payslipmax.pdfparser.database.RepresentationDraftEntity
 import com.payslipmax.pdfparser.repository.FinancialIntelligenceRepository
 import com.payslipmax.pdfparser.testing.FakePayslipDao
+import com.payslipmax.pdfparser.ui.datatools.dataToolsTestModule
 import com.payslipmax.pdfparser.ui.representation.RepresentationViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -41,7 +42,7 @@ class RepresentationWiringTest {
         runBlocking {
             val dao = FakePayslipDao()
             val repository = FinancialIntelligenceRepository(dao, Dispatchers.Unconfined)
-            val koin = koinApplication { modules(representationModule(), module { single { repository } }) }.koin
+            val koin = koinApplication { modules(representationModule(), module { single { repository } }, dataToolsTestModule()) }.koin
             val model = koin.get<RepresentationViewModel>()
             assertSame(model, koin.get<RepresentationViewModel>())
 

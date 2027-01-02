@@ -5,7 +5,7 @@ package com.payslipmax.pdfparser.repository
  * Nothing else is written: the names are fixed, no path or name is logged or shown, and a failure carries only a fixed message
  * ([BackupFileException]). The ViewModel talks to this interface so tests swap in a fake.
  */
-interface BackupFiles {
+interface BackupFiles : PrivateCopy {
     /**
      * Starts the export file afresh, lets [block] write the archive into it, closes it, then reads it back by range through [verify]
      * (docs/Plan/14a P4). The file is deleted if either fails or throws, so only a file that read back can reach [share].
@@ -26,9 +26,6 @@ interface BackupFiles {
 
     /** Deletes a [picked] file that will not be restored (the officer dismissed the Replace or Merge question). */
     fun discard(picked: String)
-
-    /** Deletes every backup file this app may have left in its private cache. */
-    fun sweep()
 }
 
 /** The one name the export file has on every platform; it is also the name the share target sees. */

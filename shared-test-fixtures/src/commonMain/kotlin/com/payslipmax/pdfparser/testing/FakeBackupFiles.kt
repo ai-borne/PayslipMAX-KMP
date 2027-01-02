@@ -91,9 +91,10 @@ class FakeBackupFiles : BackupFiles {
         this.picked.remove(picked)
     }
 
-    override fun sweep() {
+    override fun sweep(): Boolean {
         sweepCount++
         exported = null
         picked.clear()
+        return true
     }
 }

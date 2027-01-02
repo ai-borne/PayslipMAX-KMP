@@ -29,8 +29,8 @@ struct ComposeView: UIViewControllerRepresentable {
                     topViewController()?.present(picker, animated: true)
                 }
             },
-            onOpenPdf: { bytes, name in
-                DispatchQueue.main.async { PdfPreviewPresenter.present(bytes: bytes, name: name) }
+            showPdf: { path, onClosed in
+                DispatchQueue.main.async { PdfPreviewPresenter.present(path: path) { _ = onClosed() } }
             },
             onPickBackup: { onResult in
                 DispatchQueue.main.async {

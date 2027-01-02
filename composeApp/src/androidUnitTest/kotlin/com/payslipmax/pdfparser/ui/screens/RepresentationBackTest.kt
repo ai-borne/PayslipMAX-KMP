@@ -32,6 +32,7 @@ import com.payslipmax.pdfparser.ui.theme.AppStringsPremium
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -72,7 +73,7 @@ class RepresentationBackTest {
         Dispatchers.setMain(main)
         runBlocking { dao.insertRepresentationDraft(letter) }
         viewModel = testPayslipViewModel(PayslipRepository(dao, FakePdfParser(), Dispatchers.Unconfined), AppSettingsStore(dao))
-        representationViewModel = RepresentationViewModel(FakeFinancialIntelligenceRepository(dao))
+        representationViewModel = RepresentationViewModel(FakeFinancialIntelligenceRepository(dao), MutableStateFlow(0))
         // Neither test hands the screen its letters: it asks Koin, as in the app. PayslipApplication has started Koin by now.
         loadKoinModules(
             listOf(module { single { representationViewModel } }, preferencesTestModule { testPreferences(dao) }, modelDownloadTestModule(), correctionsTestModule { viewModel }, historyTestModule { viewModel }),

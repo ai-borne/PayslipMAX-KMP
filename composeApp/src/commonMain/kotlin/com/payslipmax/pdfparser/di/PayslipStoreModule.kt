@@ -21,5 +21,5 @@ internal fun payslipStoreModule() =
     module {
         single(payslipStoreScope) { CoroutineScope(SupervisorJob() + Dispatchers.Default) } onClose { it?.cancel() }
         single { PayslipStore(repository = get(), scope = get(payslipStoreScope)) }
-        single { AuditHistoryUpdater(store = get(), repository = get(), intelligence = get(), scope = get(payslipStoreScope)) }
+        single { AuditHistoryUpdater(store = get(), repository = get(), intelligence = get(), gate = get(), scope = get(payslipStoreScope)) }
     }

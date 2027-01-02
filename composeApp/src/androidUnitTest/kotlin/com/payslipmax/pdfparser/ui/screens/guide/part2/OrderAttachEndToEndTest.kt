@@ -19,6 +19,7 @@ import com.payslipmax.pdfparser.part2.pages.PageStore
 import com.payslipmax.pdfparser.part2.pages.SourceResult
 import com.payslipmax.pdfparser.repository.PayslipBackupService
 import com.payslipmax.pdfparser.repository.RestoreMode
+import com.payslipmax.pdfparser.repository.StoredDataGate
 import com.payslipmax.pdfparser.testing.FakePayslipDao
 import com.payslipmax.pdfparser.testing.JpegProbe
 import com.payslipmax.pdfparser.testing.SyntheticBank
@@ -82,7 +83,7 @@ class OrderAttachEndToEndTest {
             val repository = RoomPart2Repository(dao = source.part2, dispatcher = Dispatchers.Unconfined)
             repository.saveOrder(SyntheticBank.order("older", orderNo = "SYN/OLDER"))
             listOf("e1", "e2", "e3").forEach { repository.saveEntry(SyntheticBank.entry(it)) }
-            val vm = AttachOrderViewModel(repository, PageStore(AndroidPageEncoder(), repository, Dispatchers.Unconfined), { 9_000L }, { "order-new" }, Dispatchers.Unconfined)
+            val vm = AttachOrderViewModel(repository, PageStore(AndroidPageEncoder(), repository, Dispatchers.Unconfined), StoredDataGate(), { 9_000L }, { "order-new" }, Dispatchers.Unconfined)
             vm.begin()
             vm.scan(scanner(2))
             vm.toggle("e1")

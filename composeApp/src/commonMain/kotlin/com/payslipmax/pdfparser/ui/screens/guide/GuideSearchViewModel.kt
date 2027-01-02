@@ -4,7 +4,7 @@ import com.payslipmax.pdfparser.guide.domain.GuideSearchIndex
 import com.payslipmax.pdfparser.guide.domain.GuideSearchNotes
 import com.payslipmax.pdfparser.guide.domain.GuideSearchScope
 import com.payslipmax.pdfparser.guide.domain.GuideTrust
-import com.payslipmax.pdfparser.ui.UI_STOP_TIMEOUT_MS
+import com.payslipmax.pdfparser.ui.whileWatched
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -12,7 +12,6 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
@@ -66,6 +65,8 @@ class GuideSearchViewModel(
     dispatcher: CoroutineDispatcher = Dispatchers.Default,
     /** Where the user's notes come from (M7); null searches the Guide only. Notes are read only for an unlocked user. */
     notes: GuideNotesViewModel? = null,
+    /** Counts the wipes of the payslip data; each drops the results held here, which the notes may have led to. */
+    wipes: StateFlow<Int> = MutableStateFlow(0),
 ) {
     private val scope = CoroutineScope(SupervisorJob() + dispatcher)
     private val _query = MutableStateFlow("")
@@ -81,7 +82,7 @@ class GuideSearchViewModel(
 
     val state: StateFlow<GuideSearchState> =
         combine(_query, guide.uiState, _unlocked, noteWords) { query, ui, unlocked, words -> search(query, ui, unlocked, words) }
-            .stateIn(scope, SharingStarted.WhileSubscribed(UI_STOP_TIMEOUT_MS), GuideSearchState.Idle)
+            .stateIn(scope, whileWatched(wipes), GuideSearchState.Idle)
 
     /** Free users search titles and rule numbers only; Premium searches every field (see [GuideSearchScope]). */
     fun setUnlocked(unlocked: Boolean) {

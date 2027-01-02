@@ -10,70 +10,75 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.TextFieldValue
-import com.payslipmax.pdfparser.repository.ReparseSummary
 import com.payslipmax.pdfparser.ui.components.dismissKeyboardOnTapOutside
+import com.payslipmax.pdfparser.ui.datatools.ReparseUiState
+import com.payslipmax.pdfparser.ui.datatools.ReparseViewModel
 import com.payslipmax.pdfparser.ui.theme.AppDimensions
 import com.payslipmax.pdfparser.ui.theme.AppStrings
+import com.payslipmax.pdfparser.ui.theme.DataToolsStrings
+import org.koin.compose.koinInject
 
 const val ReparsePasswordFieldTestTag = "reparse_password_field"
 
+/** The row, and its dialog while the officer has asked for it or a run has something to tell: the screen may have been built anew meanwhile. */
 @Composable
 fun ReparseAllCard(
-    onReparseClick: (String, (Result<ReparseSummary>) -> Unit) -> Unit,
     modifier: Modifier = Modifier,
+    reparse: ReparseViewModel = koinInject(),
 ) {
-    var showDialog by remember { mutableStateOf(false) }
+    val state by reparse.state.collectAsState()
+    var isAsking by remember { mutableStateOf(false) }
 
     SettingsRow(
         icon = "🔄",
-        title = AppStrings.settingsRowReparseLabel,
-        subtitle = AppStrings.settingsReparseSubtitle,
-        onClick = { showDialog = true },
+        title = DataToolsStrings.reparseRow,
+        subtitle = DataToolsStrings.reparseSubtitle,
+        onClick = { isAsking = true },
         modifier = modifier,
     )
 
-    if (showDialog) {
+    if (isAsking || state !is ReparseUiState.Idle) {
         ReparseAllDialog(
-            onReparseClick = onReparseClick,
-            onDismiss = { showDialog = false },
+            state = state,
+            onReparse = reparse::reparse,
+            onDismiss = {
+                isAsking = false
+                reparse.dismiss()
+            },
         )
     }
 }
 
 @Composable
 private fun ReparseAllDialog(
-    onReparseClick: (String, (Result<ReparseSummary>) -> Unit) -> Unit,
+    state: ReparseUiState,
+    onReparse: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
     var password by remember { mutableStateOf("") }
-    var isRunning by remember { mutableStateOf(false) }
-    var status by remember { mutableStateOf<BackupStatus?>(null) }
+    val isRunning = state is ReparseUiState.Running
 
     AlertDialog(
         onDismissRequest = { if (!isRunning) onDismiss() },
         modifier = Modifier.dismissKeyboardOnTapOutside(),
-        title = { Text(AppStrings.settingsReparseDialogTitle) },
+        title = { Text(DataToolsStrings.reparseTitle) },
         text = {
             ReparseDialogContent(
                 password = password,
                 onPasswordChange = { password = it },
                 isRunning = isRunning,
-                status = status,
+                status = state.toBackupStatus(),
             )
         },
         confirmButton = {
             TextButton(
                 enabled = password.isNotBlank() && !isRunning,
                 onClick = {
-                    isRunning = true
-                    status = null
-                    onReparseClick(password) { result ->
-                        isRunning = false
-                        status = result.toBackupStatus()
-                    }
+                    onReparse(password)
+                    password = "" // used, so no longer kept
                 },
             ) {
-                Text(AppStrings.settingsReparseConfirmBtn)
+                Text(DataToolsStrings.reparseButton)
             }
         },
         dismissButton = {
@@ -95,14 +100,14 @@ private fun ReparseDialogContent(
         mutableStateOf(TextFieldValue(text = password, selection = TextRange(password.length)))
     }
     Column(verticalArrangement = Arrangement.spacedBy(AppDimensions.SpacingSmall)) {
-        Text(AppStrings.settingsReparseDialogBody, style = MaterialTheme.typography.bodySmall)
+        Text(DataToolsStrings.reparseBody, style = MaterialTheme.typography.bodySmall)
         OutlinedTextField(
             value = fieldValue,
             onValueChange = {
                 fieldValue = it.copy(selection = TextRange(it.text.length))
                 onPasswordChange(it.text)
             },
-            label = { Text(AppStrings.settingsReparsePasswordLabel) },
+            label = { Text(DataToolsStrings.reparsePasswordLabel) },
             singleLine = true,
             enabled = !isRunning,
             visualTransformation = PasswordVisualTransformation(),
@@ -115,17 +120,14 @@ private fun ReparseDialogContent(
     }
 }
 
-private fun Result<ReparseSummary>.toBackupStatus(): BackupStatus =
-    fold(
-        onSuccess = { summary ->
-            val base = "${AppStrings.settingsReparseSuccessPrefix}${summary.succeeded}/${summary.total}"
+private fun ReparseUiState.toBackupStatus(): BackupStatus? =
+    when (this) {
+        ReparseUiState.Idle, ReparseUiState.Running -> null
+        ReparseUiState.Failed -> BackupStatus(DataToolsStrings.reparseFailed, isSuccess = false)
+        is ReparseUiState.Done -> {
+            val base = "${DataToolsStrings.reparseSuccessPrefix}${summary.succeeded}/${summary.total}"
             val failedNote =
-                if (summary.failedDates.isEmpty()) {
-                    ""
-                } else {
-                    " — ${AppStrings.settingsReparseFailedSuffix}${summary.failedDates.joinToString()}"
-                }
+                if (summary.failedDates.isEmpty()) "" else " — ${DataToolsStrings.reparseFailedSuffix}${summary.failedDates.joinToString()}"
             BackupStatus(message = base + failedNote, isSuccess = summary.failedDates.isEmpty())
-        },
-        onFailure = { e -> BackupStatus("${AppStrings.settingsReparseErrorPrefix}${e.message}", isSuccess = false) },
-    )
+        }
+    }

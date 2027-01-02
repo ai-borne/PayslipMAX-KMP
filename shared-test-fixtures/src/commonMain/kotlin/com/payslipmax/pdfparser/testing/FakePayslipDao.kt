@@ -115,9 +115,15 @@ class FakePayslipDao(
         return pdfDatabase.value[dateStr]
     }
 
+    /** When set, [getAllPdfs] throws it: the first thing a re-parse reads. */
+    var failGetAllPdfsWith: Exception? = null
+
     override suspend fun getAllPdfs(): List<PayslipPdfEntity> {
+        failGetAllPdfsWith?.let { throw it }
         return pdfDatabase.value.values.toList()
     }
+
+    override suspend fun countPdfs(dateStr: String): Int = if (dateStr in pdfDatabase.value) 1 else 0
 
     override suspend fun deletePayslipPdf(dateStr: String) {
         pdfDatabase.value = pdfDatabase.value - dateStr

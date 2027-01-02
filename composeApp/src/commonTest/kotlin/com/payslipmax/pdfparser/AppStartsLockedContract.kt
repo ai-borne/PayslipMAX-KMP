@@ -22,6 +22,7 @@ import com.payslipmax.pdfparser.testing.FakePdfParser
 import com.payslipmax.pdfparser.testing.SyntheticMonths
 import com.payslipmax.pdfparser.ui.PayslipViewModel
 import com.payslipmax.pdfparser.ui.corrections.testCorrections
+import com.payslipmax.pdfparser.ui.datatools.dataToolsTestBindings
 import com.payslipmax.pdfparser.ui.history.testHistory
 import com.payslipmax.pdfparser.ui.modeldownload.testModelDownload
 import com.payslipmax.pdfparser.ui.screens.guide.GuideViewModel
@@ -83,6 +84,7 @@ abstract class AppStartsLockedContract {
                         single { testModelDownload() }
                         single { viewModel.testCorrections() }
                         single { viewModel.testHistory() }
+                        dataToolsTestBindings()
                         single { GuideViewModel(FakeGuideRepository(), FakeCrashReporter(), UnconfinedTestDispatcher()) }
                     },
                 )

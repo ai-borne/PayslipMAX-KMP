@@ -28,6 +28,9 @@ class FakePart2Repository(
     /** When set, [saveOrder] answers this and stores nothing, as a full device would. */
     var orderWriteResult: Part2WriteResult? = null
 
+    /** Runs while an order is being saved, so a test can act in the middle of it. */
+    var onSaveOrder: suspend () -> Unit = {}
+
     /** How many orders [observeOrders] reports as unreadable (on disk, never listed), as after the device key was lost. */
     var unreadableOrders = 0
 
@@ -51,6 +54,7 @@ class FakePart2Repository(
     override suspend fun order(id: String): VaultOrder? = orders.value[id]
 
     override suspend fun saveOrder(order: VaultOrder): Part2WriteResult {
+        onSaveOrder()
         orderWriteResult?.let { return it }
         Part2Bounds.check(order)?.let { return it }
         if (order.id !in orders.value && orders.value.size >= Part2Limits.ORDERS_MAX) return Part2WriteResult.TOO_MANY

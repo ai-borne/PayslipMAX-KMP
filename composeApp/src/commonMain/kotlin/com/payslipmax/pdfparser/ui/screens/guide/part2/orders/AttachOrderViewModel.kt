@@ -13,6 +13,7 @@ import com.payslipmax.pdfparser.part2.pages.PageScanner
 import com.payslipmax.pdfparser.part2.pages.PageStore
 import com.payslipmax.pdfparser.part2.pages.ScanFailure
 import com.payslipmax.pdfparser.part2.space.SpaceVerdict
+import com.payslipmax.pdfparser.repository.StoredDataGate
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -30,11 +31,12 @@ import kotlinx.coroutines.launch
  * casualties it covers, save. The scanned pages are held here as the scanner's own files or memory and never shown, never saved with the
  * Guide stack, never logged: a process death loses the scan and the typing, nothing else. [close] (and a lock) deletes every held page.
  * Nothing is written until [save], and a save that fails part-way removes the order, so no entry ever reads as attached to nothing.
- * Premium is decided by the screen, not here.
+ * Encoding the pages takes a while, so a save keeps a wipe out ([StoredDataGate]). Premium is decided by the screen, not here.
  */
 class AttachOrderViewModel(
     private val repository: Part2Repository,
     private val pageStore: PageStore,
+    private val gate: StoredDataGate,
     private val clock: () -> Long,
     private val newId: () -> String,
     dispatcher: CoroutineDispatcher = Dispatchers.Default,
@@ -143,7 +145,7 @@ class AttachOrderViewModel(
         }
         _state.update { it.copy(busy = true, problems = emptySet()) }
         scope.launch {
-            val outcome = persist(current)
+            val outcome = gate.job { persist(current) }
             if (outcome is AttachOutcome.Saved) close() else _state.update { it.copy(busy = false) }
             onDone(outcome)
         }

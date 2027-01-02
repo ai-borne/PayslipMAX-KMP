@@ -1,7 +1,7 @@
 # PayslipViewModel Split — Phase Plan
 
 Status: drafted 2026-12-31 on branch `refactor/payslip-viewmodel-split` (from `main` at `ebb7f029`). Phase 0 done (baseline and this plan, no
-production code changed). **D1–D8 answered by the owner 2026-12-31; P1 and P1b done, P1c (faster checks) done, P2 to P9 done, P10 is next.** Source: item 4 of `15_TechDebt_Register_Nov2026.md`.
+production code changed). **D1–D8 answered by the owner 2026-12-31; P1 and P1b done, P1c (faster checks) done, P2 to P10 done, P11 is next.** Source: item 4 of `15_TechDebt_Register_Nov2026.md`.
 One phase per session, in order. No phase starts until the previous Phase Summary is accepted.
 
 ## The problem in plain words
@@ -96,7 +96,7 @@ Every phase follows the same steps:
 | P7 | Payslip list and selected month (B3, B4) | `PayslipStore`, `AuditHistoryUpdater` | **High** | D6 |
 | P8 | Correction editing | `CorrectionSessionViewModel` | Medium | P7 |
 | P9 | History view state and scroll positions | `HistoryViewModel`, `TabScrollMemory` | Low | P7 |
-| P10 | Re-parse, delete all, seed (B7) | `DataToolsViewModel` | Medium | P7, D3 |
+| P10 | Re-parse, delete all, seed (B7) | `ReparseViewModel`, `WipeViewModel`, `SampleDataViewModel`; `DataWiper`, `StoredDataGate`, `PrivateCopies` in `shared` | Medium | P7, D3 |
 | P11 | Premium: access, price, buy, restore | `SubscriptionViewModel` | **High** (money) | P5 |
 | P12 | App lock, PIN and integrity gate | `AppGateViewModel` | **High** (security) | P1, P5 |
 | P13 | Import (B5) | `ImportViewModel` | **High** (main flow) | P7, D2 |
@@ -122,7 +122,7 @@ Every phase follows the same steps:
 - **P8.** Add the missing `deleteDraftCorrection` test. Done: two-step Back on Android, swipe guard on iOS, the ledger refreshed after a save, and a failed refresh never fails the save.
   The owner's decisions and the faults found on the old code are in the P8 section below.
 - **P9.** Done: the newest year opens by itself, a year the user closed stays closed, and each tab returns to its scroll position.
-- **P10.** Done: failures follow D3, no exception text reaches the screen or a log (re-parse shows `e.message` today), and `clearAllData` keeps settings and Premium.
+- **P10.** Done: failures follow D3, no exception text reaches the screen or a log (re-parse shows `e.message` today), and a wipe keeps settings and Premium.
   - Owner decision 2027-01-01 (register item 37): "Reset App & Clear Data" clears the payslip data, **the PIN** and leftover PDF copies. Name, CDA, PAN, Premium, theme and the
     telemetry choice stay.
   - Copies of opened payslip PDFs are also deleted each time the app starts fresh. On Android `MainActivity.openPdf` leaves one in the cache folder; check the iPhone too.
@@ -134,7 +134,7 @@ Every phase follows the same steps:
     keeps no private copy of shared data.
   - Long jobs (a backup, a restore, a save) must finish even if the screen closes, so they stay in a long-lived class.
   - Decide for each Koin `single` of today: `BackupRestoreViewModel` (long-lived on purpose), `RepresentationViewModel` (P4 notes say why), `PreferencesViewModel` (P5 notes: a new copy
-    would first show the wrong theme and profile), `Part2LookupViewModel`, `BankViewModel`, `HistoryViewModel` (P9 notes), `GuideViewModel`, `GuideNotesViewModel`, `GuideSearchViewModel`, and any that P6 to P13 add.
+    would first show the wrong theme and profile), `Part2LookupViewModel`, `BankViewModel`, `HistoryViewModel` (P9 notes), `GuideViewModel`, `GuideNotesViewModel`, `GuideSearchViewModel`, `ReparseViewModel`, `WipeViewModel` and `SampleDataViewModel` (P10 notes), and any that P11 to P13 add.
     Decide also for `PayslipViewModel`, a `factory` that Android builds again on a dark-mode switch without ending the old one.
   - Pin with a test first: today a recreated activity locks only because a new `PayslipViewModel` is built (the P12 trap). The app must still start locked.
   - Check first how each pushed iOS screen, which is a separate tree, can own and end its view model. Done: every view model left has its lifetime tested, and the reason written down.
@@ -590,6 +590,65 @@ Each was reproduced with a throwaway test before anything changed.
 - **For the iPhone walk after P13b:** open a payslip from History, and another one after going back (the right payslip each time); close the newest year, open a payslip and come back; the four tabs' places
   after a tab switch and after a pushed page; a theme switch on an open payslip, with and without a PIN; the ledger card is at the top of History on its first visit.
 
+## P10: re-parse, delete all data, sample payslips (2027-01-02)
+
+### Owner decisions
+
+- **The wipe** clears the payslip data, the app PIN and every private copy. Name, CDA, PAN, Premium, theme, the telemetry choice and pinned Guide cards stay. The order is fixed: data (all or nothing), PIN, copies.
+  A later step that fails has its own line.
+- **A wipe is refused while another job writes payslip data** (an import, a re-parse, a backup, a restore's commit, an order being attached). A job started during a wipe waits for its end.
+- Both jobs finish when Settings closes, and the result waits there. After a wipe the officer stays in Settings. No PIN is asked before a wipe; P12 may look at that again.
+- The typed re-parse password is dropped the moment the run starts.
+- All private copies go at a wipe and at each fresh start, those older versions left included. Never on a mere rebuild of the activity.
+- The sandbox's seeder keeps the PIN; its "Clear All" is the full wipe.
+
+### Faults shown on the old code
+
+| # | What happened |
+|---|---|
+| W1 | Payslips came back after a wipe when an import or a re-parse was still running |
+| W2 | A month deleted during a re-parse came back |
+| W3 | A wipe that failed said nothing; a re-parse that failed showed the exception's text (B7) |
+| W4 | The PIN stayed on after a wipe that said it was gone (register item 37) |
+| W5 | Letters, Guide notes and the Orders Bank stayed in memory and were the first thing the next visit drew. An entry form left open could store a wiped entry again |
+| W6 | The copy of an opened payslip PDF stayed in the Android cache, and on the iPhone when the app was killed. Letter PDFs were never deleted |
+| W7 | A stored name such as `../x.pdf` was written outside the cache folder on Android |
+| W8 | After a re-parse a payslip is called `08/2024.pdf`, and View Original did nothing |
+| W9 | A dark-mode switch closed the re-parse dialog and lost its result |
+| W10 | A re-parse that broke off half-way left Pay Audit on the old figures |
+| W11 | Deleted rows stayed readable in the database's side file (`-wal`) until the app closed |
+| W12 | A letter that could not be shared could close the app |
+
+### Notes
+
+- **Who owns what.** `ReparseViewModel` runs a re-parse and remembers how it went. `WipeViewModel` does that for a wipe; `DataWiper` (`shared`) knows what is erased, and in which order. `SampleDataViewModel` fills a
+  test build. `StoredDataGate` lets a wipe run only when no job is writing. `PrivateCopies` clears every private copy; each kind (`OpenedPdfCopies`, `LetterShare`, `BackupFiles`, `PageShare`, `CardImageShare`) owns its own files.
+- **Why not one `DataToolsViewModel`**, as this plan first said: its one-sentence job would need an "and".
+- **All are Koin `single`s**, for P13b to look at again. The view models: a job must finish, and its result be found, after Settings closes or a dark-mode switch. `DataWiper` and `StoredDataGate`: two copies would not know of each other.
+- **Nobody reaches into another class at a wipe.** `DataWiper.wipes` counts them, and each class that holds payslip data drops its own. `ui/WhileWatched.kt` is how a `stateIn` does it: it goes back to its first value and reads afresh.
+  `WhileSubscribed` cannot do that, because it does not start reading again after a reset while it runs. Use `whileWatched(wipes)` for any new `stateIn` over payslip data.
+- **A new long job that writes payslip data must run in `StoredDataGate.job`**, or a wipe can meet it half-way. A new kind of private file must be a `PrivateCopy` and go on the one list in `di/Koin.kt`.
+- `uiState.error` is gone: it had four writers and no reader. `uiState.isLoading` now belongs to the imports and the PIN reset only. `PayslipViewModelReparseExtensions.kt` and `sharePdf` are gone too.
+- The database is tidied with one SQLite command (`emptyWriteAheadLog`), no schema change. If that fails, the wipe still counts.
+- iPhone: Kotlin writes and deletes the copy, and Swift only shows it. Each opened copy has a folder of its own, so a late "closed" from QuickLook cannot delete another copy (register item 32).
+- **Tests replaced:** `PayslipViewModelDataErrorTest` (2) by `DataWiperTest`, `WipeAndSampleDataTest` and `DataToolsScreenContract`; `PayslipViewModelTest.testSeedMockData` and `testClearAllData` by `WipeAndSampleDataTest` and
+  `DataJobsReachEveryReaderTest`; `PayslipViewModelAuditRefreshTest.reparsingRefreshesTheLedgerWithTheFixedParse` by `ReparseViewModelTest.theLedgerFollowsTheNewParse`. Swift's
+  `test_aNameThatClimbsOutOfTheTemporaryFolderIsKeptInside` by `PrivatePdfContract.anUnsafeNameStaysInsideOurOwnFolder`, which runs on both platforms.
+- **Limits, known:** if Android closes the app while a PDF viewer is open, the next start deletes that copy, and the officer taps View Original again. A wipe also deletes a backup file that was shared a moment before and
+  not yet read by the other app.
+- **Trap for later phases:** `delay` on `Dispatchers.Unconfined` is real time, also inside `runTest`; give `TestDataTools` the test's own dispatcher when its database is slow. Koin's `verify()` cannot read a `suspend` lambda
+  in a constructor; use a `fun interface` (`DatabaseTidy`).
+- **Proof:** JVM 4077 debug (4004 before) and 4050 release (3977, 1 skipped), iOS 3138 (3070), Swift 43, scripts 142, corpus 139 of 139, R8 release build and iOS link green. 29 deliberate breaks, all
+  caught. Three got through at first: two tests were made stronger and one was added.
+- **Walked on the Pixel** (a separate app, `in.aiborne.payslipmax.p10walk`, with three encrypted PDFs made from corpus samples with changed figures), all as wanted: a re-parse with a wrong password (0 of 3, nothing
+  lost) and with the right one (3 of 3), its result still there after a dark-mode switch straight after the tap; View Original after a re-parse; the copy kept while the viewer was open and the app was rebuilt, and gone at
+  the next fresh start; a wipe with a PIN set, which also took the copy; no PIN and no payslip at the next start; an import after the wipe; the `-wal` file from 49 KB to 0. Not walked: a wipe that fails or is refused,
+  letters, the Orders Bank and Guide notes (tests only). Screenshots of any dialog are black on purpose: the activity sets `FLAG_SECURE` when it loses the focus.
+- **For P12:** the wipe turns the lock off through `AppSettingsStore.update`; when the PIN gets its own class, `DataWiper` should ask that class. Decide there whether a wipe asks for the PIN first.
+- **For P13:** `PayslipViewModel.launchImport` is the one way into the gate for an import; the new import class must keep it.
+- **For the iPhone walk after P13b:** a wipe with a PIN set; View Original, then kill the app with the preview open and start it again; a payslip opened after a re-parse; a re-parse with a right and a wrong password,
+  with a theme switch meanwhile; a letter shared as a PDF.
+
 ## Owner decisions (closed)
 
 The owner accepted every recommendation as written, 2026-12-31.
@@ -615,4 +674,4 @@ The owner accepted every recommendation as written, 2026-12-31.
 - [x] P3 support report email moved to `IssueReporter` (2027-01-01)
 - [x] P4 representation letters moved to `RepresentationViewModel` (2027-01-01)
 - [x] P5 settings row has one owner, preferences moved to `PreferencesViewModel` (2027-01-01)
-- [x] P6 · [x] P7 (2027-01-01) · [x] P8 (2027-01-02) · [x] P9 (2027-01-02) · [ ] P10 · [ ] P11 · [ ] P12 · [ ] P13 · [ ] P13b · [ ] P14
+- [x] P6 · [x] P7 (2027-01-01) · [x] P8 (2027-01-02) · [x] P9 (2027-01-02) · [x] P10 (2027-01-02) · [ ] P11 · [ ] P12 · [ ] P13 · [ ] P13b · [ ] P14

@@ -114,7 +114,7 @@ class SelectedMonthTest {
             startAppWith(may2023, august2024)
             viewModel.selectByYearMonth(2023, 5)
 
-            viewModel.clearAllData()
+            viewModel.repository.clearAll()
             assertTrue(viewModel.shownList.isEmpty())
             assertNull(viewModel.shownMonth)
             assertNull(viewModel.shownTax)

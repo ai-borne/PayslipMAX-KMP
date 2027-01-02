@@ -97,7 +97,7 @@ class BackupFilesSecurityContractTest {
 
     @Test
     fun theSweepRunsAtLaunchOnBothPlatforms() {
-        assertTrue(clean(File("../composeApp/src/androidMain/kotlin/com/payslipmax/pdfparser/PayslipApplication.kt")).contains("BackupFiles>().sweep()"))
-        assertTrue(clean(File("../composeApp/src/iosMain/kotlin/com/payslipmax/pdfparser/MainViewController.kt")).contains("BackupFiles>().sweep()"))
+        assertTrue(clean(File("../composeApp/src/androidMain/kotlin/com/payslipmax/pdfparser/PayslipApplication.kt")).contains("PrivateCopies>().clear()"))
+        assertTrue(clean(File("../composeApp/src/iosMain/kotlin/com/payslipmax/pdfparser/MainViewController.kt")).contains("PrivateCopies>().clear()"))
     }
 }

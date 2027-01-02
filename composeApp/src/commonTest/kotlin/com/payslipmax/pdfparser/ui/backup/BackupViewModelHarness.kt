@@ -20,6 +20,7 @@ import com.payslipmax.pdfparser.repository.BackupTelemetry
 import com.payslipmax.pdfparser.repository.FinancialIntelligenceRepository
 import com.payslipmax.pdfparser.repository.PayslipBackupService
 import com.payslipmax.pdfparser.repository.PayslipRepository
+import com.payslipmax.pdfparser.repository.StoredDataGate
 import com.payslipmax.pdfparser.testing.FakeBackupFiles
 import com.payslipmax.pdfparser.testing.FakeCrashReporter
 import com.payslipmax.pdfparser.testing.FakeFreeSpaceReader
@@ -46,6 +47,7 @@ internal class BackupViewModelHarness(
     val reporter = FakeCrashReporter()
     val lastBackup = InMemoryLastBackupStorage()
     val space = FakeFreeSpaceReader()
+    val gate = StoredDataGate()
     var clock = 1_788_000_000_000L
     private val parser = FakePdfParser()
     val repository = PayslipRepository(dao, parser, Dispatchers.Unconfined)
@@ -64,7 +66,7 @@ internal class BackupViewModelHarness(
 
     /** Built on first use, so a test can set the leaves (a last backup time, say) first. */
     val viewModel: BackupRestoreViewModel by lazy {
-        val factory = viewModelFactory { initializer { BackupRestoreViewModel(service, files, BackupTelemetry(reporter, dao), lastBackup) } }
+        val factory = viewModelFactory { initializer { BackupRestoreViewModel(service, files, BackupTelemetry(reporter, dao), lastBackup, gate) } }
         ViewModelProvider.create(store, factory)[BackupRestoreViewModel::class]
     }
 

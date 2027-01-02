@@ -49,6 +49,8 @@ class EntryEditViewModel(
     private val _state = MutableStateFlow(EntryEditState(start))
     val state: StateFlow<EntryEditState> = _state
 
+    private var isClosed = false
+
     val isNew: Boolean get() = existing == null
 
     fun setFrom(date: CalendarDate?) = change { it.copy(from = date) }
@@ -78,6 +80,7 @@ class EntryEditViewModel(
 
     /** Checks the form and, if clean, writes it. [onDone] runs on the caller's thread of control after the write has ended. */
     fun save(onDone: (SaveOutcome) -> Unit) {
+        if (isClosed) return onDone(SaveOutcome.FAILED)
         val input = _state.value.input
         val problems = form.check(input)
         if (problems.isNotEmpty()) {
@@ -118,8 +121,12 @@ class EntryEditViewModel(
         }
     }
 
-    /** Drops what was typed (a lock). An existing entry reopens from storage, a new one from blank. */
+    /**
+     * Drops what was typed (a lock, a wipe), for good: this form stores nothing any more. Opened again, an existing entry gets a new form from
+     * storage and a new one a blank form.
+     */
     fun close() {
+        isClosed = true
         _state.value = EntryEditState(blank)
     }
 }

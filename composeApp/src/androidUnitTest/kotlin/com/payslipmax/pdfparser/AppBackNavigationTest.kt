@@ -30,6 +30,7 @@ import com.payslipmax.pdfparser.ui.FakeFinancialIntelligenceRepository
 import com.payslipmax.pdfparser.ui.PayslipViewModel
 import com.payslipmax.pdfparser.ui.corrections.CorrectionSessionViewModel
 import com.payslipmax.pdfparser.ui.corrections.correctionsTestModule
+import com.payslipmax.pdfparser.ui.datatools.dataToolsTestModule
 import com.payslipmax.pdfparser.ui.history.historyTestModule
 import com.payslipmax.pdfparser.ui.setPremiumEnabled
 import com.payslipmax.pdfparser.ui.settings.testPreferences
@@ -77,7 +78,7 @@ class AppBackNavigationTest {
                 FakeFinancialIntelligenceRepository(fakeDao),
             )
         // App asks Koin for these, and the ones PayslipApplication started would open the real database and ask the real store.
-        loadKoinModules(listOf(preferencesTestModule { testPreferences(fakeDao) }, modelDownloadTestModule(), correctionsTestModule { viewModel }, historyTestModule { viewModel }))
+        loadKoinModules(listOf(preferencesTestModule { testPreferences(fakeDao) }, modelDownloadTestModule(), correctionsTestModule { viewModel }, historyTestModule { viewModel }, dataToolsTestModule()))
     }
 
     @AfterTest

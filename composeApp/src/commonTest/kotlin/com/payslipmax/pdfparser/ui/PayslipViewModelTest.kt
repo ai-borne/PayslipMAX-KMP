@@ -58,7 +58,6 @@ class PayslipViewModelTest {
         assertTrue(viewModel.shownList.isEmpty())
         assertNull(viewModel.shownMonth)
         assertFalse(state.isLoading) // Ends up false after immediate fake Dao collection
-        assertNull(state.error)
         assertEquals(ImportUiState.Idle, state.importUiState)
     }
 
@@ -68,7 +67,6 @@ class PayslipViewModelTest {
         val state = PayslipUiState()
         assertFalse(state.isLoading)
         assertFalse(state.isLockSettingRead)
-        assertNull(state.error)
         assertEquals(ImportUiState.Idle, state.importUiState)
         assertFalse(StoredPayslips().isLoaded)
         assertNull(StoredPayslips().selected)
@@ -124,7 +122,6 @@ class PayslipViewModelTest {
             val state = viewModel.uiState.value
             assertEquals(mockPayslip, viewModel.shownMonth)
             assertFalse(state.isLoading)
-            assertNull(state.error)
         }
 
     @Test
@@ -178,33 +175,6 @@ class PayslipViewModelTest {
             val state = testViewModel.uiState.value
             assertEquals(1, testViewModel.shownList.size)
             assertEquals(mock2, testViewModel.shownMonth) // selected remains mock2
-        }
-
-    @Test
-    fun testSeedMockData() =
-        runTest {
-            viewModel.seedMockData()
-
-            val state = viewModel.uiState.value
-            // Seeding database populates 48 items
-            assertEquals(48, viewModel.shownList.size)
-            assertFalse(state.isLoading)
-            assertNull(state.error)
-        }
-
-    @Test
-    fun testClearAllData() =
-        runTest {
-            fakeDao.insertPayslip(createMockPayslip("08/2024").toEncryptedEntity())
-            assertEquals(1, viewModel.shownList.size)
-
-            viewModel.clearAllData()
-
-            val state = viewModel.uiState.value
-            assertTrue(viewModel.shownList.isEmpty())
-            assertNull(viewModel.shownMonth)
-            assertFalse(state.isLoading)
-            assertNull(state.error)
         }
 
     @Test

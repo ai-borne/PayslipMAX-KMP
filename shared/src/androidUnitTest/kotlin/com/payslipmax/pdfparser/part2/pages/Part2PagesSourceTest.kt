@@ -37,7 +37,7 @@ class Part2PagesSourceTest {
             listOf(
                 "MediaStore", "getExternal", "externalCacheDir", "externalFilesDir", "Environment.", "FileProvider", "ACTION_SEND", "ACTION_VIEW", "startActivity(",
                 "Clipboard", "ClipData", "UIPasteboard", "UIActivityViewController", "PHPhotoLibrary", "PHAsset", "UIImageWriteToSavedPhotosAlbum", "UIImagePickerController",
-                "HttpURLConnection", "NSURLSession", "NSURLConnection", "WebView", "okhttp", "java.net", "sharePdf", "filesDir", "noBackupFilesDir", "NSDocumentDirectory",
+                "HttpURLConnection", "NSURLSession", "NSURLConnection", "WebView", "okhttp", "java.net", "LetterShare", "filesDir", "noBackupFilesDir", "NSDocumentDirectory",
                 "NSTemporaryDirectory", "NSFileManager", "writeToFile", "writeBytes", "FileOutputStream", "createTempFile", "outputStream(", "bufferedWriter",
             )
         for (file in files()) {

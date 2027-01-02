@@ -224,7 +224,7 @@ class GuideSecurityContractTest {
         // The search model is built with the notes model (optional in its constructor so older screen tests compile); a binding
         // that dropped the argument would make search silently ignore notes.
         assertTrue(
-            withoutComments(guideSources.first { it.name == "GuideModule.kt" }).contains("GuideSearchViewModel(guide = get(), notes = get())"),
+            withoutComments(guideSources.first { it.name == "GuideModule.kt" }).contains("GuideSearchViewModel(guide = get(), notes = get(),"),
             "GuideModule must build the search model with the notes model",
         )
         // The two production entry points hand the Koin notes model down; a third that forgot would silently have no notes.

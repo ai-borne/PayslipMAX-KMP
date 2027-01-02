@@ -69,7 +69,6 @@ object AppStrings {
 
     // Fixed lines: an exception's message can carry a path or row content, so it is never shown (docs/Plan/14a P7, P10 "From P6" item 8).
     const val errorSeedDataFailed = "Failed to seed data."
-    const val errorClearDataFailed = "Failed to clear data."
     const val errorLoadPayslipsFailed = "Failed to load payslips."
 
     // Dashboard - Officer Info Bar
@@ -136,11 +135,6 @@ object AppStrings {
 
     const val settingsTermsOfUse = "Terms of Use"
     const val legalSeparator = " · "
-    const val settingsDeleteAll = "Reset App & Clear Data"
-    const val settingsDeleteConfirm = "Are you sure you want to wipe all local database records? This action is permanent."
-    const val settingsDangerZoneDesc = "Wipe all local database statements, cached PDFs, and passcode configuration."
-    const val settingsDeleteConfirmTitle = "Wipe App Data?"
-    const val settingsDeleteConfirmBtn = "Delete Everything"
     const val btnCancel = "Cancel"
     const val btnBack = "Back"
     const val checkMark = "✓" // Leading "done / included" marker.
@@ -205,15 +199,6 @@ object AppStrings {
     const val settingsStatusDisabled = "Disabled"
 
     // Re-parse All Payslips
-    const val settingsRowReparseLabel = "Re-parse All Payslips"
-    const val settingsReparseSubtitle = "Fix payslips parsed before an app update"
-    const val settingsReparseDialogTitle = "Re-parse All Payslips"
-    const val settingsReparseDialogBody = "Re-runs every saved payslip through the current parser and replaces its stored result. Your saved corrections are kept. Enter your payslip PDF password to continue."
-    const val settingsReparsePasswordLabel = "Payslip PDF Password"
-    const val settingsReparseConfirmBtn = "Re-parse All"
-    const val settingsReparseSuccessPrefix = "Re-parsed "
-    const val settingsReparseFailedSuffix = "Could not re-parse: "
-    const val settingsReparseErrorPrefix = "Re-parse failed: "
 
     // History Redesign Strings
     const val historyActionDelete = "Delete Statement"

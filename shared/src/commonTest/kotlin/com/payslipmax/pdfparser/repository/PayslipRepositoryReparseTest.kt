@@ -1,6 +1,11 @@
 package com.payslipmax.pdfparser.repository
 
+import com.payslipmax.pdfparser.domain.CorrectionType
+import com.payslipmax.pdfparser.domain.EntryCategory
+import com.payslipmax.pdfparser.domain.ParsedPayslip
 import com.payslipmax.pdfparser.domain.PayslipSummary
+import com.payslipmax.pdfparser.domain.SingleCorrection
+import com.payslipmax.pdfparser.parser.PdfParser
 import com.payslipmax.pdfparser.testing.*
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -88,6 +93,29 @@ class PayslipRepositoryReparseTest {
             assertEquals("02/2023", repository.getPayslipByDate("02/2023")?.dateStr)
         }
 
+    /** WHY (docs/Plan/17 P10): the officer typed these figures; a re-parse replaces only what the app read from the PDF. */
+    @Test
+    fun theOfficersCorrectionsSurviveAReparseAndAWrongPassword() =
+        runTest {
+            val stored = createMockPayslip("03/2025")
+            fakeParser.result = Result.success(stored)
+            repository.importPayslip(byteArrayOf(1), "pw", "03 Mar 2025.pdf")
+            val raised = SingleCorrection("basicPay", "BPAY", 160_000.0, EntryCategory.EARNING, CorrectionType.EDITED, null, null, 0L)
+            repository.saveAllCorrections("03/2025", listOf(raised))
+
+            fakeParser.result = Result.failure(Exception("Incorrect password"))
+            repository.reparseAllPayslips("wrong")
+            assertEquals(160_000.0, repository.getPayslipByDate("03/2025")?.earnings?.basicPay)
+
+            val fixed = stored.copy(summary = PayslipSummary(500.0, 100.0, 400.0))
+            fakeParser.result = Result.success(fixed)
+            repository.reparseAllPayslips("pw")
+
+            val shown = repository.getPayslipByDate("03/2025")
+            assertEquals(160_000.0, shown?.earnings?.basicPay)
+            assertEquals(500.0, shown?.summary?.grossPay, "premise: the re-parse did replace the payslip")
+        }
+
     @Test
     fun testReparseWithNoStoredPayslipsReturnsEmptySummary() =
         runTest {
@@ -96,5 +124,32 @@ class PayslipRepositoryReparseTest {
             assertEquals(0, summary.succeeded)
             assertTrue(summary.failedDates.isEmpty())
             assertTrue(repository.getAllPayslips().first().isEmpty())
+        }
+
+    /** Deletes [month] while the password is being tried on it, as an officer can while a long re-parse runs. */
+    private fun deletesWhileParsing(month: String) =
+        object : PdfParser by fakeParser {
+            override suspend fun decryptAndParse(
+                pdfBytes: ByteArray,
+                password: String,
+                filename: String,
+            ): Result<ParsedPayslip> {
+                if (month in filename) repository.deletePayslip(month)
+                return fakeParser.decryptAndParse(pdfBytes, password, filename)
+            }
+        }
+
+    /** WHY (docs/Plan/17 P10): the re-parse had read the PDFs before, and wrote the deleted month back. */
+    @Test
+    fun aMonthDeletedDuringAReparseStaysDeleted() =
+        runTest {
+            val (january, february) = listOf("01/2023", "02/2023").map { createMockPayslip(it) }
+            listOf(january, february).forEach { repository.savePayslip(it, byteArrayOf(1)) }
+            fakeParser.resultsByFilename = mapOf("01/2023.pdf" to Result.success(january), "02/2023.pdf" to Result.success(february))
+
+            val summary = PayslipRepository(fakeDao, deletesWhileParsing("01/2023"), kotlinx.coroutines.Dispatchers.Unconfined).reparseAllPayslips("pw")
+
+            assertEquals(listOf("02/2023"), repository.getAllPayslips().first().map { it.dateStr })
+            assertEquals(ReparseSummary(total = 1, succeeded = 1, failedDates = emptyList()), summary, "a deleted month is neither read nor failed")
         }
 }

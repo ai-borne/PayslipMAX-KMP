@@ -10,5 +10,5 @@ import org.koin.dsl.module
  */
 fun correctionModule(): Module =
     module {
-        single { CorrectionSessionViewModel(repository = get(), store = get(), auditHistory = get()) }
+        single { CorrectionSessionViewModel(repository = get(), store = get(), auditHistory = get(), gate = get()) }
     }

@@ -8,6 +8,7 @@ import com.payslipmax.pdfparser.ui.UI_STOP_TIMEOUT_MS
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -36,7 +37,7 @@ class RepresentationViewModelTest {
     fun setUp() {
         Dispatchers.setMain(main)
         runBlocking { listOf(older, newest).forEach { dao.insertRepresentationDraft(it) } }
-        model = RepresentationViewModel(FinancialIntelligenceRepository(dao, main))
+        model = RepresentationViewModel(FinancialIntelligenceRepository(dao, main), MutableStateFlow(0))
     }
 
     @AfterTest

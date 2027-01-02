@@ -45,9 +45,10 @@ private class MapBackupFiles : FileBackupFiles() {
         }
     }
 
-    override fun delete(path: String) {
+    override fun delete(path: String): Boolean {
         if (path in open) deleteWhileOpen = true
         disk.remove(path)
+        return true
     }
 
     override fun present(path: String) {

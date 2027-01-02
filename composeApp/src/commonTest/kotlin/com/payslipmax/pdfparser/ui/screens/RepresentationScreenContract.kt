@@ -19,17 +19,20 @@ import com.payslipmax.pdfparser.database.RepresentationDraftEntity
 import com.payslipmax.pdfparser.repository.AppSettingsStore
 import com.payslipmax.pdfparser.repository.FinancialIntelligenceRepository
 import com.payslipmax.pdfparser.repository.PayslipRepository
+import com.payslipmax.pdfparser.testing.FakeLetterShare
 import com.payslipmax.pdfparser.testing.FakePayslipDao
 import com.payslipmax.pdfparser.testing.FakePdfParser
 import com.payslipmax.pdfparser.ui.PayslipViewModel
 import com.payslipmax.pdfparser.ui.UI_STOP_TIMEOUT_MS
 import com.payslipmax.pdfparser.ui.representation.RepresentationViewModel
+import com.payslipmax.pdfparser.ui.setPremiumEnabled
 import com.payslipmax.pdfparser.ui.testPayslipViewModel
 import com.payslipmax.pdfparser.ui.theme.AppStrings
 import com.payslipmax.pdfparser.ui.theme.AppStringsPremium
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.runBlocking
@@ -59,6 +62,7 @@ abstract class RepresentationScreenContract {
         object : PayslipDao by dao {
             override fun getAllRepresentationDrafts() = dao.getAllRepresentationDrafts().flowOn(storage)
         }
+    private val letterShare = FakeLetterShare()
     private lateinit var viewModel: PayslipViewModel
     private lateinit var representationViewModel: RepresentationViewModel
 
@@ -80,7 +84,7 @@ abstract class RepresentationScreenContract {
         Dispatchers.setMain(main)
         runBlocking { listOf(newest, older).forEach { dao.insertRepresentationDraft(it) } }
         viewModel = testPayslipViewModel(PayslipRepository(dao, FakePdfParser(), Dispatchers.Unconfined), AppSettingsStore(dao))
-        representationViewModel = RepresentationViewModel(FinancialIntelligenceRepository(slowDao, storage))
+        representationViewModel = RepresentationViewModel(FinancialIntelligenceRepository(slowDao, storage), MutableStateFlow(0))
     }
 
     @AfterTest
@@ -109,6 +113,7 @@ abstract class RepresentationScreenContract {
                     onBack = { backs++ },
                     onUnsavedStateChanged = { guardReports += it },
                     representationViewModel = representationViewModel,
+                    letterShare = letterShare,
                 )
             }
         }
@@ -210,6 +215,26 @@ abstract class RepresentationScreenContract {
             onNodeWithText(newest.subject).assertExists()
             onNodeWithText(older.subject).assertExists()
             onNodeWithText(AppStringsPremium.representationDraftsEmpty).assertDoesNotExist()
+        }
+
+    /** WHY (docs/Plan/17 P10): a full phone or a missing share sheet closed the app on Android and did nothing on the iPhone. */
+    @Test
+    fun aLetterThatCannotBeSharedSaysSoUntilOneCan() =
+        runComposeUiTest {
+            openScreen()
+            viewModel.setPremiumEnabled(true) // a debug build has it anyway, a release build does not
+            settle()
+            letterShare.isBroken = true
+            onAllNodesWithText(AppStringsPremium.representationExportPdfBtn)[0].performClick()
+            settle()
+            onNodeWithText(AppStringsPremium.representationShareFailed).assertExists()
+
+            letterShare.isBroken = false
+            onAllNodesWithText(AppStringsPremium.representationExportPdfBtn)[0].performClick()
+            settle()
+
+            onNodeWithText(AppStringsPremium.representationShareFailed).assertDoesNotExist()
+            assertEquals(listOf(newest.disputeMonth), letterShare.shared)
         }
 
     // The swipe guard: iOS blocks the edge swipe while the last report is true (IosNavHost.hasActiveUnsavedSubState).

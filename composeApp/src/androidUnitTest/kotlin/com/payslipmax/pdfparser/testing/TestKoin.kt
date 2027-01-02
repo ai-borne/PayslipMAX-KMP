@@ -11,8 +11,10 @@ import com.payslipmax.pdfparser.onboarding.OnboardingStorage
 import com.payslipmax.pdfparser.part2.data.InMemoryLastBackupStorage
 import com.payslipmax.pdfparser.repository.BackupTelemetry
 import com.payslipmax.pdfparser.repository.PayslipBackupService
+import com.payslipmax.pdfparser.repository.StoredDataGate
 import com.payslipmax.pdfparser.telemetry.InstallationIdManager
 import com.payslipmax.pdfparser.ui.backup.BackupRestoreViewModel
+import com.payslipmax.pdfparser.ui.datatools.dataToolsTestBindings
 import com.payslipmax.pdfparser.ui.modeldownload.testModelDownload
 import com.payslipmax.pdfparser.ui.screens.PayAuditEngine
 import com.payslipmax.pdfparser.ui.screens.PayAuditViewModel
@@ -43,6 +45,8 @@ fun testAppModule(
         single { testPreferences() }
         // App asks for the AI model at launch and draws its banner; Settings' sandbox simulates it.
         single { testModelDownload() }
+        // App drops a half-filled Guide form at a wipe, and Settings' rows start the jobs. A test that stores payslips binds its own.
+        dataToolsTestBindings()
         // App() warms the Guide up after launch (GuideWarmUp), so any test that renders App resolves it, over a fake bundle.
         single { GuideViewModel(FakeGuideRepository(), FakeCrashReporter(), UnconfinedTestDispatcher()) }
         factory {
@@ -71,7 +75,7 @@ fun backupViewModelTestModule(dispatcher: CoroutineDispatcher): Module =
     module {
         single {
             val dao = FakePayslipDao()
-            BackupRestoreViewModel(PayslipBackupService(dao, dispatcher), FakeBackupFiles(), BackupTelemetry(FakeCrashReporter(), dao), InMemoryLastBackupStorage())
+            BackupRestoreViewModel(PayslipBackupService(dao, dispatcher), FakeBackupFiles(), BackupTelemetry(FakeCrashReporter(), dao), InMemoryLastBackupStorage(), StoredDataGate())
         }
     }
 
