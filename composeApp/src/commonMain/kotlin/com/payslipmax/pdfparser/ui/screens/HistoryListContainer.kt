@@ -2,6 +2,7 @@ package com.payslipmax.pdfparser.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -21,9 +22,7 @@ internal fun HistoryListContainer(
     onNavigateToInsights: () -> Unit,
     expandedYears: Set<Int>,
     onToggleYear: (Int) -> Unit,
-    initialScrollIndex: Int,
-    initialScrollOffset: Int,
-    onScrollPositionChanged: (Int, Int) -> Unit,
+    listState: LazyListState,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -45,9 +44,7 @@ internal fun HistoryListContainer(
             onSwipeDelete = onSwipeDelete,
             expandedYears = expandedYears,
             onToggleYear = onToggleYear,
-            initialScrollIndex = initialScrollIndex,
-            initialScrollOffset = initialScrollOffset,
-            onScrollPositionChanged = onScrollPositionChanged,
+            listState = listState,
         )
     }
 }
@@ -62,12 +59,10 @@ internal fun HistoryActiveList(
     onSwipeDelete: (ParsedPayslip) -> Unit,
     expandedYears: Set<Int>,
     onToggleYear: (Int) -> Unit,
-    initialScrollIndex: Int,
-    initialScrollOffset: Int,
-    onScrollPositionChanged: (Int, Int) -> Unit,
+    listState: LazyListState,
     modifier: Modifier = Modifier,
 ) {
-    if (isLoading && payslips.isEmpty()) {
+    if (isLoading) {
         Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             CircularProgressIndicator()
         }
@@ -82,9 +77,7 @@ internal fun HistoryActiveList(
             onSwipeDelete = onSwipeDelete,
             expandedYears = expandedYears,
             onToggleYear = onToggleYear,
-            initialScrollIndex = initialScrollIndex,
-            initialScrollOffset = initialScrollOffset,
-            onScrollPositionChanged = onScrollPositionChanged,
+            listState = listState,
         )
     }
 }

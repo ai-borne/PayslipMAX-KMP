@@ -27,7 +27,6 @@ import com.payslipmax.pdfparser.ui.onFilePicked
 import com.payslipmax.pdfparser.ui.onImportPasswordChanged
 import com.payslipmax.pdfparser.ui.onSubmitImportPassword
 import com.payslipmax.pdfparser.ui.onToggleImportPasswordVisibility
-import com.payslipmax.pdfparser.ui.saveDashboardScrollPosition
 import com.payslipmax.pdfparser.ui.screens.importflow.ImportPayslipDialog
 import com.payslipmax.pdfparser.ui.settings.PreferencesViewModel
 import com.payslipmax.pdfparser.ui.startImport
@@ -44,6 +43,7 @@ fun DashboardScreen(
     onboardingManager: OnboardingManager = koinInject(),
     suppressCoachmark: Boolean = false,
     preferences: PreferencesViewModel = koinInject(),
+    scrollState: ScrollState = rememberScrollState(),
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val stored by viewModel.storedPayslips.collectAsState()
@@ -63,6 +63,7 @@ fun DashboardScreen(
         showUploadDialog = showUploadDialog,
         onboardingManager = onboardingManager,
         suppressCoachmark = suppressCoachmark,
+        scrollState = scrollState,
         modifier = modifier,
     )
 
@@ -107,6 +108,7 @@ private fun DashboardContent(
     showUploadDialog: Boolean,
     onboardingManager: OnboardingManager,
     suppressCoachmark: Boolean,
+    scrollState: ScrollState,
     modifier: Modifier = Modifier,
 ) {
     Box(modifier = modifier.fillMaxSize()) {
@@ -115,7 +117,7 @@ private fun DashboardContent(
         } else if (stored.payslips.isEmpty()) {
             EmptyDashboardPlaceholder(Modifier.testTag("dashboard_empty"))
         } else {
-            PopulatedDashboard(stored.payslips, stored.selected, viewModel, preferences, Modifier.testTag("dashboard_populated"))
+            PopulatedDashboard(stored.payslips, stored.selected, viewModel, preferences, scrollState, Modifier.testTag("dashboard_populated"))
         }
         DashboardUploadArea(
             onboardingManager = onboardingManager,
@@ -171,11 +173,10 @@ private fun PopulatedDashboard(
     selected: ParsedPayslip?,
     viewModel: PayslipViewModel,
     preferences: PreferencesViewModel,
+    scrollState: ScrollState,
     modifier: Modifier = Modifier,
 ) {
-    val uiState by viewModel.uiState.collectAsState()
     val profile by preferences.uiState.collectAsState()
-    val scrollState = rememberDashboardScrollState(uiState, viewModel)
 
     Column(
         modifier =
@@ -213,18 +214,6 @@ private fun PopulatedDashboard(
 
         Spacer(modifier = Modifier.height(AppDimensions.FabClearanceHeight))
     }
-}
-
-@Composable
-private fun rememberDashboardScrollState(
-    uiState: PayslipUiState,
-    viewModel: PayslipViewModel,
-): ScrollState {
-    val scrollState = rememberScrollState(uiState.dashboardScrollValue)
-    DisposableEffect(Unit) {
-        onDispose { viewModel.saveDashboardScrollPosition(scrollState.value) }
-    }
-    return scrollState
 }
 
 @Composable

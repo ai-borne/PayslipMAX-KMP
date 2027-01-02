@@ -1,10 +1,17 @@
 package com.payslipmax.pdfparser.ui.screens
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.runComposeUiTest
 import com.payslipmax.pdfparser.domain.ParsedPayslip
 import com.payslipmax.pdfparser.testing.SyntheticMonths
-import com.payslipmax.pdfparser.ui.selectHistoryDetailPayslip
 import kotlin.test.Test
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
@@ -67,12 +74,35 @@ abstract class SelectedMonthScreensContract : MonthScreenHarness() {
     fun thePayslipPageShowsTheOpenedPayslipNotTheChosenMonth() =
         runComposeUiTest {
             startAppWith(older, latest)
-            viewModel.selectHistoryDetailPayslip(older.dateStr)
+            history.openPayslip(older.dateStr)
             openScreen { PayslipReplicaDetailScreen(viewModel = viewModel, onBack = {}) }
             waitForIdle()
 
             assertTrue(isShown("₹${formatVal(older.summary.netRemittance)}"))
             assertFalse(isShown("₹${formatVal(latest.summary.netRemittance)}"))
+        }
+
+    /** WHY (docs/Plan/17 P9): on the iPhone the page is a screen of its own, so it can only learn from the shared model what History opened. */
+    @Test
+    fun thePayslipTappedInHistoryIsTheOneItsPageShows() =
+        runComposeUiTest {
+            startAppWith(older, latest)
+            history.toggleYear(older.year)
+            var isPageOpen by mutableStateOf(false)
+            openScreen {
+                if (isPageOpen) {
+                    PayslipReplicaDetailScreen(viewModel = viewModel, onBack = { isPageOpen = false })
+                } else {
+                    HistoryScreen(viewModel = viewModel, onOpenPdf = { _, _ -> }, onNavigateToInsights = {}, onOpenPayslipDetail = { isPageOpen = true })
+                }
+            }
+            waitForIdle()
+            onNode(hasScrollToIndexAction()).performScrollToNode(hasText(netPay(older)))
+            onNodeWithText(netPay(older)).performClick()
+            waitForIdle()
+
+            assertTrue(isPageOpen)
+            assertTrue(isShown("₹${formatVal(older.summary.netRemittance)}"))
         }
 
     /** History lists the stored payslips; when its newest year is deleted, the next one opens by itself. */

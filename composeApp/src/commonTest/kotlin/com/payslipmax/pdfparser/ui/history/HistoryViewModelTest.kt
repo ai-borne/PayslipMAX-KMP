@@ -3,7 +3,6 @@ package com.payslipmax.pdfparser.ui.history
 import androidx.lifecycle.viewModelScope
 import com.payslipmax.pdfparser.crypto.Secret
 import com.payslipmax.pdfparser.database.toEncryptedEntity
-import com.payslipmax.pdfparser.repository.AppSettingsStore
 import com.payslipmax.pdfparser.repository.PayslipBackupService
 import com.payslipmax.pdfparser.repository.PayslipRepository
 import com.payslipmax.pdfparser.repository.PayslipStore
@@ -12,9 +11,6 @@ import com.payslipmax.pdfparser.testing.FakePayslipDao
 import com.payslipmax.pdfparser.testing.FakePdfParser
 import com.payslipmax.pdfparser.testing.SyntheticMonths
 import com.payslipmax.pdfparser.testing.TransactionalPayslipsDao
-import com.payslipmax.pdfparser.ui.PayslipViewModel
-import com.payslipmax.pdfparser.ui.testPayslipViewModel
-import com.payslipmax.pdfparser.ui.toggleHistoryYearExpanded
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
@@ -32,14 +28,15 @@ import kotlin.test.assertTrue
 
 /**
  * WHY (docs/Plan/17 P9): the newest year opens by itself, and a year the officer closed stays closed, whatever happens to the stored payslips.
- * The store outlives the view model here, as in the app.
+ * What a dark-mode switch does to it is `TabPlacesInTheAppTest`'s and `HistoryWiringTest`'s: the same instance goes on.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
-class HistoryYearsTest {
+class HistoryViewModelTest {
     private val fake = FakePayslipDao()
     private val dao = TransactionalPayslipsDao(fake)
     private val repository = PayslipRepository(dao, FakePdfParser(), Dispatchers.Unconfined)
-    private lateinit var history: PayslipViewModel
+    private lateinit var store: PayslipStore
+    private lateinit var history: HistoryViewModel
 
     @BeforeTest
     fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -50,14 +47,13 @@ class HistoryYearsTest {
         Dispatchers.resetMain()
     }
 
-    private val openYears get() = history.uiState.value.expandedHistoryYears
+    private val openYears get() = history.uiState.value.openYears
 
-    private fun tapYear(year: Int) = history.toggleHistoryYearExpanded(year)
+    private fun tapYear(year: Int) = history.toggleYear(year)
 
-    private fun TestScope.newStore() = PayslipStore(repository, backgroundScope)
-
-    private fun openApp(store: PayslipStore) {
-        history = testPayslipViewModel(repository, AppSettingsStore(dao), payslipStore = store)
+    private fun TestScope.openApp() {
+        store = PayslipStore(repository, backgroundScope)
+        history = HistoryViewModel(store)
     }
 
     private suspend fun save(vararg months: Pair<Int, Int>) =
@@ -70,59 +66,119 @@ class HistoryYearsTest {
     private suspend fun replaceWith(backup: ByteArray) = service.restore(backup, Secret.of(PASSWORD), RestoreMode.REPLACE).getOrThrow()
 
     @Test
+    fun testInitialLoadAutoExpandsLatestYearOnly() =
+        runTest(UnconfinedTestDispatcher()) {
+            save(2023 to 8, 2024 to 9)
+            openApp()
+
+            assertEquals(setOf(2024), openYears)
+        }
+
+    @Test
+    fun testToggleOlderYearLeavesLatestYearExpanded() =
+        runTest(UnconfinedTestDispatcher()) {
+            save(2023 to 8, 2024 to 9)
+            openApp()
+
+            tapYear(2023)
+            assertEquals(setOf(2024, 2023), openYears)
+
+            tapYear(2023)
+            assertEquals(setOf(2024), openYears)
+        }
+
+    @Test
+    fun testNewLatestYearAutoExpandsAdditively() =
+        runTest(UnconfinedTestDispatcher()) {
+            save(2023 to 8, 2024 to 9)
+            openApp()
+            tapYear(2023)
+
+            save(2025 to 1)
+
+            assertEquals(setOf(2024, 2023, 2025), openYears)
+        }
+
+    @Test
+    fun testSelectHistoryDetailPayslipSetsIdWithoutTouchingSelectedPayslip() =
+        runTest(UnconfinedTestDispatcher()) {
+            save(2023 to 8, 2024 to 9)
+            openApp()
+            val years = openYears
+
+            history.openPayslip("08/2023")
+
+            assertEquals("08/2023", history.uiState.value.openedPayslip)
+            assertEquals("09/2024", store.state.value.selectedMonth, "the app stays on its month")
+            assertEquals(years, openYears)
+        }
+
+    /** WHY: another month of a year the officer closed is no reason to open it. */
+    @Test
+    fun anotherMonthOfTheNewestYearDoesNotOpenItAgain() =
+        runTest(UnconfinedTestDispatcher()) {
+            save(2024 to 9)
+            openApp()
+            tapYear(2024)
+
+            save(2024 to 10)
+
+            assertEquals(emptySet(), openYears)
+        }
+
+    /** WHY: History would draw all years closed for a moment, and a list that is too short for it loses the officer's place. */
+    @Test
+    fun noYearIsKnownBeforeThePayslipsHaveBeenRead() =
+        runTest(UnconfinedTestDispatcher()) {
+            save(2024 to 9)
+            dao.breakReading(IllegalStateException("made up"))
+            openApp()
+            assertEquals(false, history.uiState.value.areYearsKnown)
+
+            dao.repairReading()
+            advanceTimeBy(60_000)
+            assertEquals(true, history.uiState.value.areYearsKnown)
+            assertEquals(setOf(2024), openYears)
+        }
+
+    @Test
     fun whenTheNewestYearIsDeletedTheNextOneOpens() =
         runTest(UnconfinedTestDispatcher()) {
             save(2023 to 8, 2024 to 9)
-            openApp(newStore())
+            openApp()
 
             dao.deletePayslip("09/2024")
 
             assertTrue(2023 in openYears)
         }
 
-    /** Fault 3 of P9: this should stay closed. */
+    /** Old fault: it opened again. */
     @Test
-    fun whenTheNewestYearIsDeletedAYearTheOfficerClosedOpensAgain() =
+    fun whenTheNewestYearIsDeletedAYearTheOfficerClosedStaysClosed() =
         runTest(UnconfinedTestDispatcher()) {
             save(2023 to 8, 2024 to 9)
-            openApp(newStore())
+            openApp()
             tapYear(2023)
             tapYear(2023)
             assertEquals(setOf(2024), openYears, "premise: 2023 was opened and closed")
 
             dao.deletePayslip("09/2024")
 
-            assertTrue(2023 in openYears)
+            assertEquals(emptySet(), openYears)
         }
 
-    /** Fault 1 of P9: a dark-mode switch builds a new view model over the same store. */
+    /** Old fault: after "Delete all data" the first import landed in a closed year. */
     @Test
-    fun aRebuiltAppForgetsWhatWasOpenedAndClosed() =
-        runTest(UnconfinedTestDispatcher()) {
-            save(2023 to 8, 2024 to 9)
-            val store = newStore()
-            openApp(store)
-            tapYear(2023)
-            tapYear(2024)
-            assertEquals(setOf(2023), openYears)
-
-            openApp(store)
-
-            assertEquals(setOf(2024), openYears)
-        }
-
-    /** Fault 7 of P9: the newest year of a fresh start should open. */
-    @Test
-    fun afterDeletingEverythingAClosedYearIsStillClosedWhenItIsImportedAgain() =
+    fun afterDeletingEverythingTheFirstImportOpensItsYearEvenIfItHadBeenClosed() =
         runTest(UnconfinedTestDispatcher()) {
             save(2024 to 9)
-            openApp(newStore())
+            openApp()
             tapYear(2024)
 
             dao.clearAllUserData()
             save(2024 to 9)
 
-            assertEquals(emptySet(), openYears)
+            assertEquals(setOf(2024), openYears)
         }
 
     @Test
@@ -131,13 +187,13 @@ class HistoryYearsTest {
             save(2022 to 3, 2023 to 8, 2024 to 8)
             val backup = backupOfThePhone()
             save(2024 to 9)
-            openApp(newStore())
+            openApp()
             tapYear(2022)
             tapYear(2024)
 
             replaceWith(backup)
 
-            assertEquals(3, history.storedPayslips.value.payslips.size, "premise: replaced")
+            assertEquals(3, store.state.value.payslips.size, "premise: replaced")
             assertEquals(setOf(2022), openYears)
         }
 
@@ -147,11 +203,11 @@ class HistoryYearsTest {
             save(2022 to 3, 2023 to 8)
             val backup = backupOfThePhone()
             save(2024 to 9)
-            openApp(newStore())
+            openApp()
 
             replaceWith(backup)
 
-            assertEquals(2, history.storedPayslips.value.payslips.size, "premise: replaced")
+            assertEquals(2, store.state.value.payslips.size, "premise: replaced")
             assertTrue(2023 in openYears)
         }
 
@@ -160,17 +216,17 @@ class HistoryYearsTest {
     fun aFailedReadOfThePayslipsForgetsNoYear() =
         runTest(UnconfinedTestDispatcher()) {
             save(2022 to 3, 2023 to 8, 2024 to 9)
-            openApp(newStore())
+            openApp()
             tapYear(2022)
             tapYear(2024)
 
             dao.breakReading(IllegalStateException("made up"))
-            assertTrue(history.storedPayslips.value.hasReadFailed, "premise: the read failed")
+            assertTrue(store.state.value.hasReadFailed, "premise: the read failed")
             assertEquals(setOf(2022), openYears)
 
             dao.repairReading()
             advanceTimeBy(60_000)
-            assertEquals(false, history.storedPayslips.value.hasReadFailed, "premise: read again")
+            assertEquals(false, store.state.value.hasReadFailed, "premise: read again")
             assertEquals(setOf(2022), openYears)
         }
 

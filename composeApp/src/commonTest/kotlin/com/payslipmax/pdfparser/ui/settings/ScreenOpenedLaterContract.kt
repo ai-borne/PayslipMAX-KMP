@@ -28,9 +28,10 @@ import com.payslipmax.pdfparser.testing.FakePdfParser
 import com.payslipmax.pdfparser.testing.SyntheticLeaveAccumulation
 import com.payslipmax.pdfparser.ui.PayslipViewModel
 import com.payslipmax.pdfparser.ui.corrections.testCorrections
+import com.payslipmax.pdfparser.ui.history.HistoryViewModel
+import com.payslipmax.pdfparser.ui.history.testHistory
 import com.payslipmax.pdfparser.ui.screens.DashboardScreen
 import com.payslipmax.pdfparser.ui.screens.PayslipReplicaDetailScreen
-import com.payslipmax.pdfparser.ui.selectHistoryDetailPayslip
 import com.payslipmax.pdfparser.ui.testPayslipViewModel
 import com.payslipmax.pdfparser.ui.theme.AppStrings
 import kotlinx.coroutines.Dispatchers
@@ -88,6 +89,7 @@ abstract class ScreenOpenedLaterContract {
                         single { AppSettingsStore(slowDao) }
                         single<GemmaInstallTelemetry> { FakeGemmaInstallTelemetry() }
                         single { viewModel.testCorrections() }
+                        single { viewModel.testHistory() }
                         single { OnboardingManager(FakeOnboardingStorage(hasCompletedOnboarding = true, hasSeenUploadCoachmark = true)) }
                     },
                 )
@@ -184,7 +186,7 @@ abstract class ScreenOpenedLaterContract {
     fun aPayslipOpensWithTheTypedProfile() =
         runComposeUiTest {
             startApp(PROFILE)
-            viewModel.selectHistoryDetailPayslip("08/2024")
+            koin.koin.get<HistoryViewModel>().openPayslip("08/2024")
             setContent { KoinIsolatedContext(koin) { PreferredTheme { PayslipReplicaDetailScreen(viewModel = viewModel, onBack = {}) } } }
 
             onNodeWithText("${AppStrings.replicaOfficerPrefix}Typed Name").assertExists()

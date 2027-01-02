@@ -9,6 +9,7 @@ import com.payslipmax.pdfparser.testing.FakePayslipDao
 import com.payslipmax.pdfparser.testing.FakePdfParser
 import com.payslipmax.pdfparser.ui.FakeFinancialIntelligenceRepository
 import com.payslipmax.pdfparser.ui.PayslipViewModel
+import com.payslipmax.pdfparser.ui.history.testHistory
 import com.payslipmax.pdfparser.ui.testPayslipViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -87,8 +88,9 @@ class HistoryScreenTabTest {
     fun testEmptyHistoryScreenRendersWithoutCrash() =
         runComposeUiTest {
             testDispatcher.scheduler.runCurrent()
+            val history = viewModel.testHistory()
             setContent {
-                HistoryScreen(viewModel = viewModel, onOpenPdf = { _, _ -> }, onNavigateToInsights = {})
+                HistoryScreen(viewModel = viewModel, history = history, onOpenPdf = { _, _ -> }, onNavigateToInsights = {})
             }
             waitForIdle()
             // Empty state — no crash, composable renders.
@@ -106,9 +108,11 @@ class HistoryScreenTabTest {
             testDispatcher.scheduler.runCurrent()
 
             var openedPayslip: ParsedPayslip? = null
+            val history = viewModel.testHistory()
             setContent {
                 HistoryScreen(
                     viewModel = viewModel,
+                    history = history,
                     onOpenPdf = { _, _ -> },
                     onNavigateToInsights = {},
                     onOpenPayslipDetail = { openedPayslip = it },

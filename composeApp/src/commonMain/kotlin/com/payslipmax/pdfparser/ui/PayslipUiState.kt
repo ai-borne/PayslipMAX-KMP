@@ -14,14 +14,5 @@ data class PayslipUiState(
     val isAppLocked: Boolean = false,
     /** False until the database has said whether the app is locked; until then no payslip may be shown. */
     val isLockSettingRead: Boolean = false,
-    val expandedHistoryYears: Set<Int> = emptySet(),
-    val lastKnownHistoryYear: Int? = null,
-    val historyScrollIndex: Int = 0,
-    val historyScrollOffset: Int = 0,
-    val insightsScrollIndex: Int = 0,
-    val insightsScrollOffset: Int = 0,
-    val dashboardScrollValue: Int = 0,
-    val settingsScrollValue: Int = 0,
-    val historyDetailPayslipId: String? = null,
     val appIntegrityStatus: AppIntegrityStatus = AppIntegrityStatus.Valid,
 )

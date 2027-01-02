@@ -23,6 +23,7 @@ import com.payslipmax.pdfparser.testing.preferencesTestModule
 import com.payslipmax.pdfparser.ui.FakeFinancialIntelligenceRepository
 import com.payslipmax.pdfparser.ui.PayslipViewModel
 import com.payslipmax.pdfparser.ui.corrections.correctionsTestModule
+import com.payslipmax.pdfparser.ui.history.historyTestModule
 import com.payslipmax.pdfparser.ui.representation.RepresentationViewModel
 import com.payslipmax.pdfparser.ui.settings.testPreferences
 import com.payslipmax.pdfparser.ui.testPayslipViewModel
@@ -74,7 +75,7 @@ class RepresentationBackTest {
         representationViewModel = RepresentationViewModel(FakeFinancialIntelligenceRepository(dao))
         // Neither test hands the screen its letters: it asks Koin, as in the app. PayslipApplication has started Koin by now.
         loadKoinModules(
-            listOf(module { single { representationViewModel } }, preferencesTestModule { testPreferences(dao) }, modelDownloadTestModule(), correctionsTestModule { viewModel }),
+            listOf(module { single { representationViewModel } }, preferencesTestModule { testPreferences(dao) }, modelDownloadTestModule(), correctionsTestModule { viewModel }, historyTestModule { viewModel }),
         )
     }
 

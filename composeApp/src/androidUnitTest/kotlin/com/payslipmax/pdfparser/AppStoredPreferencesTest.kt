@@ -23,7 +23,7 @@ import com.payslipmax.pdfparser.testing.preferencesTestModule
 import com.payslipmax.pdfparser.testing.testAppModule
 import com.payslipmax.pdfparser.ui.PayslipViewModel
 import com.payslipmax.pdfparser.ui.corrections.correctionsTestModule
-import com.payslipmax.pdfparser.ui.selectHistoryDetailPayslip
+import com.payslipmax.pdfparser.ui.history.testHistory
 import com.payslipmax.pdfparser.ui.settings.PreferencesViewModel
 import com.payslipmax.pdfparser.ui.settings.testPreferences
 import com.payslipmax.pdfparser.ui.testPayslipViewModel
@@ -37,6 +37,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import org.junit.Rule
 import org.junit.runner.RunWith
+import org.koin.dsl.module
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
@@ -63,6 +64,7 @@ class AppStoredPreferencesTest {
     private val telemetry = FakeGemmaInstallTelemetry()
     private val navState = AppNavState()
     private lateinit var viewModel: PayslipViewModel
+    private val history by lazy { viewModel.testHistory() }
     private lateinit var preferences: PreferencesViewModel
 
     @BeforeTest
@@ -85,7 +87,7 @@ class AppStoredPreferencesTest {
         viewModel = testPayslipViewModel(PayslipRepository(dao, FakePdfParser(), Dispatchers.Unconfined), AppSettingsStore(dao))
         preferences = testPreferences(dao, telemetry)
         composeRule.setContent {
-            WithTestKoin(testAppModule(), preferencesTestModule { preferences }, correctionsTestModule { viewModel }) {
+            WithTestKoin(testAppModule(), preferencesTestModule { preferences }, correctionsTestModule { viewModel }, module { single { history } }) {
                 App(viewModel = viewModel, onPickPdf = {}, onOpenPdf = { _, _ -> }, navState = navState)
             }
         }
@@ -144,7 +146,7 @@ class AppStoredPreferencesTest {
         composeRule.onNodeWithText("${AppStrings.cdaInfoLabel}: $PDF_CDA").assertDoesNotExist()
 
         composeRule.runOnUiThread {
-            viewModel.selectHistoryDetailPayslip("08/2024")
+            history.openPayslip("08/2024")
             navState.push(Screen.PayslipReplica)
         }
         settle()

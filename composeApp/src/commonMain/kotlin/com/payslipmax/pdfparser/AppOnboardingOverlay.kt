@@ -9,6 +9,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.payslipmax.pdfparser.nav.AppNavState
+import com.payslipmax.pdfparser.nav.TabScrollMemory
 import com.payslipmax.pdfparser.onboarding.OnboardingManager
 import com.payslipmax.pdfparser.ui.PayslipViewModel
 import com.payslipmax.pdfparser.ui.screens.OnboardingScreen
@@ -28,6 +29,7 @@ internal fun MainContentWithOnboarding(
     onOpenPdf: (pdfBytes: ByteArray, filename: String) -> Unit,
     onPickBackup: (onResult: (String) -> Unit) -> Unit,
     nativeDetailNavigator: ((Screen) -> Unit)?,
+    tabScrolls: TabScrollMemory,
     onboardingManager: OnboardingManager,
 ) {
     var showOnboarding by remember { mutableStateOf(onboardingManager.shouldShowOnboarding()) }
@@ -41,6 +43,7 @@ internal fun MainContentWithOnboarding(
             onOpenPdf = onOpenPdf,
             onPickBackup = onPickBackup,
             nativeDetailNavigator = nativeDetailNavigator,
+            tabScrolls = tabScrolls,
             suppressUploadCoachmark = showOnboarding,
         )
         if (showOnboarding) {

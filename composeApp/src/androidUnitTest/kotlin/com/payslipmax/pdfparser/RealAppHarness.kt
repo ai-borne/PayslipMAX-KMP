@@ -15,6 +15,7 @@ import com.payslipmax.pdfparser.crypto.CryptoHelper
 import com.payslipmax.pdfparser.database.AppSettingsEntity
 import com.payslipmax.pdfparser.database.PayslipDao
 import com.payslipmax.pdfparser.di.correctionModule
+import com.payslipmax.pdfparser.di.historyModule
 import com.payslipmax.pdfparser.di.modelDownloadModule
 import com.payslipmax.pdfparser.di.payslipStoreModule
 import com.payslipmax.pdfparser.insights.gemma.GemmaBaseModelInstaller
@@ -62,6 +63,7 @@ abstract class RealAppHarness {
                 modelDownloadModule(),
                 payslipStoreModule(),
                 correctionModule(),
+                historyModule(),
                 preferencesTestModule { testPreferences(dao) },
                 backupViewModelTestModule(Dispatchers.Unconfined),
                 module {

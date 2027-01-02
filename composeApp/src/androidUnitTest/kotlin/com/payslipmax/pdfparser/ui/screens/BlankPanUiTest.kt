@@ -17,7 +17,7 @@ import com.payslipmax.pdfparser.testing.FakePdfParser
 import com.payslipmax.pdfparser.testing.SyntheticLeaveAccumulation
 import com.payslipmax.pdfparser.ui.PayslipViewModel
 import com.payslipmax.pdfparser.ui.corrections.testCorrections
-import com.payslipmax.pdfparser.ui.selectHistoryDetailPayslip
+import com.payslipmax.pdfparser.ui.history.testHistory
 import com.payslipmax.pdfparser.ui.settings.PreferencesViewModel
 import com.payslipmax.pdfparser.ui.settings.testPreferences
 import com.payslipmax.pdfparser.ui.testPayslipViewModel
@@ -78,8 +78,7 @@ class BlankPanUiTest {
     }
 
     private fun ComposeUiTest.showPayslip() {
-        viewModel.selectHistoryDetailPayslip("08/2024")
-        setContent { PayslipReplicaDetailScreen(viewModel = viewModel, preferences = preferences, corrections = viewModel.testCorrections(), onBack = {}) }
+        setContent { PayslipReplicaDetailScreen(viewModel = viewModel, preferences = preferences, corrections = viewModel.testCorrections(), history = viewModel.testHistory("08/2024"), onBack = {}) }
         testDispatcher.scheduler.runCurrent()
         onNodeWithText("${AppStrings.replicaCdaPrefix}$CDA").assertExists()
     }
