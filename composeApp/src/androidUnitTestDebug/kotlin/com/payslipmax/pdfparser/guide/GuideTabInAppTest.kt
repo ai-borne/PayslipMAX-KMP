@@ -25,6 +25,7 @@ import com.payslipmax.pdfparser.testing.WithTestKoin
 import com.payslipmax.pdfparser.testing.testAppModule
 import com.payslipmax.pdfparser.ui.FakeFinancialIntelligenceRepository
 import com.payslipmax.pdfparser.ui.PayslipViewModel
+import com.payslipmax.pdfparser.ui.corrections.correctionsTestModule
 import com.payslipmax.pdfparser.ui.lockApp
 import com.payslipmax.pdfparser.ui.screens.guide.GuideDestination
 import com.payslipmax.pdfparser.ui.screens.guide.GuideNavState
@@ -77,7 +78,7 @@ class GuideTabInAppTest {
         val dao = FakePayslipDao()
         viewModel = testPayslipViewModel(PayslipRepository(dao, FakePdfParser(), Dispatchers.Unconfined), AppSettingsStore(dao), FakeFinancialIntelligenceRepository(dao))
         composeRule.setContent {
-            WithTestKoin(testAppModule(), guideModule) {
+            WithTestKoin(testAppModule(), guideModule, correctionsTestModule { viewModel }) {
                 App(viewModel = viewModel, onPickPdf = {}, onOpenPdf = { _, _ -> }, guideNavState = guideNavState, onboardingManager = onboarding)
             }
         }

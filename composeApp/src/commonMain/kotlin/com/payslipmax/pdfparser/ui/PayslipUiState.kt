@@ -22,8 +22,6 @@ data class PayslipUiState(
     val insightsScrollOffset: Int = 0,
     val dashboardScrollValue: Int = 0,
     val settingsScrollValue: Int = 0,
-    val isEditModeActive: Boolean = false,
-    val draftCorrections: Map<String, SingleCorrection> = emptyMap(),
     val historyDetailPayslipId: String? = null,
     val appIntegrityStatus: AppIntegrityStatus = AppIntegrityStatus.Valid,
 )

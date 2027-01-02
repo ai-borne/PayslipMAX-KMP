@@ -11,6 +11,7 @@ import com.payslipmax.pdfparser.nav.AppNavState
 import com.payslipmax.pdfparser.nav.NavBridge
 import com.payslipmax.pdfparser.ui.PayslipViewModel
 import com.payslipmax.pdfparser.ui.components.dismissKeyboardOnTapOutside
+import com.payslipmax.pdfparser.ui.corrections.CorrectionSessionViewModel
 import com.payslipmax.pdfparser.ui.screens.HelpLegalScreen
 import com.payslipmax.pdfparser.ui.screens.PayAuditScreen
 import com.payslipmax.pdfparser.ui.screens.PayslipReplicaDetailScreen
@@ -60,6 +61,8 @@ class IosNavHost(
     private val preferences: PreferencesViewModel =
         KoinPlatformTools.defaultContext().get().get()
     private val viewModel: PayslipViewModel =
+        KoinPlatformTools.defaultContext().get().get()
+    private val corrections: CorrectionSessionViewModel =
         KoinPlatformTools.defaultContext().get().get()
     private val navState = AppNavState()
     private val bridge =
@@ -139,7 +142,7 @@ class IosNavHost(
      * not through the per-push flag: the payslip can push Retirement Calculators, and that push resets the flag, so after Back the
      * payslip's edit would no longer block the swipe. Only the payslip view can start edit mode.
      */
-    fun hasActiveUnsavedSubState(): Boolean = activeDetailHasUnsavedState() || viewModel.uiState.value.isEditModeActive
+    fun hasActiveUnsavedSubState(): Boolean = activeDetailHasUnsavedState() || corrections.uiState.value.session?.isEditing == true
 
     /**
      * The single approved way to host Compose in a `UIViewController` on iOS: every VC is its own

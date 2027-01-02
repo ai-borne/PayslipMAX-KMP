@@ -7,12 +7,12 @@ import com.payslipmax.pdfparser.crypto.Secret
 import com.payslipmax.pdfparser.database.AppSettingsEntity
 import com.payslipmax.pdfparser.database.PayslipDatabase
 import com.payslipmax.pdfparser.database.PayslipDatabaseConstructor
-import com.payslipmax.pdfparser.database.toCorrectionEntity
 import com.payslipmax.pdfparser.repository.backup.DismissedDraftBackupRow
 import com.payslipmax.pdfparser.repository.backup.DraftBackupRow
 import com.payslipmax.pdfparser.repository.backup.PdfBackupRow
 import com.payslipmax.pdfparser.repository.backup.SettingsBackup
 import com.payslipmax.pdfparser.repository.backup.toBackupRow
+import com.payslipmax.pdfparser.testing.toCorrectionEntity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first

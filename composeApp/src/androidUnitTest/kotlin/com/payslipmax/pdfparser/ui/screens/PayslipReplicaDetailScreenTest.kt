@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.*
+import com.payslipmax.pdfparser.Screen
 import com.payslipmax.pdfparser.database.toEncryptedEntity
 import com.payslipmax.pdfparser.domain.Deductions
 import com.payslipmax.pdfparser.domain.Earnings
@@ -11,15 +12,18 @@ import com.payslipmax.pdfparser.domain.LedgerBalances
 import com.payslipmax.pdfparser.domain.Officer
 import com.payslipmax.pdfparser.domain.ParsedPayslip
 import com.payslipmax.pdfparser.domain.PayslipSummary
+import com.payslipmax.pdfparser.nav.AppNavState
 import com.payslipmax.pdfparser.repository.AppSettingsStore
 import com.payslipmax.pdfparser.repository.PayslipRepository
 import com.payslipmax.pdfparser.testing.FakePayslipDao
 import com.payslipmax.pdfparser.testing.FakePdfParser
 import com.payslipmax.pdfparser.ui.PayslipViewModel
+import com.payslipmax.pdfparser.ui.corrections.CorrectionSessionViewModel
+import com.payslipmax.pdfparser.ui.corrections.EndCorrectionsWithThePayslipPage
+import com.payslipmax.pdfparser.ui.corrections.testCorrections
 import com.payslipmax.pdfparser.ui.selectHistoryDetailPayslip
 import com.payslipmax.pdfparser.ui.settings.PreferencesViewModel
 import com.payslipmax.pdfparser.ui.settings.testPreferences
-import com.payslipmax.pdfparser.ui.startEditingSession
 import com.payslipmax.pdfparser.ui.testPayslipViewModel
 import com.payslipmax.pdfparser.ui.theme.AppStrings
 import kotlinx.coroutines.Dispatchers
@@ -52,6 +56,8 @@ class PayslipReplicaDetailScreenTest {
     private lateinit var repository: PayslipRepository
     private lateinit var viewModel: PayslipViewModel
     private lateinit var preferences: PreferencesViewModel
+    private lateinit var corrections: CorrectionSessionViewModel
+    private val navState = AppNavState().apply { push(Screen.PayslipReplica) }
 
     private val testDateStr = "08/2024"
 
@@ -79,9 +85,12 @@ class PayslipReplicaDetailScreenTest {
         runBlocking { fakeDao.insertPayslip(mockPayslip().toEncryptedEntity()) }
         viewModel = testPayslipViewModel(repository, AppSettingsStore(fakeDao))
         preferences = testPreferences(fakeDao)
+        corrections = viewModel.testCorrections()
         testDispatcher.scheduler.runCurrent()
         viewModel.selectHistoryDetailPayslip(testDateStr)
     }
+
+    private fun isEditing() = corrections.uiState.value.session != null
 
     @AfterTest
     fun tearDown() {
@@ -92,30 +101,38 @@ class PayslipReplicaDetailScreenTest {
         }
     }
 
+    /**
+     * WHY: going off the screen is not leaving. A dark-mode switch takes the page off too, and the officer's typing must be there again after it.
+     * Only when the page is no longer among the open pages (Back, a native swipe, another tab) do the edits end, so they can never reach another month.
+     */
     @OptIn(ExperimentalTestApi::class)
     @Test
     fun testLeavingCompositionMidEditClearsEditSessionState() =
         runComposeUiTest {
             var mounted by mutableStateOf(true)
             setContent {
+                EndCorrectionsWithThePayslipPage(navState, corrections)
                 if (mounted) {
-                    PayslipReplicaDetailScreen(viewModel = viewModel, preferences = preferences, onBack = {})
+                    PayslipReplicaDetailScreen(viewModel = viewModel, preferences = preferences, corrections = corrections, onBack = {})
                 }
             }
             testDispatcher.scheduler.runCurrent()
 
             onNodeWithText(AppStrings.replicaEditLabel).performClick()
             testDispatcher.scheduler.runCurrent()
-            assertTrue(viewModel.uiState.value.isEditModeActive)
+            assertTrue(isEditing())
 
-            // Leave by a means other than the arrow/system back (e.g. native swipe bypassing
-            // BackHandler) — the DisposableEffect, not the gesture, must clean up.
             mounted = false
             testDispatcher.scheduler.runCurrent()
             waitForIdle()
+            assertTrue(isEditing(), "drawn anew, the page must find the edits")
 
-            assertFalse(viewModel.uiState.value.isEditModeActive)
-            assertTrue(viewModel.uiState.value.draftCorrections.isEmpty())
+            // Leave by a means other than the arrow/system back: the iPhone's swipe shortens the stack without asking the page.
+            navState.truncateTo(0)
+            waitForIdle()
+            testDispatcher.scheduler.runCurrent()
+
+            assertFalse(isEditing())
         }
 
     @OptIn(ExperimentalTestApi::class)
@@ -124,18 +141,18 @@ class PayslipReplicaDetailScreenTest {
         runComposeUiTest {
             var backInvoked = false
             setContent {
-                PayslipReplicaDetailScreen(viewModel = viewModel, preferences = preferences, onBack = { backInvoked = true })
+                PayslipReplicaDetailScreen(viewModel = viewModel, preferences = preferences, corrections = corrections, onBack = { backInvoked = true })
             }
             testDispatcher.scheduler.runCurrent()
 
-            viewModel.startEditingSession(testDateStr)
+            corrections.start(testDateStr)
             testDispatcher.scheduler.runCurrent()
-            assertTrue(viewModel.uiState.value.isEditModeActive)
+            assertTrue(isEditing())
 
             onNodeWithContentDescription(AppStrings.btnBack).performClick()
             testDispatcher.scheduler.runCurrent()
 
-            assertFalse(viewModel.uiState.value.isEditModeActive)
+            assertFalse(isEditing())
             assertFalse(backInvoked)
         }
 
@@ -145,7 +162,7 @@ class PayslipReplicaDetailScreenTest {
         runComposeUiTest {
             var backInvoked = false
             setContent {
-                PayslipReplicaDetailScreen(viewModel = viewModel, preferences = preferences, onBack = { backInvoked = true })
+                PayslipReplicaDetailScreen(viewModel = viewModel, preferences = preferences, corrections = corrections, onBack = { backInvoked = true })
             }
             testDispatcher.scheduler.runCurrent()
 
@@ -162,7 +179,7 @@ class PayslipReplicaDetailScreenTest {
             var backInvoked = false
             viewModel.selectHistoryDetailPayslip("01/1999")
             setContent {
-                PayslipReplicaDetailScreen(viewModel = viewModel, preferences = preferences, onBack = { backInvoked = true })
+                PayslipReplicaDetailScreen(viewModel = viewModel, preferences = preferences, corrections = corrections, onBack = { backInvoked = true })
             }
             testDispatcher.scheduler.runCurrent()
             waitForIdle()
@@ -175,7 +192,7 @@ class PayslipReplicaDetailScreenTest {
     fun testReplicaDisplaysParsedOfficerDetailsWhenNoOverrides() =
         runComposeUiTest {
             setContent {
-                PayslipReplicaDetailScreen(viewModel = viewModel, preferences = preferences, onBack = {})
+                PayslipReplicaDetailScreen(viewModel = viewModel, preferences = preferences, corrections = corrections, onBack = {})
             }
             testDispatcher.scheduler.runCurrent()
             waitForIdle()
@@ -193,7 +210,7 @@ class PayslipReplicaDetailScreenTest {
             testDispatcher.scheduler.runCurrent()
 
             setContent {
-                PayslipReplicaDetailScreen(viewModel = viewModel, preferences = preferences, onBack = {})
+                PayslipReplicaDetailScreen(viewModel = viewModel, preferences = preferences, corrections = corrections, onBack = {})
             }
             testDispatcher.scheduler.runCurrent()
             waitForIdle()

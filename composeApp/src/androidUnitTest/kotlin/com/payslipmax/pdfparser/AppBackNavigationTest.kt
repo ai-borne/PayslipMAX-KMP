@@ -28,6 +28,8 @@ import com.payslipmax.pdfparser.testing.modelDownloadTestModule
 import com.payslipmax.pdfparser.testing.preferencesTestModule
 import com.payslipmax.pdfparser.ui.FakeFinancialIntelligenceRepository
 import com.payslipmax.pdfparser.ui.PayslipViewModel
+import com.payslipmax.pdfparser.ui.corrections.CorrectionSessionViewModel
+import com.payslipmax.pdfparser.ui.corrections.correctionsTestModule
 import com.payslipmax.pdfparser.ui.setPremiumEnabled
 import com.payslipmax.pdfparser.ui.settings.testPreferences
 import com.payslipmax.pdfparser.ui.testPayslipViewModel
@@ -41,6 +43,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import org.junit.Rule
 import org.junit.runner.RunWith
+import org.koin.core.context.GlobalContext
 import org.koin.core.context.loadKoinModules
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -73,7 +76,7 @@ class AppBackNavigationTest {
                 FakeFinancialIntelligenceRepository(fakeDao),
             )
         // App asks Koin for these, and the ones PayslipApplication started would open the real database and ask the real store.
-        loadKoinModules(listOf(preferencesTestModule { testPreferences(fakeDao) }, modelDownloadTestModule()))
+        loadKoinModules(listOf(preferencesTestModule { testPreferences(fakeDao) }, modelDownloadTestModule(), correctionsTestModule { viewModel }))
     }
 
     @AfterTest
@@ -89,6 +92,8 @@ class AppBackNavigationTest {
         composeRule.runOnUiThread {
             composeRule.activity.onBackPressedDispatcher.onBackPressed()
         }
+
+    private fun isEditing() = GlobalContext.get().get<CorrectionSessionViewModel>().uiState.value.session != null
 
     // These tests exercise post-onboarding tab/detail navigation, so the gate is pre-completed.
     private val completedOnboardingManager = OnboardingManager(FakeOnboardingStorage(hasCompletedOnboarding = true, hasSeenUploadCoachmark = true))
@@ -184,16 +189,16 @@ class AppBackNavigationTest {
         // Decision 8: the bottom tab bar is hidden while the replica detail is pushed.
         composeRule.onNodeWithText(AppStrings.navigationHome).assertDoesNotExist()
 
-        // Enter edit mode (startEditingSession is a suspend viewModelScope.launch, so the test
+        // Enter edit mode (the stored corrections are read in a coroutine, so the test
         // dispatcher needs an explicit pump), then press back: exits edit mode only (decision 4).
         composeRule.onNodeWithText(AppStrings.replicaEditLabel).performScrollTo().performClick()
         testDispatcher.scheduler.runCurrent()
         composeRule.waitForIdle()
-        assertTrue(viewModel.uiState.value.isEditModeActive)
+        assertTrue(isEditing())
 
         pressBack()
         composeRule.waitForIdle()
-        assertFalse(viewModel.uiState.value.isEditModeActive)
+        assertFalse(isEditing())
         composeRule.onNodeWithText(AppStrings.navigationHome).assertDoesNotExist()
 
         // Second back — no longer editing — returns to the History list.

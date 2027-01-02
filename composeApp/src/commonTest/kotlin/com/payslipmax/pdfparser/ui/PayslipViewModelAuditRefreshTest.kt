@@ -1,15 +1,12 @@
 package com.payslipmax.pdfparser.ui
 
 import com.payslipmax.pdfparser.database.toEncryptedEntity
-import com.payslipmax.pdfparser.domain.CorrectionType
 import com.payslipmax.pdfparser.domain.Deductions
 import com.payslipmax.pdfparser.domain.Earnings
-import com.payslipmax.pdfparser.domain.EntryCategory
 import com.payslipmax.pdfparser.domain.LedgerBalances
 import com.payslipmax.pdfparser.domain.Officer
 import com.payslipmax.pdfparser.domain.ParsedPayslip
 import com.payslipmax.pdfparser.domain.PayslipSummary
-import com.payslipmax.pdfparser.domain.SingleCorrection
 import com.payslipmax.pdfparser.repository.AppSettingsStore
 import com.payslipmax.pdfparser.repository.FinancialIntelligenceRepository
 import com.payslipmax.pdfparser.repository.PayslipRepository
@@ -28,9 +25,9 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * The ledger feeds Pay Audit, so it must follow the values the officer sees. A saved correction and a
- * parser-fixing re-parse both change what a month's payslip holds, so both must refresh that month's ledger
- * row; otherwise Pay Audit judges stale figures until the next restore or import.
+ * The ledger feeds Pay Audit, so it must follow the values the officer sees. A parser-fixing re-parse changes what a month's payslip holds,
+ * so it must refresh that month's ledger row; otherwise Pay Audit judges stale figures until the next restore or import. The same rule for a
+ * saved correction is in `CorrectionSavingTest`.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class PayslipViewModelAuditRefreshTest {
@@ -72,19 +69,6 @@ class PayslipViewModelAuditRefreshTest {
     }
 
     @Test
-    fun savingACorrectionRefreshesThatMonthsLedgerRow() =
-        runTest {
-            storeAndAudit(slip("03/2017"))
-            val vm = testPayslipViewModel(repository, AppSettingsStore(dao), intelligence)
-            assertEquals(100.0, dao.getLedgerRecordByDate("03/2017")?.basicPay)
-
-            vm.updateDraftCorrection(SingleCorrection("basicPay", "BPAY", 55555.0, EntryCategory.EARNING, CorrectionType.EDITED, 100.0, "BPAY", 0L))
-            vm.saveEditingSession("03/2017")
-
-            assertEquals(55555.0, dao.getLedgerRecordByDate("03/2017")?.basicPay, "Pay Audit must judge the corrected value, not the old parse")
-        }
-
-    @Test
     fun reparsingRefreshesTheLedgerWithTheFixedParse() =
         runTest {
             storeAndAudit(slip("03/2017", basicPay = 1.0))
@@ -97,22 +81,5 @@ class PayslipViewModelAuditRefreshTest {
 
             assertTrue(summary?.isSuccess == true)
             assertEquals(9999.0, dao.getLedgerRecordByDate("03/2017")?.basicPay, "a parser fix must reach Pay Audit, not only the payslip list")
-        }
-
-    @Test
-    fun aFailingRefreshNeverFailsTheCorrectionSave() =
-        runTest {
-            storeAndAudit(slip("03/2017"))
-            val broken =
-                object : FinancialIntelligenceRepository(dao, Dispatchers.Unconfined) {
-                    override suspend fun rebuildAuditHistory(payslips: List<ParsedPayslip>): Unit = error("boom")
-                }
-            val vm = testPayslipViewModel(repository, AppSettingsStore(dao), broken)
-
-            vm.updateDraftCorrection(SingleCorrection("basicPay", "BPAY", 4444.0, EntryCategory.EARNING, CorrectionType.EDITED, 100.0, "BPAY", 0L))
-            vm.saveEditingSession("03/2017")
-
-            assertEquals(4444.0, repository.getPayslipByDate("03/2017")?.earnings?.basicPay, "the correction is saved even if the audit refresh fails")
-            assertTrue(!vm.uiState.value.isLoading && !vm.uiState.value.isEditModeActive)
         }
 }

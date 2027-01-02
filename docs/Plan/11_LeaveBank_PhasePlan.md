@@ -263,7 +263,7 @@ Nudge: connect the Pixel 9.
     public, not copied). No accrual row → no subtitle. No summary → no teaser. The teaser is hidden in edit mode, so it can't drop drafts.
   - App.kt is at 300 lines: `PayslipReplicaDetailScreen` takes `onOpenPdf` (the `HistoryScreen` convention) and fetches the PDF once.
     This also fixes a pre-existing double fetch/decrypt.
-  - iOS edge-swipe gate: `hasActiveUnsavedSubState()` also checks `isEditModeActive`, because a push resets the per-screen flag and
+  - iOS edge-swipe gate: `hasActiveUnsavedSubState()` also checks `isEditModeActive` (since plan 17 P8 the session of `CorrectionSessionViewModel`), because a push resets the per-screen flag and
     the payslip's edit check was lost after returning from Retirement Calculators.
   - Robolectric Compose tests for the section and `LeaveBankCard` close Phase 7 item 1 (the harness exists).
   - Pre-existing, logged in Phase 7, not fixed here: nested iOS native pops don't sync `AppNavState`; after process death on a

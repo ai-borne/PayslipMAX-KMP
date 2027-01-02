@@ -17,9 +17,11 @@ import com.payslipmax.pdfparser.testing.FakeGuideRepository
 import com.payslipmax.pdfparser.testing.FakeOnboardingStorage
 import com.payslipmax.pdfparser.testing.FakePayslipDao
 import com.payslipmax.pdfparser.testing.FakePdfParser
+import com.payslipmax.pdfparser.testing.WatchedCorrectionsDao
 import com.payslipmax.pdfparser.testing.WatchedPayslipsDao
 import com.payslipmax.pdfparser.ui.PayslipViewModel
 import com.payslipmax.pdfparser.ui.backup.BackupViewModelHarness
+import com.payslipmax.pdfparser.ui.corrections.testCorrections
 import com.payslipmax.pdfparser.ui.screens.guide.GuideViewModel
 import com.payslipmax.pdfparser.ui.settings.testPreferences
 import com.payslipmax.pdfparser.ui.testPayslipViewModel
@@ -46,6 +48,7 @@ import kotlin.test.assertTrue
 abstract class MonthScreenHarness {
     protected val dao = FakePayslipDao()
     protected val watched = WatchedPayslipsDao(dao)
+    protected val correctionsDao = WatchedCorrectionsDao(watched)
     protected val parser = FakePdfParser()
     protected lateinit var viewModel: PayslipViewModel
     internal val backup = BackupViewModelHarness()
@@ -63,6 +66,7 @@ abstract class MonthScreenHarness {
                         single { testPreferences(dao) }
                         single { GuideViewModel(FakeGuideRepository(), FakeCrashReporter(), UnconfinedTestDispatcher()) }
                         single { backup.viewModel }
+                        single { viewModel.testCorrections() }
                         factory { PayAuditViewModel(dispatcher = UnconfinedTestDispatcher()) }
                     },
                 )
@@ -79,7 +83,7 @@ abstract class MonthScreenHarness {
 
     protected fun startAppWith(vararg payslips: ParsedPayslip) {
         runBlocking { payslips.forEach { dao.insertPayslip(it.toEncryptedEntity()) } }
-        viewModel = testPayslipViewModel(PayslipRepository(watched, parser, Dispatchers.Unconfined), AppSettingsStore(dao))
+        viewModel = testPayslipViewModel(PayslipRepository(correctionsDao, parser, Dispatchers.Unconfined), AppSettingsStore(dao))
     }
 
     protected fun ComposeUiTest.open(reader: MonthReader) = openScreen { reader.Screen(viewModel) }

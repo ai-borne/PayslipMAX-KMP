@@ -1,7 +1,10 @@
 #!/bin/sh
 # R8 Check 2 for the Claim Guide (docs/Plan/rule_cards/16_guide_phase_plan.md): installs the R8-minified
-# `minifiedTest` app on the attached Android device and runs :guideSmokeTest (a self-instrumenting test APK in
+# `minifiedTest` app on an Android emulator, never on a phone, and runs :guideSmokeTest (a self-instrumenting test APK in
 # its own process) against it.
+#
+# It works with and without Premium (docs/Plan/17 P8): it reads the state in Settings, checks the screens of that state and prints which. A
+# LOCKED run does not prove a card's sections, the worksheet's steps or writing a backup on the R8 build.
 #
 # The app is installed with Play as its installer (-i com.android.vending), or the release integrity guard blocks a
 # sideload. This script never uninstalls: an uninstall wipes the payslips on the device. If a build with another
@@ -17,6 +20,13 @@ TEST_ID="com.payslipmax.pdfparser.smoke"
 TEST_CLASSES="com.payslipmax.pdfparser.smoke.GuideMinifiedSmokeTest,com.payslipmax.pdfparser.smoke.BackupMinifiedSmokeTest"
 GOLDEN="shared/src/commonTest/resources/golden-backups/jvm-orders-bank-v5.pcda"
 GOLDEN_ON_DEVICE="/sdcard/Download/p9smoke-v5.pcda"
+
+# A build for testing must never go over the real app, whoever starts this script and whatever is plugged in.
+ANDROID_SERIAL="${ANDROID_SERIAL:-$(scripts/smoke_device.sh)}"
+case "$ANDROID_SERIAL" in
+    emulator-*) export ANDROID_SERIAL ;;
+    *) echo "❌ This smoke runs only on an Android emulator, never on a phone. Start one and run it again."; exit 1 ;;
+esac
 
 ./gradlew :composeApp:assembleMinifiedTest :guideSmokeTest:assembleMinifiedTest -PallowPlaceholderGemmaModel=true -q 2>&1 || exit 1
 
@@ -48,6 +58,10 @@ result=$(adb shell am instrument -w -e class "$TEST_CLASSES" $counts "$TEST_ID/a
 adb shell rm -f "$GOLDEN_ON_DEVICE"
 echo "$result"
 case "$result" in
-    *"OK (4 tests)"*) echo "✅ Minified Guide, pre-claim and Backup & Restore smoke passed on the device." ;;
+    *"OK (4 tests)"*)
+        case "$result" in
+            *"Premium state: LOCKED"*) echo "✅ Minified smoke passed WITHOUT Premium: lists, search, locked screens and Restore. Not checked: an open card, the worksheet, Back Up." ;;
+            *) echo "✅ Minified Guide, pre-claim and Backup & Restore smoke passed with Premium." ;;
+        esac ;;
     *) echo "❌ Minified smoke failed."; exit 1 ;;
 esac

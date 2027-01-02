@@ -1,6 +1,9 @@
 package com.payslipmax.pdfparser.repository
 
 import com.payslipmax.pdfparser.database.toDomain
+import com.payslipmax.pdfparser.domain.CorrectionType
+import com.payslipmax.pdfparser.domain.EntryCategory
+import com.payslipmax.pdfparser.domain.SingleCorrection
 import com.payslipmax.pdfparser.testing.FakePayslipDao
 import com.payslipmax.pdfparser.testing.FakePdfParser
 import kotlinx.coroutines.Dispatchers
@@ -27,13 +30,18 @@ class PayslipRepositoryCorrectionTest {
         repository = PayslipRepository(fakeDao, fakeParser, Dispatchers.Unconfined)
     }
 
+    private fun edited(
+        fieldKey: String,
+        amount: Double,
+    ) = SingleCorrection(fieldKey, fieldKey, amount, EntryCategory.EARNING, CorrectionType.EDITED, null, null, 0L)
+
     @Test
     fun testSaveCorrectionMergesOnReadWithoutMutatingStoredParse() =
         runTest {
             fakeParser.result = Result.success(createMockPayslip("08/2024"))
             repository.importPayslip(byteArrayOf(1), "pwd", "08-2024.pdf")
 
-            repository.saveCorrection("08/2024", "basicPay", 555.0)
+            repository.saveAllCorrections("08/2024", listOf(edited("basicPay", 555.0)))
 
             val merged = repository.getAllPayslips().first().single()
             assertEquals(555.0, merged.earnings.basicPay)
@@ -49,8 +57,8 @@ class PayslipRepositoryCorrectionTest {
             fakeParser.result = Result.success(createMockPayslip("09/2024"))
             repository.importPayslip(byteArrayOf(1), "pwd", "09-2024.pdf")
 
-            repository.saveCorrection("09/2024", "basicPay", 200.0)
-            repository.saveCorrection("09/2024", "incomeTax", 33.0)
+            repository.saveAllCorrections("09/2024", listOf(edited("basicPay", 200.0)))
+            repository.saveAllCorrections("09/2024", repository.getCorrections("09/2024") + edited("incomeTax", 33.0))
 
             val merged = repository.getAllPayslips().first().single()
             assertEquals(200.0, merged.earnings.basicPay)
@@ -62,7 +70,7 @@ class PayslipRepositoryCorrectionTest {
         runTest {
             fakeParser.result = Result.success(createMockPayslip("10/2024"))
             repository.importPayslip(byteArrayOf(1), "pwd", "10-2024.pdf")
-            repository.saveCorrection("10/2024", "basicPay", 1.0)
+            repository.saveAllCorrections("10/2024", listOf(edited("basicPay", 1.0)))
 
             repository.deletePayslip("10/2024")
 

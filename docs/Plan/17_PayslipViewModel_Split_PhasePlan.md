@@ -1,7 +1,7 @@
 # PayslipViewModel Split — Phase Plan
 
 Status: drafted 2026-12-31 on branch `refactor/payslip-viewmodel-split` (from `main` at `ebb7f029`). Phase 0 done (baseline and this plan, no
-production code changed). **D1–D8 answered by the owner 2026-12-31; P1 and P1b done, P1c (faster checks) done, P2 to P7 done, P8 is next.** Source: item 4 of `15_TechDebt_Register_Nov2026.md`.
+production code changed). **D1–D8 answered by the owner 2026-12-31; P1 and P1b done, P1c (faster checks) done, P2 to P8 done, P9 is next.** Source: item 4 of `15_TechDebt_Register_Nov2026.md`.
 One phase per session, in order. No phase starts until the previous Phase Summary is accepted.
 
 ## The problem in plain words
@@ -66,7 +66,7 @@ B1–B6 were run against today's code with a throwaway test (not committed), exc
 | Telemetry opt-out | `GemmaInstallTelemetry` keeps the opt-out in the *instance*, default on. If settings and the model download get different instances, the opt-out silently stops working | P5, P6 |
 | Lock on a recreated activity | It locks only because a new view model is built. A `single` lock model would stay unlocked, so `MainActivity.onCreate` must arm it explicitly | P12 |
 | Model download start | It starts in `init`, even behind the lock screen. A model created by the banner would start late | P6 |
-| iOS edge-swipe | `MainViewController` reads `isEditModeActive` to stop a swipe losing an edit, and `isAppLocked` for navigation | P8, P12 |
+| iOS edge-swipe | `MainViewController` asks the correction session (P8) to stop a swipe losing an edit, and `isAppLocked` for navigation | P8, P12 |
 | Splash screen | `MainActivity` holds the splash until `isLoading` is false | P7 |
 | Month shown right after an import | Today it appears at once. With a month id, the new month may not be in the list yet; keep showing the previous one until it is, never "latest" | P7, P13 |
 | Developer override | It lives in memory inside `SubscriptionManager`. Two managers would disagree about Premium | P11 |
@@ -120,8 +120,12 @@ Every phase follows the same steps:
 - **P7.** Tests first for every reader of the selected month, then the store. Done: one reader after any number of saves; re-parse and Replace update every screen; delete picks the next month
   as today; import shows the new month with no flicker. `testSelectPayslip` selects payslips that are not in the list, so it must be rewritten and named in the summary.
 - **P8.** Add the missing `deleteDraftCorrection` test. Done: two-step Back on Android, swipe guard on iOS, the ledger refreshed after a save, and a failed refresh never fails the save.
+  The owner's decisions and the faults found on the old code are in the P8 section below.
 - **P9.** Done: the newest year opens by itself, a year the user closed stays closed, and each tab returns to its scroll position.
 - **P10.** Done: failures follow D3, no exception text reaches the screen or a log (re-parse shows `e.message` today), and `clearAllData` keeps settings and Premium.
+  - Owner decision 2027-01-01 (register item 37): "Reset App & Clear Data" clears the payslip data, **the PIN** and leftover PDF copies. Name, CDA, PAN, Premium, theme and the
+    telemetry choice stay.
+  - Copies of opened payslip PDFs are also deleted each time the app starts fresh. On Android `MainActivity.openPdf` leaves one in the cache folder; check the iPhone too.
 - **P11.** Done: buy, restore, expiry, offline start, late price and the developer override behave as today on all screens that ask for access. Premium is never granted by a failed call.
 - **P12.** Done: a cold start and a recreated activity both start locked, a wrong PIN stays locked, no back gesture reveals content, and a tampered install stays blocked.
 - **P13.** One import path instead of two. Done: PDF bytes and password are dropped on success and dismiss, failures follow D2 with type, fixed code and size only, and the rating prompt rules are unchanged.
@@ -480,6 +484,62 @@ release tests redo work even with no change.
 - Gate green: JVM 3908 debug and 3881 release (66 more each; 1 skipped, as before); iOS 2996 (63 more); Swift 43, script tests 139; R8 release build and iOS link; corpus 139/139. The tests for B3,
   B4, Q3, Q4 and the lock failed on the old code first. Of 24 deliberate breaks, 23 each failed a test; the last showed that a change to the month picker was not needed, so it was removed.
 
+## P8: correction editing (2027-01-01)
+
+### Owner decisions
+
+- **Unsaved corrections survive a dark-mode switch.** They are dropped when the officer leaves the payslip page or the app closes. Text half-typed in an open Add or Edit box is not
+  yet a correction, so it is lost, as before.
+- **If saving fails,** the edit screen and the edits stay, with one fixed message. No payslip detail is in the message or the log. A one-field fix outside edit mode that fails opens edit
+  mode with the value in place. If the stored corrections cannot be read, edit mode does not open, so nothing is overwritten.
+- **Back while editing stays as it is.** A "Discard changes?" question comes later, as its own small feature, after the split.
+- Back and Cancel do nothing while a save runs. Edit mode closes as soon as the corrections are stored; the audit refresh follows.
+- **Q6 from P7:** a one-field fix refreshes the audit history too. There is one way to save a correction.
+- If the payslip is deleted or replaced while it is edited, the session ends without a message. If it comes back identical, the edits stay.
+- **Lines already lost are never deleted.** The old one-field fix turned added lines into rows that match no line of the payslip. Those rows stay exactly as stored, also when the month is
+  saved again (register item 38). They cannot be repaired safely: the side, earning or deduction, is gone.
+- A dark-mode switch still closes the page when the officer is only reading. The page's id is P9's; while editing, the page takes its month from the session.
+- **Smoke test:** it must also work without Premium, by checking the locked screens. No Premium bypass goes into the build. It tells which state it ran in, and refuses to run on a phone.
+
+### Faults shown on the old code
+
+Each was reproduced with a throwaway test before anything changed.
+
+| # | What happened |
+|---|---|
+| C1 | A dark-mode switch closed the payslip page, also when only reading. Help, opened the same way, survived |
+| C2 | Fixing one field outside edit mode lost every added line of that month, earnings and deductions, and the original amount of stored edits |
+| C3 | Leaving before the stored corrections were loaded turned edit mode on afterwards; August's line could then be saved to May |
+| C4 | A second Apply could save an empty list and wipe the month's corrections |
+| C5 | A failed save never ended "loading" and its error escaped, which would close the app. The same for a one-field fix |
+| C6 | Deleting the payslip left the session open, and Apply then stored corrections for a payslip that is gone |
+| C7 | Changing a stored added line in a later session lost the line |
+| C8 | Changing an added deduction before Apply saved it as an earning |
+
+### Notes (2027-01-02)
+
+- **One owner.** `CorrectionSessionViewModel` holds the session (month, drafts, saving, failed) and is the only caller of `PayslipRepository.saveAllCorrections`. The two fields in
+  `PayslipUiState` and `PayslipViewModelCorrectionExtensions.kt` are gone. The rule "an added line stays added, on its own side" is a function without state in `PayslipCorrections.kt`.
+- **Koin `single`**, for P13b to look at again: a rebuilt screen must find the edits, and a save must finish without the screen. The session ends when the payslip page leaves the back stack
+  (`EndCorrectionsWithThePayslipPage`, above the lock, so locking does not end it).
+- **Order.** Corrections are read and written as a whole month behind one lock, so a one-field fix and a save can never lose each other's lines. Edit mode closes when the corrections are
+  stored and the list has caught up (at most 2 seconds); the audit refresh follows and cannot fail the save.
+- **Found in review, fixed:** the watch on a finished session kept running and could close the next edit mode on a slow phone.
+- **Limits, known:** adding a line by hand with the code of a lost row (register item 38) replaces that row; a second one-field fix tapped while the first is being stored is ignored.
+- **Smoke test:** works without Premium and refuses a phone (register item 39, with its limit). Fixing it also closed the open picker item of plan 16.
+- **Tests.** The tests of the old session and one-field files moved with their reason, none dropped. Of 30 deliberate breaks, 25 failed a test at once; the 5 others got a test and now fail too.
+- **Gate green:** JVM 3967 debug and 3940 release (59 more each; 1 skipped, as before); iOS 3052 (56 more); Swift 43; script tests 140; R8 release build and iOS link; corpus 139/139.
+- **Pixel walk (2027-01-02), separate app, made-up payslips.** Lines added on both sides, changed before Apply and again in a later session, stayed on their sides. A one-field fix kept the
+  added lines. Delete, Discard, Cancel and Back twice behaved. Edits survived dark-mode switches, without a PIN and behind the lock with one, and were gone after the app was closed.
+  After a save, Home, History, Insights, Retirement and Pay Audit showed the new figures. No crash, no figure in the log. Nothing needed fixing.
+- **Seen on the walk, not new:** the printed totals do not change with a correction (the page shows "Ledger mismatch" instead), and Pay Audit skips a month marked "needs review".
+- **Not walked:** a save that fails (tests only), and the iPhone.
+- **For P9:** the page's id (`historyDetailPayslipId`) still closes the page on a dark-mode switch when only reading. While editing, the page takes its month from the session; that can go
+  when P9 keeps the id.
+- **For P11:** the Premium card in Settings reads the stored flag, the locks ask `hasAccess`. If they disagree, the smoke test fails; give both one source.
+- **For the iPhone walk after P13b:** edit, add, delete, Apply and Discard; a swipe back while editing must not leave the page; a theme switch while editing keeps the edits, also with a PIN;
+  a one-field fix after an added line keeps that line.
+
 ## Owner decisions (closed)
 
 The owner accepted every recommendation as written, 2026-12-31.
@@ -505,4 +565,4 @@ The owner accepted every recommendation as written, 2026-12-31.
 - [x] P3 support report email moved to `IssueReporter` (2027-01-01)
 - [x] P4 representation letters moved to `RepresentationViewModel` (2027-01-01)
 - [x] P5 settings row has one owner, preferences moved to `PreferencesViewModel` (2027-01-01)
-- [x] P6 · [x] P7 (2027-01-01) · [ ] P8 · [ ] P9 · [ ] P10 · [ ] P11 · [ ] P12 · [ ] P13 · [ ] P13b · [ ] P14
+- [x] P6 · [x] P7 (2027-01-01) · [x] P8 (2027-01-02) · [ ] P9 · [ ] P10 · [ ] P11 · [ ] P12 · [ ] P13 · [ ] P13b · [ ] P14

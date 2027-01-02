@@ -40,19 +40,34 @@ abstract class GenerateSmokeStrings : DefaultTask() {
     @get:Input
     abstract val names: ListProperty<String>
 
+    /** Java name to `File.constant`, for a constant that more than one string file has. */
+    @get:Input
+    abstract val namesByFile: MapProperty<String, String>
+
     @get:OutputDirectory
     abstract val outputDir: DirectoryProperty
 
     @TaskAction
     fun generate() {
         val text = sources.files.joinToString("\n") { it.readText() }
-        val fields =
-            names.get().joinToString("\n") { name ->
-                val value =
-                    Regex("""const val $name = (".*")""").find(text)?.groupValues?.get(1)
-                        ?: throw GradleException("guideSmokeTest: no `const val $name` in ${sources.files.map { it.name }}")
-                "    static final String $name = $value;"
+
+        fun field(
+            javaName: String,
+            constant: String,
+            source: String,
+        ): String {
+            val value =
+                Regex("""const val $constant = (".*")""").find(source)?.groupValues?.get(1)
+                    ?: throw GradleException("guideSmokeTest: no `const val $constant` for $javaName in ${sources.files.map { it.name }}")
+            return "    static final String $javaName = $value;"
+        }
+
+        val byFile =
+            namesByFile.get().map { (javaName, place) ->
+                val (file, constant) = place.split(".")
+                field(javaName, constant, sources.files.single { it.name == "$file.kt" }.readText())
             }
+        val fields = (names.get().map { field(it, it, text) } + byFile).joinToString("\n")
         // The short Guide Home tile names (GuideStrings.areaTileLabel), read from the same file so a rename cannot leave this test stale.
         val tileBlock =
             Regex("""fun areaTileLabel\(.*?\n        }""", RegexOption.DOT_MATCHES_ALL).find(text)?.value
@@ -69,7 +84,8 @@ abstract class GenerateSmokeStrings : DefaultTask() {
 val generateSmokeStrings by tasks.registering(GenerateSmokeStrings::class) {
     val theme = rootProject.file("composeApp/src/commonMain/kotlin/com/payslipmax/pdfparser/ui/theme")
     sources.from(theme.resolve("GuideStrings.kt"), theme.resolve("AppStringsOnboarding.kt"), theme.resolve("PreClaimStrings.kt"), theme.resolve("AppStrings.kt"), theme.resolve("BackupRestoreStrings.kt"))
-    names.set(listOf("tabLabel", "homeSection", "loadFailedTitle", "sectionKeyPoints", "searchOpen", "onboardingSkip", "onboardingCoachmarkDismiss", "entryTitle", "tileTitle", "chooseMove", "trRule", "trRuleChoose", "nightlyRate", "navigationSettings", "settingsRowBackupLabel", "settingsBackupSaveBtn", "labelPayslipsBackedUp", "wrongPasswordOrNotABackup", "restoreBtn", "cancelBtn"))
+    names.set(listOf("tabLabel", "homeSection", "loadFailedTitle", "sectionKeyPoints", "searchOpen", "onboardingSkip", "onboardingCoachmarkDismiss", "entryTitle", "tileTitle", "chooseMove", "trRule", "trRuleChoose", "nightlyRate", "navigationSettings", "settingsRowBackupLabel", "settingsBackupSaveBtn", "labelPayslipsBackedUp", "wrongPasswordOrNotABackup", "restoreBtn", "cancelBtn", "sectionAttach", "sectionWatchOut", "sectionAuthority", "unlock", "premiumLockIcon", "settingsPremiumPlanTitle", "settingsPremiumPlanActive", "settingsPremiumPlanUpgradeTitle"))
+    namesByFile.set(mapOf("guideLockedTitle" to "GuideStrings.lockedTitle", "preClaimLockedTitle" to "PreClaimStrings.lockedTitle"))
     outputDir.set(layout.buildDirectory.dir("generated/smokeStrings"))
 }
 

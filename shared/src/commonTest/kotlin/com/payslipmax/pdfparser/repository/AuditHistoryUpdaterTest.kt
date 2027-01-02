@@ -2,7 +2,10 @@ package com.payslipmax.pdfparser.repository
 
 import com.payslipmax.pdfparser.database.PayslipDao
 import com.payslipmax.pdfparser.database.toEncryptedEntity
+import com.payslipmax.pdfparser.domain.CorrectionType
+import com.payslipmax.pdfparser.domain.EntryCategory
 import com.payslipmax.pdfparser.domain.ParsedPayslip
+import com.payslipmax.pdfparser.domain.SingleCorrection
 import com.payslipmax.pdfparser.insights.EngineResult
 import com.payslipmax.pdfparser.testing.FakePayslipDao
 import com.payslipmax.pdfparser.testing.FakePdfParser
@@ -33,6 +36,8 @@ class AuditHistoryUpdaterTest {
 
     private val may2023 = SyntheticMonths.payslip(2023, 5, dsopBalance = 1_100_000.0)
     private val august2024 = SyntheticMonths.payslip(2024, 8, dsopBalance = 2_200_000.0)
+
+    private val raisedBasicPay = SingleCorrection("basicPay", "BPAY", 160_000.0, EntryCategory.EARNING, CorrectionType.EDITED, null, null, 0L)
 
     private suspend fun save(vararg payslips: ParsedPayslip) = payslips.forEach { stored.insertPayslip(it.toEncryptedEntity()) }
 
@@ -84,7 +89,7 @@ class AuditHistoryUpdaterTest {
     fun anImportedPayslipIsAuditedWithTheOfficersCorrections() =
         runTest {
             save(august2024)
-            repository.saveCorrection("08/2024", "basicPay", 160_000.0)
+            repository.saveAllCorrections("08/2024", listOf(raisedBasicPay))
 
             updater().auditImported(august2024)
 
@@ -96,7 +101,7 @@ class AuditHistoryUpdaterTest {
         runTest {
             save(august2024)
             val updater = updater()
-            repository.saveCorrection("08/2024", "basicPay", 160_000.0)
+            repository.saveAllCorrections("08/2024", listOf(raisedBasicPay))
 
             updater.refresh()
 

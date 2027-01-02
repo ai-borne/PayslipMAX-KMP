@@ -22,6 +22,7 @@ import com.payslipmax.pdfparser.testing.WithTestKoin
 import com.payslipmax.pdfparser.testing.preferencesTestModule
 import com.payslipmax.pdfparser.testing.testAppModule
 import com.payslipmax.pdfparser.ui.PayslipViewModel
+import com.payslipmax.pdfparser.ui.corrections.correctionsTestModule
 import com.payslipmax.pdfparser.ui.selectHistoryDetailPayslip
 import com.payslipmax.pdfparser.ui.settings.PreferencesViewModel
 import com.payslipmax.pdfparser.ui.settings.testPreferences
@@ -84,7 +85,7 @@ class AppStoredPreferencesTest {
         viewModel = testPayslipViewModel(PayslipRepository(dao, FakePdfParser(), Dispatchers.Unconfined), AppSettingsStore(dao))
         preferences = testPreferences(dao, telemetry)
         composeRule.setContent {
-            WithTestKoin(testAppModule(), preferencesTestModule { preferences }) {
+            WithTestKoin(testAppModule(), preferencesTestModule { preferences }, correctionsTestModule { viewModel }) {
                 App(viewModel = viewModel, onPickPdf = {}, onOpenPdf = { _, _ -> }, navState = navState)
             }
         }

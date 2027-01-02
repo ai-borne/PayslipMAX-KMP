@@ -12,6 +12,7 @@ import com.payslipmax.pdfparser.repository.backup.BackupJson
 import com.payslipmax.pdfparser.repository.backup.PdfBackupRow
 import com.payslipmax.pdfparser.repository.backup.openArchive
 import com.payslipmax.pdfparser.repository.backup.toBackupRow
+import com.payslipmax.pdfparser.testing.toCorrectionEntity
 
 const val BACKUP_PASSWORD = "BackupPass#1"
 

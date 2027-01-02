@@ -5,6 +5,7 @@ import com.payslipmax.pdfparser.database.*
 import com.payslipmax.pdfparser.insights.payAuditPayslip
 import com.payslipmax.pdfparser.testing.FakePayslipDao
 import com.payslipmax.pdfparser.testing.FakePdfParser
+import com.payslipmax.pdfparser.testing.toCorrectionEntity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest

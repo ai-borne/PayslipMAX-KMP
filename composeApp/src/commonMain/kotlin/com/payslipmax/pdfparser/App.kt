@@ -16,6 +16,7 @@ import com.payslipmax.pdfparser.onboarding.OnboardingManager
 import com.payslipmax.pdfparser.ui.*
 import com.payslipmax.pdfparser.ui.components.AppBottomBar
 import com.payslipmax.pdfparser.ui.components.dismissKeyboardOnTapOutside
+import com.payslipmax.pdfparser.ui.corrections.EndCorrectionsWithThePayslipPage
 import com.payslipmax.pdfparser.ui.modeldownload.StartModelDownload
 import com.payslipmax.pdfparser.ui.screens.BaseModelDownloadBanner
 import com.payslipmax.pdfparser.ui.screens.DashboardScreen
@@ -87,6 +88,7 @@ fun App(
 ) {
     val uiState by viewModel.uiState.collectAsState()
     StartModelDownload() // here, above the lock: the download must not wait for the PIN
+    EndCorrectionsWithThePayslipPage(navState)
     PreferredTheme {
         if (!uiState.appIntegrityStatus.isAllowedToRun) {
             com.payslipmax.pdfparser.ui.screens.SideloadBlockedScreen(

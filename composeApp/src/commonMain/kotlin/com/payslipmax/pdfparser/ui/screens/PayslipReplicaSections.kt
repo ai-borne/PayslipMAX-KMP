@@ -36,7 +36,7 @@ internal fun ColumnScope.ReplicaSections(
     payslip: ParsedPayslip,
     onBackClick: () -> Unit,
     onViewPdfClick: (String) -> Unit,
-    onCorrectField: (fieldKey: String, newValue: Double) -> Unit,
+    onCorrectField: (SingleCorrection) -> Unit,
     isEditModeActive: Boolean,
     draftCorrections: Map<String, SingleCorrection>,
     onStartEditing: () -> Unit,

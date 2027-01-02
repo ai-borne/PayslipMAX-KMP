@@ -20,7 +20,8 @@ import org.junit.runner.RunWith;
  * R8 Check 2 (docs/Plan/rule_cards/16_guide_phase_plan.md): green debug tests do not prove the minified app can
  * read the Guide. This drives the installed {@code minifiedTest} app (release R8 config) like a user: open the
  * Guide tab, an area, a case, then its first card, then find that card again through search. A model or serializer
- * R8 removed shows the load error instead and fails here.
+ * R8 removed shows the load error instead and fails here. Without Premium a card and the worksheet are locked; then the locked screens are
+ * checked instead (docs/Plan/17 P8). That proves the bundle, the lists and the search, not the card's sections or the worksheet's steps.
  *
  * <p>Black-box on purpose: it finds text on screen and reads the bundle from the app's own assets, so nothing pins
  * an app class against R8. The UI strings come from the app's string files through the generated {@code SmokeStrings}.
@@ -39,9 +40,7 @@ public class GuideMinifiedSmokeTest extends SmokeBase {
         String caseTitle = firstCase.getString("title");
         String cardTitle = cardTitle(bundle, firstCase.getJSONArray("cards").getString(0));
 
-        launchApp();
-        dismissIfShown(SmokeStrings.onboardingSkip);
-        dismissIfShown(SmokeStrings.onboardingCoachmarkDismiss);
+        boolean premium = openAppAndReadPremium();
 
         await(SmokeStrings.tabLabel, "the Guide tab (is the app locked, or blocked by the install guard?)").click();
         assertFalse("the Guide failed to load in the minified build",
@@ -50,7 +49,7 @@ public class GuideMinifiedSmokeTest extends SmokeBase {
         await(areaTitle, "the first area tile").click();
         await(caseTitle, "the first case tile in " + areaTitle).click();
         await(cardTitle, "the first card in the " + caseTitle + " feed").click();
-        await(SmokeStrings.sectionKeyPoints, "the card's key points");
+        assertCardIsShown(premium, "the card");
 
         // Search (E4): back to Home with a re-tap of the tab, search for the card's own title, open it from the results.
         await(SmokeStrings.tabLabel, "the Guide tab").click();
@@ -65,14 +64,28 @@ public class GuideMinifiedSmokeTest extends SmokeBase {
         // The field holds the title too; the result row is the last node with that text.
         List<UiObject2> shown = device.findObjects(By.text(cardTitle));
         shown.get(shown.size() - 1).click();
-        await(SmokeStrings.sectionKeyPoints, "the card opened from the search results");
+        assertCardIsShown(premium, "the card opened from the search results");
+        if (!premium) assertOffersTheUpgrade(await(SmokeStrings.unlock, "the button that unlocks the card"));
+    }
+
+    /** The open card with its key points, or the locked one without any of its sections. */
+    private void assertCardIsShown(boolean premium, String what) {
+        if (premium) {
+            await(SmokeStrings.sectionKeyPoints, what + " with its key points");
+            return;
+        }
+        await(SmokeStrings.guideLockedTitle, what + " with its locked panel");
+        for (String section : new String[] {SmokeStrings.sectionKeyPoints, SmokeStrings.sectionAttach, SmokeStrings.sectionWatchOut, SmokeStrings.sectionAuthority}) {
+            assertFalse("a locked card shows its section " + section, device.hasObject(By.text(section)));
+        }
     }
 
     /**
      * Plan 22, P9 (the flag-on check the P8 walk did by hand): the pre-claim worksheet works in the minified build. Opens the
      * entry on Guide Home, chooses Temporary duty, picks the first TR rule, sees it chosen and sees the hotel box, so the bundle's preclaim models,
      * the Koin factory and the worksheet screens all survived R8. It fails if {@code LaunchFlags.PRECLAIM_ENABLED} is turned off
-     * again (no entry), which is the point: pulling the worksheet is a deliberate edit to this test too.
+     * again (no entry), which is the point: pulling the worksheet is a deliberate edit to this test too. Without Premium it checks the locked
+     * worksheet and stops there.
      */
     @Test
     public void theMinifiedAppOpensThePreClaimWorksheet() throws Exception {
@@ -81,13 +94,17 @@ public class GuideMinifiedSmokeTest extends SmokeBase {
         String ruleLabel = preclaim.getJSONObject("options").getJSONObject("td_rule").getJSONArray("options")
                 .getJSONObject(0).getString("label");
 
-        launchApp();
-        dismissIfShown(SmokeStrings.onboardingSkip);
-        dismissIfShown(SmokeStrings.onboardingCoachmarkDismiss);
+        boolean premium = openAppAndReadPremium();
 
         await(SmokeStrings.tabLabel, "the Guide tab (is the app locked, or blocked by the install guard?)").click();
         await(SmokeStrings.homeSection, "Guide Home");
-        await(SmokeStrings.tileTitle, "the pre-claim worksheet tile (is PRECLAIM_ENABLED off, or the Guide locked?)").click();
+        await(SmokeStrings.tileTitle, "the pre-claim worksheet tile (is PRECLAIM_ENABLED off?)").click();
+        if (!premium) {
+            await(SmokeStrings.preClaimLockedTitle, "the locked worksheet");
+            assertFalse("the locked worksheet can be filled in", device.hasObject(By.text(SmokeStrings.chooseMove)));
+            assertOffersTheUpgrade(await(SmokeStrings.unlock, "the button that unlocks the worksheet"));
+            return;
+        }
         await(SmokeStrings.chooseMove, "the move chooser");
         await(moveTitle, "the Temporary duty move").click();
         scrollTo(SmokeStrings.trRuleChoose, "the TR rule picker").click();
