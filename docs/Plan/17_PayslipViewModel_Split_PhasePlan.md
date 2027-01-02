@@ -97,7 +97,7 @@ Every phase follows the same steps:
 | P8 | Correction editing | `CorrectionSessionViewModel` | Medium | P7 |
 | P9 | History view state and scroll positions | `HistoryViewModel`, `TabScrollMemory` | Low | P7 |
 | P10 | Re-parse, delete all, seed (B7) | `ReparseViewModel`, `WipeViewModel`, `SampleDataViewModel`; `DataWiper`, `StoredDataGate`, `PrivateCopies` in `shared` | Medium | P7, D3 |
-| P11 | Premium: access, price, buy, restore | `SubscriptionViewModel` | **High** (money) | P5 |
+| P11 | Premium: access, price, buy, restore | `SubscriptionManager`, `PurchaseViewModel`, `PremiumPriceViewModel` | **High** (money) | P5 |
 | P12 | App lock, PIN and integrity gate | `AppGateViewModel` | **High** (security) | P1, P5 |
 | P13 | Import (B5) | `ImportViewModel` | **High** (main flow) | P7, D2 |
 | P13b | Screen view models live only as long as their screen | each screen | Medium | P13 |
@@ -648,6 +648,81 @@ Each was reproduced with a throwaway test before anything changed.
 - **For P13:** `PayslipViewModel.launchImport` is the one way into the gate for an import; the new import class must keep it.
 - **For the iPhone walk after P13b:** a wipe with a PIN set; View Original, then kill the app with the preview open and start it again; a payslip opened after a re-parse; a re-parse with a right and a wrong password,
   with a theme switch meanwhile; a letter shared as a PDF.
+
+## P11: Premium: access, buying and the price (2027-01-02)
+
+### Approved by the owner (2027-01-02), before any code
+
+**Three owners instead of one `SubscriptionViewModel`**, because its one-sentence job would need an "and".
+
+| Data | Owner | One-sentence job | Who may only read |
+|---|---|---|---|
+| Access, developer override, the stored flag | `SubscriptionManager` (exists, `shared`) | Decides whether Premium is open | every screen |
+| The running purchase or restore, and its result | `PurchaseViewModel` (new) | Runs one purchase or restore at a time | the upgrade sheet |
+| The price | `PremiumPriceViewModel` (new) | Keeps the last price the store gave | sheet, Settings card, Insights |
+| The store's own answer | `RevenueCatBillingManager` (exists) | Talks to the store | the three above, renewal notice, support report |
+| The settings row | `AppSettingsStore` (unchanged) | The one way to write a setting | as before |
+
+The stored flag is only the memory of the store's last answer, so the owner of access is its one writer. All three are Koin `single`s (P13b looks again): two access owners
+would disagree about the override; a purchase must outlive the sheet and a dark-mode switch; several screens show one price.
+**Deleted:** `SubscriptionAccess.kt`, the Premium functions in `PayslipViewModelExtensions.kt`, and the view model's price, billing manager, `SubscriptionManager` and `isPremiumEnabled`.
+
+**Every reader.** Settings card (read the stored flag), Backup row, Insights with its cards, Leave teaser, Pay Audit, Guide tab, pushed Guide card, Orders Bank, letters (PDF), Premium features:
+all now ask `SubscriptionManager`. The renewal notice reads the store's dates and the support report the purchase ID, from the same billing manager. The Dashboard's Pay Audit ribbon shows a
+count to everyone on purpose. Tax Planner, Retirement and the calculators do not ask; every way into them does.
+
+| # | Question | Decision |
+|---|---|---|
+| Q1 | The one source of truth | The store's state. The stored flag counts only while the store has not answered, and is written only from that state, never from a purchase result |
+| Q2 | Offline limit | Ours has none, and none is added. RevenueCat has one: its saved answer holds until the paid period it knows of ends (within 3 days of its last contact it does not look at the clock). Then it says "not subscribed" until the phone is online, even if the plan renewed |
+| Q3 | Success without an active entitlement | Line B, nothing stored; Premium opens by itself when the entitlement arrives |
+| Q4 | Pending payment | A result of its own, line A |
+| Q5 | Raw store text | Never shown or logged. The purchase token and user ID leave the result too |
+| Q6 | Settings card | Follows `hasAccess`, also under the override |
+| Q7 | Fallback billing manager | Refuses every purchase and restore, and says "unknown", never "not subscribed". The fake moves to the test fixtures. **Owner's addition:** the new `single`s never keep the fallback once the real manager can be built; proven by a test |
+| Q8 | Sheet closed while a purchase runs | It finishes; the result waits for the next time the sheet opens. A cancelled one leaves nothing |
+| Q9 | Dark-mode switch with the sheet open | The sheet comes back. **Owner's addition:** never over the lock screen and never before the settings are read; proven with a PIN set |
+| Q10 | Premium ends while Tax Planner, Retirement or a calculator is open | As today: the screen stays until the officer leaves it, and every way in locks at once |
+| Q11 | The store never answers | No time limit: a second try could pay twice. Buying stays blocked until the app restarts |
+| Q12 | The card says "Auto-Renewing Subscription Active" also after auto-renewal is cancelled | Debt register, not P11 |
+
+| | Case | Line |
+|---|---|---|
+| A | Pending | Your payment is waiting for approval. Premium opens by itself once it goes through. Please don't pay again. |
+| B | Success, not active yet | The store reported your purchase, but Premium isn't active yet. Please don't buy again. Tap Restore Purchases in a few minutes. |
+| C | No connection, buying | Can't reach the store. Check your internet connection. If you have already paid, tap Restore Purchases. |
+| D | No connection, restoring | Can't reach the store. Check your internet connection and try again. |
+| E | Product or offer missing | Premium isn't available in the store right now. Please try again later. |
+| F | Purchases not allowed | Purchases are turned off on this phone. |
+| G | Already owned | You already have Premium. Tap Restore Purchases. |
+| H | Nothing to restore | No active Premium subscription was found for this store account. |
+| I | Any other purchase error | The purchase didn't go through. If you were charged, tap Restore Purchases. |
+| J | Any other restore error | Your purchases couldn't be restored. Please try again later. |
+
+Cancelled shows nothing. "Premium activated!" and "Purchases restored" stay.
+
+**Tests.** Commit A, green on the old code: every `FeatureGate` against store state, flag, override, and debug, TestFlight and store build; offline start, expiry, late price, a failed price read that
+keeps the last one; a wipe and a Replace restore keep Premium. Commit B, red first: no failed, cancelled, pending or unconfirmed result opens or stores anything; a late entitlement opens an open screen;
+expiry locks every entry; card and locks agree; nothing drawn or written before the flag is read; two taps start one purchase, and buy and restore never overlap; a thrown error ends the run; the result
+survives closing the sheet and a real rebuild, for a purchase and a restore; every RevenueCat code has one line and no store text reaches the screen or a log; the override survives a rebuild and does
+nothing in a store build; one owner each on both platforms, one billing manager for purchases and the report, a fallback that refuses and is never kept; the sheet never over the lock screen.
+
+**Only a sandbox purchase can prove:** a real purchase and restore opens Premium on each platform; UPI arrives as "pending" and opens by itself (Play's slow test card, the iPhone's Ask to Buy); a real
+expiry locks the app; the price has the right currency; a dark-mode switch under Google's or Apple's own payment window.
+
+### Faults shown on the old code
+
+| # | What happened |
+|---|---|
+| S1 | A "success" without an active entitlement stored Premium: the Settings card said active, the locks stayed, and the next start without an answer from the store opened everything |
+| S2 | When the entitlement then arrived, the open screen stayed locked |
+| S3 | A dark-mode switch lost the developer override and added one more writer of the flag, and the old one never ended |
+| S4 | A dark-mode switch during a restore closed the sheet and lost the result; the reopened sheet had all three buttons disabled for good |
+| S5 | Three purchases and restores could run at once |
+| S6 | A pending payment was shown as "Purchase failed: The payment is pending." (both platforms return `PaymentPendingError`: purchases-android 10.22.1, purchases-ios 5.90.2) |
+| S7 | The store's raw text was shown, such as "No current offering is configured in RevenueCat" |
+| S8 | The fallback manager granted Premium on Restore. Not reachable in a normal store build; by reading, it is on a rooted Android phone that poses as a test device and an iPhone copy signed under another bundle ID |
+| S9 | An error thrown by the store call was not caught and would close the app |
 
 ## Owner decisions (closed)
 
